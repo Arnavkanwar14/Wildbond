@@ -2,24 +2,102 @@
   "_comment": "Creature designs. `plan` picks the body builder; proportions are metres; colours hex. Base forms are babies: big heads, big eyes, compact bodies, stubby sturdy legs. eyeSize scales the eyes - the first two lineups showed small dark eyes make a face unreadable at play distance. Rim light stays low (0.35-0.6 washed creatures out).",
   "species": {
     "cinderlet": {
-      "name": "Cinderlet", "type": "fire", "plan": "serpent", "line": "dragon", "stage": 1,
-      "size": { "length": 1.0, "girth": 0.13, "float": 0.42, "headSize": 0.15, "eyeSize": 1.35 },
-      "colors": { "body": "#c9431c", "belly": "#ffc27a", "back": "#5e1a0b", "accent": "#ffae3b", "eye": "#ffcf5a", "rim": "#ff7a2a" },
-      "parts": { "whiskers": 0.55, "hornNubs": true, "backFins": 4, "stripes": 6 },
+      "name": "Cinderlet",
+      "type": "fire",
+      "plan": "serpent",
+      "line": "dragon",
+      "stage": 1,
+      "size": {
+        "length": 1.0,
+        "girth": 0.13,
+        "float": 0.42,
+        "headSize": 0.15,
+        "eyeSize": 1.35
+      },
+      "colors": {
+        "body": "#c9431c",
+        "belly": "#ffc27a",
+        "back": "#5e1a0b",
+        "accent": "#ffae3b",
+        "eye": "#ffcf5a",
+        "rim": "#ff7a2a"
+      },
+      "parts": {
+        "whiskers": 0.55,
+        "hornNubs": true,
+        "backFins": 4,
+        "stripes": 6
+      },
       "rim": 0.2
     },
     "tuskit": {
-      "name": "Tuskit", "type": "earth", "plan": "quadruped", "line": "behemoth", "stage": 1,
-      "size": { "length": 0.6, "hip": 0.28, "girth": 0.24, "headSize": 0.16, "eyeSize": 1.2, "leg": 0.22, "legGirth": 0.1, "paw": 0.09, "neck": 0.08, "tail": 0.16, "ear": 0.08 },
-      "colors": { "body": "#6a5242", "belly": "#a48a70", "back": "#3f3027", "accent": "#f1e6c8", "eye": "#3a2a1a", "rim": "#e8b98a" },
-      "parts": { "hump": 0.3, "trunk": 0.26, "tusks": 0.09, "earFlaps": true },
+      "name": "Tuskit",
+      "type": "earth",
+      "plan": "quadruped",
+      "line": "behemoth",
+      "stage": 1,
+      "size": {
+        "length": 0.6,
+        "hip": 0.28,
+        "girth": 0.24,
+        "headSize": 0.16,
+        "eyeSize": 1.2,
+        "leg": 0.22,
+        "legGirth": 0.1,
+        "paw": 0.09,
+        "neck": 0.08,
+        "tail": 0.16,
+        "ear": 0.11
+      },
+      "colors": {
+        "body": "#6a5242",
+        "belly": "#a48a70",
+        "back": "#3f3027",
+        "accent": "#f1e6c8",
+        "eye": "#3a2a1a",
+        "rim": "#e8b98a"
+      },
+      "parts": {
+        "hump": 0.17,
+        "trunk": 0.26,
+        "tusks": 0.07,
+        "earFlaps": true
+      },
       "rim": 0.12
     },
     "zephling": {
-      "name": "Zephling", "type": "wind", "plan": "quadruped", "line": "fenrir", "stage": 1,
-      "size": { "length": 0.6, "hip": 0.3, "girth": 0.15, "headSize": 0.16, "eyeSize": 1.3, "leg": 0.3, "legGirth": 0.075, "paw": 0.085, "neck": 0.12, "tail": 0.34, "ear": 0.16 },
-      "colors": { "body": "#4b5f73", "belly": "#9fb0bb", "back": "#2d3a47", "accent": "#5fe0cc", "eye": "#5fe0cc", "rim": "#8fdcff" },
-      "parts": { "pointedEars": true, "collar": true, "windFlecks": 6, "bigPaws": 1.35 },
+      "name": "Zephling",
+      "type": "wind",
+      "plan": "quadruped",
+      "line": "fenrir",
+      "stage": 1,
+      "size": {
+        "length": 0.6,
+        "hip": 0.3,
+        "girth": 0.15,
+        "headSize": 0.16,
+        "eyeSize": 1.3,
+        "leg": 0.3,
+        "legGirth": 0.075,
+        "paw": 0.085,
+        "neck": 0.12,
+        "tail": 0.34,
+        "ear": 0.16
+      },
+      "colors": {
+        "body": "#4b5f73",
+        "belly": "#9fb0bb",
+        "back": "#2d3a47",
+        "accent": "#5fe0cc",
+        "eye": "#5fe0cc",
+        "rim": "#8fdcff"
+      },
+      "parts": {
+        "pointedEars": true,
+        "collar": true,
+        "windFlecks": 6,
+        "bigPaws": 1.35
+      },
       "rim": 0.2
     }
   }

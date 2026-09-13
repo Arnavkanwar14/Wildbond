@@ -1,0 +1,45 @@
+{
+  "_comment": "Who lives where, and when. Level bands follow the zone table in docs/GAME-PLAN.md. `placeholders` stand in for species whose designs are not built yet, so behaviour can be tested now; the spawner logs every substitution and stops using one as soon as the real species exists in creatures.json.",
+  "spawnRadius": [34, 80],
+  "despawnRadius": 125,
+  "maxActive": 14,
+  "checkInterval": 1.5,
+  "attempts": 12,
+  "zones": {
+    "sunmeadow": {
+      "max": 6,
+      "entries": [
+        { "species": "thistlewisp", "temperament": "skittish", "weight": 5, "levels": [2, 4], "time": "day" },
+        { "species": "bramblehog", "temperament": "territorial", "weight": 3, "levels": [3, 5], "time": "any" },
+        { "species": "emberfly", "temperament": "curious", "weight": 3, "levels": [3, 5], "time": "dusk" }
+      ]
+    },
+    "silverrun": {
+      "max": 5,
+      "entries": [
+        { "species": "rillfin", "temperament": "playful", "weight": 5, "levels": [4, 7], "time": "any", "nearWater": true },
+        { "species": "mirebloom", "temperament": "docile", "weight": 4, "levels": [4, 6], "time": "any", "nearWater": true }
+      ]
+    },
+    "mossglen": {
+      "max": 6,
+      "entries": [
+        { "species": "pebblehorn", "temperament": "docile", "weight": 5, "levels": [6, 8], "time": "any" },
+        { "species": "bramblehog", "temperament": "territorial", "weight": 3, "levels": [6, 8], "time": "any" },
+        { "species": "hollowmoth", "temperament": "aggressive", "weight": 4, "levels": [7, 9], "time": "night" },
+        { "species": "glowcap", "temperament": "shy", "weight": 1, "levels": [8, 9], "time": "night" }
+      ]
+    },
+    "cindersteps": {
+      "max": 5,
+      "entries": [
+        { "species": "cragmaw", "temperament": "aggressive", "weight": 5, "levels": [9, 12], "time": "any" },
+        { "species": "emberfly", "temperament": "curious", "weight": 2, "levels": [9, 11], "time": "any" }
+      ]
+    }
+  },
+  "placeholders": {
+    "thistlewisp": "zephling", "bramblehog": "tuskit", "emberfly": "cinderlet", "rillfin": "cinderlet",
+    "mirebloom": "tuskit", "pebblehorn": "tuskit", "hollowmoth": "zephling", "glowcap": "zephling", "cragmaw": "cinderlet"
+  }
+}

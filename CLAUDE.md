@@ -65,7 +65,18 @@ src/game/      party, evolution, save
   forest, river, sky + day/night, the apprentice (walk 3.6 m/s, run 7.6 m/s, idle), follow
   camera, Emberwick village with night lighting. Whole frame 6.0 ms median / 10.6 ms p95.
 - **Stage 4 IN PROGRESS** - creature builder (`src/art/creatures.js`: serpent + quadruped
-  plans), lineup view on L. Starter bases Cinderlet, Tuskit, Zephling written, not yet judged.
+  plans), lineup view on L, starter bases judged through three passes. Wild behaviour
+  (`src/actors/wild.js`) and companion verified 2026-09-14: 5 spawns in 7 s at 47-72 m, levels
+  in band, dusk-only species excluded by day; skittish creature went graze -> react -> flee;
+  crouched approach from behind fired `ambush: true`. Wild species still render as starter
+  stand-ins (`data/spawns.json` placeholders) until their designs exist.
+
+## Parallel workstreams (background agents, started 2026-09-14) - do not edit their files until merged
+- Battle engine: `src/battle/{engine,formulas,statuses}.js`, `src/game/monster.js`,
+  `data/{moves,battle,species-stats,progression}.json`, `scripts/test-battle.mjs`
+- Audio: `src/audio/**`, `data/audio.json`, `audio-lab.html`
+- Battle UI: `src/ui/battle/**`, `src/ui/battle.css`, `data/ui-battle.json`, `battle-lab.html`
+- Shared event contract between engine and UI is in each agent's brief; the lead merges.
 
 ## Measured facts future sessions must not relearn
 - Rapier 0.20 has no `updateSceneQueries`: rays see nothing until `world.step()`.
@@ -80,3 +91,7 @@ src/game/      party, evolution, save
 - PlaneGeometry winding: the river ribbon faced down and was culled until the indices were flipped.
 - Boot is ~5 s, 3.3 s of it CPU texture/heightfield generation - move to a worker in Stage 8.
 - No GitHub remote exists yet; commits are local until Arnav creates the repo (`gh` is not installed).
+- `TaskStop` on an `npx vite` task kills the npx wrapper but the vite child keeps the port. Check
+  `netstat -ano | grep LISTENING`, confirm the PID's command line, then `taskkill //PID <pid> //T //F`.
+- Commit by explicit path while background agents are writing into the repo - `git add -A` would
+  sweep in their unfinished files.

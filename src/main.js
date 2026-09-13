@@ -19,6 +19,8 @@ import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
 import { Lineup } from './actors/lineup.js';
+import { WildSpawner } from './actors/wild.js';
+import { Companion } from './actors/companion.js';
 
 const bootEl = document.getElementById('boot');
 const statusEl = document.getElementById('boot-status');
@@ -62,8 +64,26 @@ async function boot() {
   }));
 
   const lineup = new Lineup({ scene: gfx.scene, field, fly, ui: document.getElementById('ui') });
+  // Until the egg prologue exists (Stage 6), the companion is a stand-in starter.
+  const companion = new Companion({ scene: gfx.scene, field, player, speciesId: 'zephling' });
+  const wild = new WildSpawner({ scene: gfx.scene, field, sky });
+  const toastEl = document.createElement('div');
+  toastEl.className = 'toast';
+  toastEl.hidden = true;
+  document.getElementById('ui').appendChild(toastEl);
+  let toastTimer = 0;
+  // Battles arrive in Stage 5; for now an encounter is announced and the creature leaves.
+  wild.onEngage(({ creature, ambush, charged }) => {
+    const how = ambush ? 'You caught it unawares - you strike first.' : charged ? 'It charged you!' : 'It noticed you.';
+    toastEl.innerHTML = `<b>${creature.speciesId}</b> <span>Lv ${creature.level}</span><em>${how}</em>`;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2600);
+    game.lastEncounter = { species: creature.speciesId, level: creature.level, ambush, charged, state: creature.state };
+    setTimeout(() => wild.remove(creature), 400);
+  });
 
-  const game = { gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, river, player, village, lineup, flying: false };
+  const game = { gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, river, player, village, lineup, companion, wild, flying: false };
 
   const loop = new Loop({
     update(dt) {
@@ -76,6 +96,10 @@ async function boot() {
       if (input.pressed('lineup')) game.flying = lineup.toggle();
       if (game.flying) fly.update(dt);
       else player.update(dt);
+      if (!lineup.active) {
+        companion.update(dt);
+        wild.update(dt, player);
+      }
       sky.advance(dt);
       village.update(dt, sky.isNight);
       physics.step(dt);
@@ -100,6 +124,7 @@ async function boot() {
       `zone ${zone ? `${zone.name} ${zone.levels ? 'Lv ' + zone.levels.join('–') : ''}` : 'wilds'}`,
       `time ${sky.clock()}  sun ${sky.elevation.toFixed(0)}°`,
       `trees ${forest.placements.length}  blades ${(grass.blades / 1000).toFixed(0)}k`,
+      `wild ${wild.creatures.length}: ${wild.creatures.slice(0, 4).map((c) => `${c.speciesId[0]}:${c.state}`).join(' ')}`,
       `player ${player.anim.state}  ${Math.hypot(player.velocity.x, player.velocity.z).toFixed(1)} m/s  ${player.body.grounded ? 'grounded' : 'air'}${player.crouching ? '  crouched' : ''}${game.flying ? '  [fly cam]' : ''}`,
     ];
   });

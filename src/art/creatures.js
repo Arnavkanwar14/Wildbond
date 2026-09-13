@@ -247,8 +247,8 @@ function quadruped(spec) {
   }
   if (P.trunk) {
     specs.push({ name: 'trunk0', parent: 'head', offset: [0, -S.headSize * 0.25, S.headSize * 0.95] });
-    specs.push({ name: 'trunk1', parent: 'trunk0', offset: [0, -P.trunk * 0.35, P.trunk * 0.25] });
-    specs.push({ name: 'trunk2', parent: 'trunk1', offset: [0, -P.trunk * 0.35, P.trunk * 0.08], tail: [0, -P.trunk * 0.25, 0.02] });
+    specs.push({ name: 'trunk1', parent: 'trunk0', offset: [0, -P.trunk * 0.3, P.trunk * 0.35] });
+    specs.push({ name: 'trunk2', parent: 'trunk1', offset: [0, -P.trunk * 0.25, P.trunk * 0.3], tail: [0, -P.trunk * 0.1, P.trunk * 0.25] });
   }
   const rig = defineSkeleton(specs);
   const W = (n) => new THREE.Vector3().setFromMatrixPosition(rig.bones.get(n).matrixWorld);
@@ -262,8 +262,8 @@ function quadruped(spec) {
     ['hips', 'spine', 'chest', 'neck'], 3);
 
   if (P.hump) {
-    const c = W('chest').add(V(0, S.girth * 0.75, -S.girth * 0.15));
-    add('body', paint(ellipsoid(S.girth * 0.85, P.hump, S.girth * 1.1, c.x, c.y, c.z), { ...spec.colors, body: spec.colors.back, belly: spec.colors.body }), ['chest', 'spine'], 4);
+    const c = W('spine').lerp(W('chest'), 0.6).add(V(0, S.girth * 0.72, -S.girth * 0.1));
+    add('body', paint(ellipsoid(S.girth * 0.8, P.hump, S.girth * 1.0, c.x, c.y, c.z), { ...spec.colors, body: spec.colors.back, belly: spec.colors.body }), ['chest', 'spine'], 4);
   }
 
   // Head and muzzle; big eyes are what make a base form read as a baby.
@@ -302,13 +302,13 @@ function quadruped(spec) {
   // Calf details: trunk and tusk nubs - the carried feature that grows into cliff faces.
   if (P.trunk) {
     const t0 = W('trunk0');
-    const pts = [t0.clone().add(V(0, 0.02, -0.03)), t0, W('trunk1'), W('trunk2'), W('trunk2').add(V(0, -P.trunk * 0.22, 0.03))];
-    add('body', paint(tube(pts, [S.headSize * 0.32, S.headSize * 0.28, S.headSize * 0.22, S.headSize * 0.18, S.headSize * 0.15], { radial: 12, samples: 18 }), { ...spec.colors, body: spec.colors.belly }), ['trunk0', 'trunk1', 'trunk2', 'head'], 4);
+    const pts = [t0.clone().add(V(0, 0.02, -0.03)), t0, W('trunk1'), W('trunk2'), W('trunk2').add(V(0, -P.trunk * 0.08, P.trunk * 0.22))];
+    add('body', paint(tube(pts, [S.headSize * 0.36, S.headSize * 0.3, S.headSize * 0.24, S.headSize * 0.2, S.headSize * 0.17], { radial: 12, samples: 18 }), { ...spec.colors, body: spec.colors.belly }), ['trunk0', 'trunk1', 'trunk2', 'head'], 4);
   }
   if (P.tusks) {
     for (const s of [-1, 1]) {
       const base = h.clone().add(V(s * S.headSize * 0.32, -S.headSize * 0.42, S.headSize * 0.78));
-      const pts = [base, base.clone().add(V(s * P.tusks * 0.25, -P.tusks * 0.6, P.tusks * 0.5)), base.clone().add(V(s * P.tusks * 0.35, -P.tusks * 0.55, P.tusks * 1.05))];
+      const pts = [base, base.clone().add(V(s * P.tusks * 0.3, -P.tusks * 0.35, P.tusks * 0.6)), base.clone().add(V(s * P.tusks * 0.45, P.tusks * 0.05, P.tusks * 1.0))];
       add('accent', solid(tube(pts, [0.018, 0.012, 0.003], { radial: 8, samples: 8 }), spec.colors.accent), ['head'], 8);
     }
   }

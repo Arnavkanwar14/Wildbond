@@ -1,0 +1,83 @@
+// The active companion: it trots a little behind and to the side of the apprentice, speeds
+// up to keep pace, sits still when you stop, and teleports back if it is ever left far behind
+// (after a fast-travel, or when it cannot follow across water).
+import * as THREE from 'three/webgpu';
+import { buildCreature } from '../art/creatures.js';
+import { Animator } from '../anim/animator.js';
+
+const FOLLOW = { back: 1.7, side: 0.9, catchUp: 2.6, maxSpeed: 8.5, teleport: 24, settle: 0.45 };
+
+export class Companion {
+  constructor({ scene, field, player, speciesId }) {
+    this.scene = scene;
+    this.field = field;
+    this.player = player;
+    this.setSpecies(speciesId);
+  }
+
+  setSpecies(speciesId) {
+    if (this.built) this.scene.remove(this.built.group);
+    this.speciesId = speciesId;
+    this.built = buildCreature(speciesId);
+    this.anim = new Animator(this.built.group, this.built.clips, 0.2);
+    this.anim.set('idle');
+    this.scene.add(this.built.group);
+    this.position = this.slot();
+    this.facing = this.player.facing;
+    this.speed = 0;
+    this.time = 0;
+    this.place();
+  }
+
+  /** The point the companion wants to be at: behind the apprentice's shoulder. */
+  slot() {
+    const f = this.player.facing;
+    const p = this.player.position;
+    return new THREE.Vector3(
+      p.x - Math.sin(f) * FOLLOW.back + Math.cos(f) * FOLLOW.side,
+      0,
+      p.z - Math.cos(f) * FOLLOW.back - Math.sin(f) * FOLLOW.side,
+    );
+  }
+
+  place() {
+    this.position.y = this.field.heightAt(this.position.x, this.position.z);
+    this.built.group.position.copy(this.position);
+    this.built.group.rotation.y = this.facing;
+  }
+
+  update(dt) {
+    this.time += dt;
+    const target = this.slot();
+    const to = target.clone().sub(this.position).setY(0);
+    const dist = to.length();
+
+    if (dist > FOLLOW.teleport) {
+      this.position.copy(target);
+      this.speed = 0;
+    } else {
+      const want = dist < FOLLOW.settle ? 0 : Math.min(FOLLOW.maxSpeed, (dist - FOLLOW.settle) * FOLLOW.catchUp);
+      this.speed += (want - this.speed) * Math.min(1, dt * 6);
+      if (dist > 0.01 && this.speed > 0.05) {
+        const step = Math.min(dist, this.speed * dt);
+        this.position.addScaledVector(to.normalize(), step);
+        const heading = Math.atan2(to.x, to.z);
+        let d = ((heading - this.facing + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (d < -Math.PI) d += Math.PI * 2;
+        this.facing += d * Math.min(1, dt * 8);
+      } else {
+        // Settled: turn to face the same way the apprentice faces.
+        let d = ((this.player.facing - this.facing + Math.PI) % (Math.PI * 2)) - Math.PI;
+        if (d < -Math.PI) d += Math.PI * 2;
+        this.facing += d * Math.min(1, dt * 2);
+      }
+    }
+    this.place();
+
+    if (this.speed > 3.4 && this.anim.has('run')) this.anim.set('run', { speed: Math.max(0.7, this.speed / 5) });
+    else if (this.speed > 0.2) this.anim.set('walk', { speed: Math.max(0.6, this.speed / 1.4) });
+    else this.anim.set('idle');
+    this.anim.update(dt);
+    this.built.secondary(this.time, this.speed);
+  }
+}
