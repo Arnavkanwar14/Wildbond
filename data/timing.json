@@ -1,0 +1,6 @@
+{
+  "_comment": "Simulation clock. Starting values: 60 Hz sim; a 0.25 s frame-gap clamp stops a tab switch from simulating minutes at once.",
+  "simHz": 60,
+  "maxStepsPerFrame": 5,
+  "maxFrameGap": 0.25
+}

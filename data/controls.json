@@ -1,0 +1,22 @@
+{
+  "_comment": "Action -> input codes. Keyboard uses KeyboardEvent.code, mouse is Mouse0-2, gamepad buttons are Pad0-16 in the standard mapping.",
+  "actions": {
+    "forward": ["KeyW", "ArrowUp"],
+    "back":    ["KeyS", "ArrowDown"],
+    "left":    ["KeyA", "ArrowLeft"],
+    "right":   ["KeyD", "ArrowRight"],
+    "sprint":  ["ShiftLeft", "Pad10"],
+    "crouch":  ["KeyC", "ControlLeft", "Pad1"],
+    "jump":    ["Space", "Pad0"],
+    "interact":["KeyE", "Pad2"],
+    "resonate":["Space", "Mouse0", "Pad0"],
+    "confirm": ["Enter", "Space", "Pad0"],
+    "cancel":  ["Escape", "Backspace", "Pad1"],
+    "journal": ["KeyJ", "Tab", "Pad8"],
+    "menu":    ["Escape", "Pad9"],
+    "debug":   ["Backquote", "F3"],
+    "flycam":  ["KeyF"]
+  },
+  "mouse": { "sensitivity": 0.0022, "invertY": false, "lockOnClick": true },
+  "gamepad": { "deadzone": 0.16, "lookSpeed": 0.045 }
+}

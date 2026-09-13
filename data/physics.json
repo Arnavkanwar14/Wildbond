@@ -1,0 +1,22 @@
+{
+  "_comment": "Starting values. Test plan for movement: walking Emberwick -> Cinder Steps base in about 90 s at run speed, no snag on any road, and treads on the terraces climbable while risers are not.",
+  "gravity": -24.0,
+  "character": {
+    "radius": 0.34,
+    "halfHeight": 0.52,
+    "offset": 0.02,
+    "maxSlopeClimbDeg": 48,
+    "minSlopeSlideDeg": 52,
+    "autostepHeight": 0.42,
+    "autostepMinWidth": 0.22,
+    "snapToGround": 0.55,
+    "walkSpeed": 3.6,
+    "runSpeed": 7.6,
+    "crouchSpeed": 1.9,
+    "jumpVelocity": 8.2,
+    "acceleration": 22.0,
+    "airControl": 0.3,
+    "turnRate": 12.0
+  },
+  "terrainSelfTestTolerance": 0.35
+}

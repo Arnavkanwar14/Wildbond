@@ -1,0 +1,186 @@
+// Procedural trees: oak, pine and birch. Each builder returns two geometries - bark and
+// canopy - with vertex colours for self-shading. Built once per shape, then instanced.
+//
+// Foliage gets "spherical" normals: each leaf-clump vertex's normal points away from its
+// clump's centre. Light then wraps a canopy as one soft volume, the way a real crown reads
+// from a distance, instead of revealing every triangle. Vertices are welded first so nothing
+// renders faceted.
+import * as THREE from 'three/webgpu';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mulberry32 } from '../world/noise.js';
+
+const range = (r, [a, b]) => a + r() * (b - a);
+
+/** Weld, colour and give an indexed geometry smooth normals. */
+function finish(geo, color, shade) {
+  geo.deleteAttribute('uv');
+  const welded = mergeVertices(geo, 1e-4);
+  const pos = welded.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i += 1) {
+    c.copy(color).multiplyScalar(shade ? shade(pos.getX(i), pos.getY(i), pos.getZ(i)) : 1);
+    colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+  }
+  welded.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  welded.computeVertexNormals();
+  return welded;
+}
+
+/** Blends each normal toward the direction from `centre`, for soft volumetric foliage. */
+function sphericalNormals(geo, centre, amount) {
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const p = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const s = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 1) {
+    p.fromBufferAttribute(pos, i);
+    n.fromBufferAttribute(nrm, i);
+    s.copy(p).sub(centre).normalize();
+    n.lerp(s, amount).normalize();
+    nrm.setXYZ(i, n.x, n.y, n.z);
+  }
+  nrm.needsUpdate = true;
+  return geo;
+}
+
+function lumpy(geo, r, amount) {
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  // Displace by a smooth function of direction, not per vertex, so welded seams stay closed.
+  const k1 = r() * 10;
+  const k2 = r() * 10;
+  for (let i = 0; i < pos.count; i += 1) {
+    v.fromBufferAttribute(pos, i);
+    const d = v.clone().normalize();
+    const wobble = Math.sin(d.x * 3.1 + k1) * Math.cos(d.z * 2.7 + k2) + Math.sin(d.y * 4.3 + k1 * 0.5) * 0.5;
+    v.multiplyScalar(1 + wobble * amount * 0.5);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  return geo;
+}
+
+function trunk(height, radius, lean, barkColor) {
+  const geo = new THREE.CylinderGeometry(radius * 0.42, radius, height, 9, 8, true);
+  geo.translate(0, height / 2, 0);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i += 1) {
+    const t = pos.getY(i) / height;
+    // Root flare at the base, lean toward the top.
+    const flare = 1 + Math.pow(1 - Math.min(1, t * 6), 2) * 0.55;
+    pos.setX(i, pos.getX(i) * flare + lean.x * t * t * height * 0.12);
+    pos.setZ(i, pos.getZ(i) * flare + lean.z * t * t * height * 0.12);
+  }
+  return finish(geo, barkColor, (x, y) => 0.5 + 0.5 * Math.min(1, y / (height * 0.35)));
+}
+
+function branch(from, to, radius, barkColor) {
+  const dir = new THREE.Vector3().subVectors(to, from);
+  const len = dir.length();
+  const geo = new THREE.CylinderGeometry(radius * 0.35, radius, len, 6, 1, true);
+  geo.translate(0, len / 2, 0);
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()));
+  geo.translate(from.x, from.y, from.z);
+  return finish(geo, barkColor, () => 0.75);
+}
+
+function clump(r, centre, radius, squash, colorHex, detail) {
+  const geo = lumpy(new THREE.IcosahedronGeometry(radius, detail), r, 0.32);
+  geo.scale(1, squash, 1);
+  geo.translate(centre.x, centre.y, centre.z);
+  const shade = (x, y, z) => {
+    const up = (y - centre.y) / radius;
+    const out = Math.hypot(x - centre.x, z - centre.z) / radius;
+    return 0.5 + 0.32 * THREE.MathUtils.clamp(up * 0.5 + 0.5, 0, 1) + 0.22 * Math.min(1, out);
+  };
+  return sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, 0.55);
+}
+
+export function buildOak(seed, cfg) {
+  const r = mulberry32(seed);
+  const height = range(r, cfg.height);
+  const radius = range(r, cfg.trunkRadius);
+  const lean = { x: (r() - 0.5) * 0.8, z: (r() - 0.5) * 0.8 };
+  const barkColor = new THREE.Color(cfg.bark);
+  const bark = [trunk(height * 0.7, radius, lean, barkColor)];
+  const leaves = [];
+
+  const top = height * 0.62;
+  const crown = new THREE.Vector3(lean.x * height * 0.08, top + 1.6, lean.z * height * 0.08);
+  const count = Math.round(range(r, cfg.clumps));
+  for (let i = 0; i < count; i += 1) {
+    const a = (i / count) * Math.PI * 2 + r() * 0.8;
+    const spread = i === 0 ? 0 : range(r, [1.6, 3.3]);
+    const cr = range(r, cfg.clumpRadius) * (i === 0 ? 1.3 : 1);
+    const centre = new THREE.Vector3(
+      crown.x + Math.cos(a) * spread,
+      top + range(r, [-0.4, 2.4]) + (i === 0 ? 1.8 : 0),
+      crown.z + Math.sin(a) * spread,
+    );
+    leaves.push(clump(r, centre, cr, range(r, [0.74, 0.9]), cfg.canopy[Math.floor(r() * cfg.canopy.length)], 2));
+    if (i > 0) {
+      const from = new THREE.Vector3(lean.x * top * 0.1, top * 0.72, lean.z * top * 0.1);
+      bark.push(branch(from, centre.clone().lerp(from, 0.25), radius * 0.45, barkColor));
+    }
+  }
+  return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), height };
+}
+
+export function buildPine(seed, cfg) {
+  const r = mulberry32(seed);
+  const height = range(r, cfg.height);
+  const radius = range(r, cfg.trunkRadius);
+  const lean = { x: (r() - 0.5) * 0.3, z: (r() - 0.5) * 0.3 };
+  const bark = [trunk(height * 0.92, radius, lean, new THREE.Color(cfg.bark))];
+  const leaves = [];
+  const tiers = Math.round(range(r, cfg.tiers));
+  for (let i = 0; i < tiers; i += 1) {
+    const t = i / (tiers - 1);
+    const tr = THREE.MathUtils.lerp(cfg.tierRadius[1], cfg.tierRadius[0] * 0.45, t) * range(r, [0.9, 1.1]);
+    const th = tr * 1.35;
+    const y = height * (0.26 + t * 0.64);
+    const geo = new THREE.ConeGeometry(tr, th, 14, 3, false);
+    geo.rotateY(r() * Math.PI);
+    // A ragged, drooping skirt: alternate the rim radius and pull the rim down.
+    const pos = geo.attributes.position;
+    for (let v = 0; v < pos.count; v += 1) {
+      const py = pos.getY(v);
+      if (py > -th / 2 + 1e-3) continue;
+      const ang = Math.atan2(pos.getZ(v), pos.getX(v));
+      const jag = 1 + 0.18 * Math.sin(ang * 7 + i) + 0.08 * Math.sin(ang * 13);
+      pos.setX(v, pos.getX(v) * jag);
+      pos.setZ(v, pos.getZ(v) * jag);
+      pos.setY(v, py - tr * 0.12 * jag);
+    }
+    geo.translate(lean.x * t * height * 0.1, y, lean.z * t * height * 0.1);
+    const centre = new THREE.Vector3(lean.x * t * height * 0.1, y - th * 0.15, lean.z * t * height * 0.1);
+    const colorHex = cfg.canopy[Math.floor(r() * cfg.canopy.length)];
+    const shade = (x, yy) => 0.45 + 0.55 * THREE.MathUtils.clamp((yy - (y - th / 2)) / th, 0, 1);
+    leaves.push(sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, 0.55));
+  }
+  return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), height };
+}
+
+export function buildBirch(seed, cfg) {
+  const r = mulberry32(seed);
+  const height = range(r, cfg.height);
+  const radius = range(r, cfg.trunkRadius);
+  const lean = { x: (r() - 0.5) * 1.2, z: (r() - 0.5) * 1.2 };
+  const barkColor = new THREE.Color(cfg.bark);
+  const bark = [trunk(height * 0.85, radius, lean, barkColor)];
+  const leaves = [];
+  const count = Math.round(range(r, cfg.clumps));
+  for (let i = 0; i < count; i += 1) {
+    const cr = range(r, cfg.clumpRadius);
+    const centre = new THREE.Vector3(
+      (r() - 0.5) * 1.8 + lean.x * height * 0.1,
+      height * range(r, [0.5, 0.92]),
+      (r() - 0.5) * 1.8 + lean.z * height * 0.1,
+    );
+    leaves.push(clump(r, centre, cr, 1.15, cfg.canopy[Math.floor(r() * cfg.canopy.length)], 2));
+  }
+  return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), height };
+}
+
+export const TREE_BUILDERS = { oak: buildOak, pine: buildPine, birch: buildBirch };

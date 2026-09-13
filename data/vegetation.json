@@ -1,0 +1,182 @@
+{
+  "_comment": "Trees and grass. Starting values. Test: 60 fps p95 at 1080p on the RTX 3050 with every system on; if over budget, cut grass radius first, then tree clumps.",
+  "trees": {
+    "chunks": 5,
+    "seed": 5521,
+    "variants": {
+      "oak": {
+        "shapes": 6,
+        "height": [
+          9,
+          15
+        ],
+        "trunkRadius": [
+          0.32,
+          0.55
+        ],
+        "clumps": [
+          5,
+          7
+        ],
+        "clumpRadius": [
+          1.9,
+          3.1
+        ],
+        "canopy": [
+          "#34502a",
+          "#3e5a2c",
+          "#2c4524"
+        ],
+        "bark": "#4d3d2f",
+        "collider": 0.5
+      },
+      "pine": {
+        "shapes": 5,
+        "height": [
+          11,
+          19
+        ],
+        "trunkRadius": [
+          0.22,
+          0.36
+        ],
+        "tiers": [
+          4,
+          6
+        ],
+        "tierRadius": [
+          1.6,
+          3.4
+        ],
+        "canopy": [
+          "#26412f",
+          "#2e4a35",
+          "#203829"
+        ],
+        "bark": "#3f3127",
+        "collider": 0.38
+      },
+      "birch": {
+        "shapes": 5,
+        "height": [
+          7,
+          11
+        ],
+        "trunkRadius": [
+          0.14,
+          0.22
+        ],
+        "clumps": [
+          3,
+          5
+        ],
+        "clumpRadius": [
+          1.2,
+          2.0
+        ],
+        "canopy": [
+          "#56722f",
+          "#617b37",
+          "#4a6428"
+        ],
+        "bark": "#cfc7b5",
+        "collider": 0.28
+      }
+    },
+    "biomes": [
+      {
+        "id": "old-forest",
+        "splat": "forest",
+        "variants": {
+          "oak": 0.72,
+          "pine": 0.28
+        },
+        "spacing": 6.2,
+        "minWeight": 0.45,
+        "clearingScale": 0.021,
+        "clearingCut": -0.12
+      },
+      {
+        "id": "river-woods",
+        "splat": "grass",
+        "variants": {
+          "birch": 0.55,
+          "oak": 0.45
+        },
+        "spacing": 17,
+        "minWeight": 0.55,
+        "clearingScale": 0.016,
+        "clearingCut": 0.2
+      },
+      {
+        "id": "meadow-copses",
+        "splat": "meadow",
+        "variants": {
+          "birch": 0.8,
+          "oak": 0.2
+        },
+        "spacing": 26,
+        "minWeight": 0.5,
+        "clearingScale": 0.012,
+        "clearingCut": 0.42
+      },
+      {
+        "id": "rim-pines",
+        "wilds": true,
+        "variants": {
+          "pine": 1.0
+        },
+        "spacing": 7.5,
+        "minHeight": 9,
+        "maxHeight": 52,
+        "clearingScale": 0.03,
+        "clearingCut": -0.3
+      }
+    ],
+    "avoid": {
+      "road": 0.08,
+      "sand": 0.2,
+      "maxSlope": 0.8,
+      "gateRadius": 14,
+      "spawnRadius": 28,
+      "zones": [
+        "emberwick",
+        "shrine"
+      ]
+    },
+    "wind": {
+      "amplitude": 0.28,
+      "speed": 0.9
+    }
+  },
+  "grass": {
+    "radius": 46,
+    "spacing": 0.17,
+    "fadeStart": 0.7,
+    "bladeHeight": [
+      0.26,
+      0.66
+    ],
+    "bladeWidth": 0.042,
+    "segments": 4,
+    "bend": 0.28,
+    "densityCut": 0.22,
+    "colors": {
+      "root": "#2a3c1b",
+      "tip": "#8fb14f",
+      "meadowRoot": "#55592a",
+      "meadowTip": "#c1b35e",
+      "forestRoot": "#1e2a16",
+      "forestTip": "#5f7a3a"
+    },
+    "wind": {
+      "strength": 0.42,
+      "speed": 1.25,
+      "scale": 0.045,
+      "gustScale": 0.008,
+      "gustStrength": 0.6
+    },
+    "translucency": 0.12,
+    "greenInMeadow": 0.38
+  }
+}

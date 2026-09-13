@@ -1,0 +1,96 @@
+{
+  "_comment": "Ground surfaces, generated at load into two texture arrays. Layer order MUST match SPLAT in src/world/heightfield.js. tile is metres per texture repeat. pattern picks the height function: mottle, streak, litter, strata, ripple, pebble.",
+  "size": 512,
+  "anisotropy": 8,
+  "macroScale": 0.018,
+  "macroStrength": 0.22,
+  "normalStrength": 1.0,
+  "layers": [
+    {
+      "name": "grass",
+      "pattern": "mottle",
+      "tile": 3.2,
+      "grain": 11,
+      "base": "#557d38",
+      "accent": "#7aa04a",
+      "dark": "#2f4e24",
+      "roughness": [
+        0.78,
+        0.96
+      ],
+      "normal": 0.55
+    },
+    {
+      "name": "meadow",
+      "pattern": "streak",
+      "tile": 3.6,
+      "grain": 14,
+      "stretch": 5,
+      "base": "#7d883b",
+      "accent": "#b3ab57",
+      "dark": "#4d5323",
+      "roughness": [
+        0.74,
+        0.95
+      ],
+      "normal": 0.6
+    },
+    {
+      "name": "forest",
+      "pattern": "litter",
+      "tile": 2.8,
+      "grain": 10,
+      "base": "#3a4a2a",
+      "accent": "#5d6b33",
+      "dark": "#1f241a",
+      "roughness": [
+        0.8,
+        0.98
+      ],
+      "normal": 0.9
+    },
+    {
+      "name": "rock",
+      "pattern": "strata",
+      "tile": 16.0,
+      "grain": 4,
+      "stretch": 1.4,
+      "base": "#857361",
+      "accent": "#a3907a",
+      "dark": "#54463a",
+      "roughness": [
+        0.55,
+        0.9
+      ],
+      "normal": 1.3
+    },
+    {
+      "name": "sand",
+      "pattern": "ripple",
+      "tile": 3.2,
+      "grain": 10,
+      "base": "#c9b78c",
+      "accent": "#ddd0ac",
+      "dark": "#9a8a64",
+      "roughness": [
+        0.7,
+        0.92
+      ],
+      "normal": 0.7
+    },
+    {
+      "name": "road",
+      "pattern": "pebble",
+      "tile": 2.2,
+      "grain": 12,
+      "base": "#9a7e58",
+      "accent": "#b89c73",
+      "dark": "#5f4b33",
+      "roughness": [
+        0.66,
+        0.94
+      ],
+      "normal": 1.1
+    }
+  ]
+}

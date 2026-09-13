@@ -1,0 +1,158 @@
+// GPU grass. Hundreds of thousands of blades, placed entirely in the vertex shader.
+//
+// The CPU draws one blade geometry N times and moves a grid origin with the camera. Each
+// blade finds its world cell from its instance index, then reads ground height, growth,
+// meadow and forest weight from the field textures. Seeds come from the WORLD cell, not the
+// instance, so blades stay put as the grid slides with the camera.
+import * as THREE from 'three/webgpu';
+import {
+  Fn, uniform, instanceIndex, positionLocal, float, vec2, vec3, vec4, texture, hash, time,
+  mx_noise_float, smoothstep, mix, sin, cos, floor, normalize, length, max, pow, dot,
+  varyingProperty, positionWorld, cameraPosition, transformNormalToView, clamp, color,
+} from 'three/tsl';
+import veg from '../../data/vegetation.json';
+
+const cfg = veg.grass;
+
+function bladeGeometry(segments) {
+  // x in [-1, 1] across the blade, y in [0, 1] up it. The shader gives it real size and shape.
+  const positions = [];
+  const normals = [];
+  const indices = [];
+  for (let s = 0; s < segments; s += 1) {
+    const t = s / segments;
+    positions.push(-1, t, 0, 1, t, 0);
+    normals.push(0, 0, 1, 0, 0, 1);
+  }
+  positions.push(0, 1, 0);
+  normals.push(0, 0, 1);
+  for (let s = 0; s < segments - 1; s += 1) {
+    const a = s * 2;
+    indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const last = (segments - 1) * 2;
+  indices.push(last, last + 1, segments * 2);
+
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setIndex(indices);
+  return geo;
+}
+
+export function buildGrass(fieldTex, scene) {
+  const perSide = Math.round((cfg.radius * 2) / cfg.spacing);
+  const geo = bladeGeometry(cfg.segments);
+  geo.instanceCount = perSide * perSide;
+  // The mesh sits at the origin and blades carry world positions; bounds are meaningless.
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+
+  const uOrigin = uniform(new THREE.Vector2());       // camera cell, in whole grid steps
+  const uCamera = uniform(new THREE.Vector3());
+  const uSun = uniform(new THREE.Vector3(0, 1, 0));
+  const N = float(perSide);
+  const spacing = float(cfg.spacing);
+  const half = float(fieldTex.half);
+  const size = float(fieldTex.size);
+
+  const tRoot = uniform(color(cfg.colors.root));
+  const tTip = uniform(color(cfg.colors.tip));
+  const mRoot = uniform(color(cfg.colors.meadowRoot));
+  const mTip = uniform(color(cfg.colors.meadowTip));
+  const fRoot = uniform(color(cfg.colors.forestRoot));
+  const fTip = uniform(color(cfg.colors.forestTip));
+
+  // Assignable varyings: written inside the vertex Fn, read by the fragment nodes below.
+  // (varying(node) computes a node in the vertex stage and cannot be assigned to.)
+  const vT = varyingProperty('float', 'vBladeT');
+  const vMeadow = varyingProperty('float', 'vMeadow');
+  const vForest = varyingProperty('float', 'vForest');
+  const vShade = varyingProperty('float', 'vShade');
+  const vHue = varyingProperty('float', 'vHue');
+  const vNormal = varyingProperty('vec3', 'vBladeNormal');
+
+  const material = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
+
+  material.positionNode = Fn(() => {
+    const i = float(instanceIndex);
+    const gx = i.mod(N);
+    const gz = floor(i.div(N));
+    const cell = vec2(gx, gz).sub(N.mul(0.5)).add(uOrigin);
+    // World-cell id: stable while the camera moves, so each blade keeps its identity.
+    const id = cell.x.add(4096).mul(8192).add(cell.y.add(4096));
+    const r1 = hash(id);
+    const r2 = hash(id.add(1000003));
+    const r3 = hash(id.add(2000003));
+    const r4 = hash(id.add(3000017));
+
+    const xz = cell.add(vec2(r1, r2)).mul(spacing);
+    const uv = xz.add(half).div(size);
+    const ground = texture(fieldTex.height, uv).level(0).r;
+    const growth = texture(fieldTex.growth, uv).level(0);
+
+    const dist = length(xz.sub(uCamera.xz)).div(cfg.radius);
+    const fade = float(1).sub(smoothstep(cfg.fadeStart, 1.0, dist));
+    const alive = smoothstep(cfg.densityCut, cfg.densityCut + 0.2, growth.r.sub(r3.mul(0.35))).mul(fade);
+
+    const h = mix(float(cfg.bladeHeight[0]), float(cfg.bladeHeight[1]), r4)
+      .mul(growth.g.mul(0.35).add(0.85)).mul(alive);
+    const t = positionLocal.y;
+    const yaw = r1.mul(6.2831);
+
+    // Wind: a travelling noise field plus slow broad gusts.
+    const windUV = xz.mul(cfg.wind.scale).add(vec2(time.mul(cfg.wind.speed), time.mul(cfg.wind.speed * 0.37)));
+    const gust = mx_noise_float(xz.mul(cfg.wind.gustScale).add(time.mul(0.12))).mul(0.5).add(0.5);
+    const wind = mx_noise_float(windUV).mul(cfg.wind.strength).mul(gust.mul(cfg.wind.gustStrength).add(0.6));
+    const lean = float(cfg.bend).add(wind).mul(t).mul(t).mul(h);
+
+    const width = float(cfg.bladeWidth).mul(pow(float(1).sub(t), 0.75)).mul(alive);
+    const side = positionLocal.x.mul(width);
+    const cy = cos(yaw);
+    const sy = sin(yaw);
+    // Blade faces along its yaw; wind pushes every blade along the same world direction.
+    const offX = side.mul(cy).add(lean.mul(0.35).mul(sy)).add(wind.mul(t).mul(t).mul(h).mul(0.9));
+    const offZ = float(0).sub(side.mul(sy)).add(lean.mul(0.35).mul(cy)).add(wind.mul(t).mul(t).mul(h).mul(0.35));
+
+    vT.assign(t);
+    vMeadow.assign(growth.g);
+    vForest.assign(growth.b);
+    vShade.assign(r2.mul(0.25).add(0.85));
+    vHue.assign(r3);
+    // A soft normal: mostly up, leaning toward the blade's face, so fields light like a fur.
+    vNormal.assign(normalize(vec3(sy.mul(0.45), 1, cy.mul(0.45))));
+
+    return vec3(xz.x.add(offX), ground.add(t.mul(h)), xz.y.add(offZ));
+  })();
+
+  const rootColor = mix(mix(tRoot, mRoot, vMeadow), fRoot, vForest);
+  // Not every meadow blade is gold: a share stay green, which is what stops a field reading as wheat.
+  const meadowTip = mix(mTip, tTip, smoothstep(1 - cfg.greenInMeadow, 1.0, vHue));
+  const tipColor = mix(mix(tTip, meadowTip, vMeadow), fTip, vForest);
+  const base = mix(rootColor, tipColor, pow(vT, 0.9)).mul(vShade);
+  // Root occlusion: the bottom of a dense field never sees the sky.
+  const occlusion = smoothstep(0.0, 0.45, vT).mul(0.55).add(0.45);
+  material.colorNode = vec4(base.mul(occlusion), 1);
+  material.normalNode = transformNormalToView(vNormal);
+
+  // Back-lit glow: blades between the eye and a low sun light up at their tips.
+  const view = normalize(positionWorld.sub(cameraPosition));
+  const backlit = pow(max(dot(view, uSun), 0), 5).mul(vT).mul(cfg.translucency);
+  material.emissiveNode = tipColor.mul(backlit).mul(clamp(uSun.y.mul(4), 0, 1));
+
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  mesh.name = 'grass';
+  scene.add(mesh);
+
+  return {
+    mesh,
+    blades: geo.instanceCount,
+    update(cameraPos, sunDir) {
+      uOrigin.value.set(Math.round(cameraPos.x / cfg.spacing), Math.round(cameraPos.z / cfg.spacing));
+      uCamera.value.copy(cameraPos);
+      if (sunDir) uSun.value.copy(sunDir);
+    },
+  };
+}

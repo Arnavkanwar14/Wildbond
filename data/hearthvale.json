@@ -1,0 +1,384 @@
+{
+  "_comment": "The valley of Hearthvale. World units are metres; x is east, z is south, the map is centred on the origin. Every landform is authored here as a shape and blended with noise by src/world/heightfield.js.",
+  "size": 480,
+  "renderSegments": 480,
+  "physicsSegments": 480,
+  "seed": 1409,
+  "base": {
+    "height": 6.0,
+    "rollAmp": 2.6,
+    "rollScale": 0.011,
+    "detailAmp": 0.55,
+    "detailScale": 0.07
+  },
+  "rim": {
+    "start": 0.84,
+    "height": 38.0,
+    "ridgeAmp": 18.0,
+    "ridgeScale": 0.0085,
+    "power": 1.7
+  },
+  "zones": [
+    {
+      "id": "emberwick",
+      "name": "Emberwick",
+      "centre": [
+        18,
+        150
+      ],
+      "radius": [
+        60,
+        48
+      ],
+      "falloff": 32,
+      "height": 5.0,
+      "roll": 0.25,
+      "splat": "grass",
+      "levels": null,
+      "mood": "warm"
+    },
+    {
+      "id": "sunmeadow",
+      "name": "Sunmeadow",
+      "centre": [
+        142,
+        92
+      ],
+      "radius": [
+        92,
+        100
+      ],
+      "falloff": 46,
+      "height": 7.5,
+      "roll": 3.2,
+      "rollScale": 0.018,
+      "splat": "meadow",
+      "levels": [
+        2,
+        5
+      ],
+      "mood": "golden"
+    },
+    {
+      "id": "silverrun",
+      "name": "Silverrun",
+      "centre": [
+        -64,
+        -82
+      ],
+      "radius": [
+        52,
+        118
+      ],
+      "falloff": 40,
+      "height": 11.0,
+      "roll": 1.4,
+      "splat": "grass",
+      "levels": [
+        4,
+        7
+      ],
+      "mood": "mist"
+    },
+    {
+      "id": "mossglen",
+      "name": "Mossglen",
+      "centre": [
+        -150,
+        66
+      ],
+      "radius": [
+        80,
+        122
+      ],
+      "falloff": 44,
+      "height": 9.0,
+      "roll": 2.0,
+      "rollScale": 0.03,
+      "splat": "forest",
+      "levels": [
+        6,
+        9
+      ],
+      "mood": "emerald"
+    },
+    {
+      "id": "cindersteps",
+      "name": "Cinder Steps",
+      "centre": [
+        108,
+        -100
+      ],
+      "radius": [
+        102,
+        80
+      ],
+      "falloff": 38,
+      "height": 13.0,
+      "roll": 4.5,
+      "rise": {
+        "towards": [
+          116,
+          -186
+        ],
+        "amount": 30.0
+      },
+      "terrace": 4.2,
+      "splat": "rock",
+      "levels": [
+        9,
+        12
+      ],
+      "mood": "rust",
+      "rollScale": 0.013
+    },
+    {
+      "id": "shrine",
+      "name": "Sealed Shrine",
+      "centre": [
+        116,
+        -192
+      ],
+      "radius": [
+        20,
+        18
+      ],
+      "falloff": 26,
+      "height": 50.0,
+      "roll": 0.0,
+      "splat": "rock",
+      "levels": [
+        12,
+        12
+      ],
+      "mood": "storm"
+    }
+  ],
+  "river": {
+    "id": "silverrun",
+    "points": [
+      [
+        -92,
+        -214
+      ],
+      [
+        -78,
+        -140
+      ],
+      [
+        -66,
+        -76
+      ],
+      [
+        -56,
+        -14
+      ],
+      [
+        -46,
+        48
+      ],
+      [
+        -28,
+        90
+      ],
+      [
+        -36,
+        128
+      ],
+      [
+        -46,
+        168
+      ],
+      [
+        -38,
+        202
+      ],
+      [
+        -10,
+        250
+      ]
+    ],
+    "halfWidth": 6.5,
+    "bank": 10.0,
+    "depth": 3.4,
+    "waterDepth": 2.0,
+    "sandWidth": 4.0
+  },
+  "roads": [
+    {
+      "id": "meadow-road",
+      "points": [
+        [
+          18,
+          150
+        ],
+        [
+          52,
+          118
+        ],
+        [
+          88,
+          90
+        ],
+        [
+          114,
+          64
+        ]
+      ],
+      "halfWidth": 2.4,
+      "flatten": 0.75
+    },
+    {
+      "id": "bridge-road",
+      "points": [
+        [
+          114,
+          64
+        ],
+        [
+          60,
+          58
+        ],
+        [
+          8,
+          56
+        ],
+        [
+          -46,
+          56
+        ],
+        [
+          -70,
+          60
+        ],
+        [
+          -100,
+          64
+        ]
+      ],
+      "halfWidth": 2.2,
+      "flatten": 0.75
+    },
+    {
+      "id": "cliff-road",
+      "points": [
+        [
+          114,
+          64
+        ],
+        [
+          86,
+          30
+        ],
+        [
+          64,
+          -4
+        ],
+        [
+          78,
+          -60
+        ],
+        [
+          100,
+          -110
+        ],
+        [
+          116,
+          -138
+        ]
+      ],
+      "halfWidth": 2.2,
+      "flatten": 0.6
+    },
+    {
+      "id": "river-path",
+      "points": [
+        [
+          18,
+          150
+        ],
+        [
+          -8,
+          118
+        ],
+        [
+          -32,
+          60
+        ],
+        [
+          -44,
+          -10
+        ],
+        [
+          -58,
+          -80
+        ],
+        [
+          -72,
+          -150
+        ]
+      ],
+      "halfWidth": 1.8,
+      "flatten": 0.6
+    }
+  ],
+  "chasm": {
+    "centre": [
+      116,
+      -152
+    ],
+    "radius": [
+      48,
+      7
+    ],
+    "depth": 34.0,
+    "falloff": 5.0
+  },
+  "gates": [
+    {
+      "id": "brambles",
+      "name": "Bramble Gate",
+      "type": "fire",
+      "ability": "burn",
+      "position": [
+        -70,
+        60
+      ]
+    },
+    {
+      "id": "boulders",
+      "name": "Boulder Gate",
+      "type": "earth",
+      "ability": "smash",
+      "position": [
+        64,
+        -4
+      ]
+    },
+    {
+      "id": "gustbridge",
+      "name": "Gust Bridge",
+      "type": "wind",
+      "ability": "gust",
+      "position": [
+        116,
+        -138
+      ]
+    }
+  ],
+  "spawn": [
+    18,
+    168
+  ],
+  "plazas": [
+    {
+      "id": "emberwick-square",
+      "centre": [
+        18,
+        150
+      ],
+      "radius": 13,
+      "flatten": 0.92
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "_comment": "Third-person camera. Starting values; test: walking the Mossglen tree line never puts the camera inside a trunk or canopy, and turning 180 degrees at a run never loses the character off-screen.",
+  "distance": 4.4,
+  "minDistance": 2.0,
+  "maxDistance": 12.0,
+  "zoomStep": 0.9,
+  "shoulderHeight": 1.35,
+  "pitch": 0.18,
+  "minPitch": -0.55,
+  "maxPitch": 1.25,
+  "positionSharpness": 14,
+  "lookAhead": 0.18,
+  "collisionPadding": 0.35,
+  "groundClearance": 0.45
+}

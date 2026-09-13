@@ -1,0 +1,15 @@
+{
+  "_comment": "Silverrun's water. Starting values; judge together with the banks at golden hour and at noon.",
+  "sampleSpacing": 2.0,
+  "overhang": 3.0,
+  "shallow": "#3f7f86",
+  "deep": "#0f2e3a",
+  "foam": "#e8f1ee",
+  "depthForDeep": 2.2,
+  "roughness": 0.05,
+  "flowSpeed": 0.9,
+  "rippleScale": 0.35,
+  "rippleStrength": 0.12,
+  "foamDepth": 0.35,
+  "opacityShore": 0.35
+}

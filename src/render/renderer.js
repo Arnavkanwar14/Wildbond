@@ -1,0 +1,71 @@
+// The renderer and its post-processing chain.
+//
+// WebGPU when the browser has it (verified in Arnav's Brave), WebGL 2 otherwise - three.js
+// picks the backend itself. The scene renders once into a pass that also writes view-space
+// normals, which ground-truth ambient occlusion (GTAO) reads; bloom sits on top.
+import * as THREE from 'three/webgpu';
+import { pass, mrt, output, normalView, vec4 } from 'three/tsl';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import cfg from '../../data/render.json';
+
+export async function createRenderer(container) {
+  const renderer = new THREE.WebGPURenderer({ antialias: false, trackTimestamp: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, cfg.pixelRatioMax));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  // Khronos PBR Neutral keeps authored albedo hues; AgX desaturated the whole valley.
+  const TONE = { neutral: THREE.NeutralToneMapping, agx: THREE.AgXToneMapping, aces: THREE.ACESFilmicToneMapping };
+  renderer.toneMapping = TONE[cfg.toneMapping] ?? THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = cfg.exposure;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;   // PCFSoft was removed from the WebGPU path
+  container.appendChild(renderer.domElement);
+  await renderer.init();
+
+  const backend = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';
+  const camera = new THREE.PerspectiveCamera(cfg.fov, window.innerWidth / window.innerHeight, cfg.near, cfg.far);
+  const scene = new THREE.Scene();
+
+  const pipeline = new THREE.RenderPipeline(renderer);
+  const scenePass = pass(scene, camera);
+  scenePass.setMRT(mrt({ output, normal: normalView }));
+  const color = scenePass.getTextureNode('output');
+  let node = color;
+
+  let aoPass = null;
+  if (cfg.ao.enabled) {
+    aoPass = ao(scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera);
+    aoPass.resolutionScale = cfg.ao.resolutionScale;
+    aoPass.radius.value = cfg.ao.radius;
+    aoPass.distanceExponent.value = cfg.ao.distanceExponent;
+    aoPass.thickness.value = cfg.ao.thickness;
+    aoPass.scale.value = cfg.ao.scale;
+    aoPass.samples.value = cfg.ao.samples;
+    node = vec4(color.rgb.mul(aoPass.getTextureNode().r), color.a);
+  }
+
+  let bloomPass = null;
+  if (cfg.bloom.enabled) {
+    bloomPass = bloom(node, cfg.bloom.strength, cfg.bloom.radius, cfg.bloom.threshold);
+    node = node.add(bloomPass);
+  }
+  pipeline.outputNode = node;
+
+  const resize = () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  };
+  window.addEventListener('resize', resize);
+
+  return {
+    renderer, scene, camera, pipeline, backend, aoPass, bloomPass,
+    render: () => pipeline.render(),
+    /** Resolves GPU timing for the frames rendered since the last call, in milliseconds. */
+    async gpuTime() {
+      if (!renderer.backend.trackTimestamp) return null;
+      await renderer.resolveTimestampsAsync('render');
+      return renderer.info.render.timestamp;
+    },
+  };
+}

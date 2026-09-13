@@ -1,0 +1,34 @@
+{
+  "_comment": "The apprentice's look and feel. Colours are chosen to read against both golden meadow and green forest: a deep teal cloak, and a seal-gold scarf that echoes the UI linework.",
+  "cloak": "#1f3f4c",
+  "cloakSheen": "#4d8391",
+  "tunic": "#5a4938",
+  "skin": "#dfb392",
+  "leather": "#46321f",
+  "scarf": "#d6a13e",
+  "scarfSheen": "#ffd98a",
+  "metal": "#8f7c55",
+  "lanternGlow": {
+    "color": "#ffc76e",
+    "idle": 0.8,
+    "full": 7.0,
+    "dayLight": 0.0,
+    "nightLight": 3.2,
+    "lightDistance": 9.0
+  },
+  "animation": {
+    "fade": 0.18,
+    "walkSpeed": 3.6,
+    "runSpeed": 7.6,
+    "stalkSpeed": 1.9,
+    "walkThreshold": 0.25
+  },
+  "secondary": {
+    "scarfLag": 0.55,
+    "scarfFlutter": 0.16,
+    "scarfRest": 0.18,
+    "lanternSwing": 0.5,
+    "lanternStiffness": 38,
+    "lanternDamping": 5.5
+  }
+}

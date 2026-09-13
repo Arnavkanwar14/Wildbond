@@ -1,0 +1,46 @@
+{
+  "_comment": "Renderer and post-processing. Starting values; the frame budget is 16.7 ms p95 at 1080p on the RTX 3050.",
+  "pixelRatioMax": 1.5,
+  "fov": 52,
+  "near": 0.1,
+  "far": 1600,
+  "exposure": 0.72,
+  "shadow": {
+    "mapSize": 2048,
+    "span": 70,
+    "bias": -0.0004,
+    "normalBias": 0.04
+  },
+  "bloom": {
+    "enabled": true,
+    "strength": 0.18,
+    "radius": 0.55,
+    "threshold": 0.9
+  },
+  "ao": {
+    "enabled": true,
+    "radius": 0.9,
+    "distanceExponent": 1.3,
+    "thickness": 1.2,
+    "scale": 1.0,
+    "samples": 12,
+    "resolutionScale": 0.5
+  },
+  "antialias": "smaa",
+  "sky": {
+    "turbidity": 3.2,
+    "rayleigh": 1.4,
+    "mieCoefficient": 0.004,
+    "mieDirectionalG": 0.84,
+    "cloudCoverage": 0.42,
+    "cloudDensity": 0.5,
+    "cloudElevation": 0.55,
+    "cloudScale": 0.00022,
+    "cloudSpeed": 1.4e-05
+  },
+  "fog": {
+    "color": "#a9c4d6",
+    "density": 0.0034
+  },
+  "toneMapping": "neutral"
+}

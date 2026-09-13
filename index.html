@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wildbond</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" />
+  <link rel="stylesheet" href="/src/ui/base.css" />
+</head>
+<body>
+  <div id="view"></div>
+  <div id="ui"></div>
+  <div id="debug" hidden></div>
+
+  <div id="boot" role="status" aria-live="polite">
+    <div>
+      <svg class="seal" viewBox="0 0 132 132" aria-hidden="true">
+        <circle cx="66" cy="66" r="60" class="draw" />
+        <g class="spin">
+          <circle cx="66" cy="66" r="48" stroke-dasharray="3 7" />
+          <circle cx="66" cy="18" r="4" />
+          <circle cx="107.6" cy="90" r="4" />
+          <circle cx="24.4" cy="90" r="4" />
+        </g>
+        <circle cx="66" cy="66" r="22" class="draw" />
+      </svg>
+      <h1>WILDBOND</h1>
+      <p id="boot-status">Waking the valley</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
