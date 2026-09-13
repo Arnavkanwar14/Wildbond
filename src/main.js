@@ -18,6 +18,7 @@ import { buildGrass } from './world/grass.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
+import { Lineup } from './actors/lineup.js';
 
 const bootEl = document.getElementById('boot');
 const statusEl = document.getElementById('boot-status');
@@ -60,7 +61,9 @@ async function boot() {
     scene: gfx.scene, physics, input, field, camera: gfx.camera, spawn: hearthvale.spawn,
   }));
 
-  const game = { gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, river, player, village, flying: false };
+  const lineup = new Lineup({ scene: gfx.scene, field, fly, ui: document.getElementById('ui') });
+
+  const game = { gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, river, player, village, lineup, flying: false };
 
   const loop = new Loop({
     update(dt) {
@@ -70,6 +73,7 @@ async function boot() {
         game.flying = !game.flying;
         if (game.flying) fly.lookFrom(gfx.camera.position.clone(), player.position.clone().add(new THREE.Vector3(0, 1.5, 0)));
       }
+      if (input.pressed('lineup')) game.flying = lineup.toggle();
       if (game.flying) fly.update(dt);
       else player.update(dt);
       sky.advance(dt);
@@ -82,6 +86,7 @@ async function boot() {
       if (!game.flying) player.render(alpha, frameDt, sky.isNight);
       sky.update(game.flying ? gfx.camera.position : player.position);
       grass.update(gfx.camera.position, sky.sunDir);
+      lineup.update(frameDt, gfx.camera);
       gfx.render();
       debug.frame();
     },

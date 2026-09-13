@@ -34,10 +34,11 @@ export class Animator {
   }
 
   /** Plays a clip once over the current state, then returns to it. */
-  play(name, { speed = 1, fade = 0.1 } = {}) {
+  play(name, { speed = 1, fade = 0.1, force = false } = {}) {
     const action = this.actions.get(name);
     if (!action) return Promise.resolve();
-    if (typeof document !== 'undefined' && document.hidden) return Promise.resolve();
+    // Gameplay must never wait on a clip a hidden tab will not advance; visual tools can force it.
+    if (!force && typeof document !== 'undefined' && document.hidden) return Promise.resolve();
     action.reset();
     action.setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = true;

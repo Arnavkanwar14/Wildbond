@@ -2,31 +2,219 @@
   "_comment": "Emberwick, the hub village. Positions are world metres; facing is degrees, 0 = front door toward +Z (south). Buildings ring the square and face it; the lodge closes the north side so the first view from the spawn is the square, the lodge, and the valley past it.",
   "seed": 3301,
   "buildings": [
-    { "id": "lodge", "name": "Warden's Lodge", "kind": "lodge", "at": [18, 129], "facing": 0, "size": [11, 8], "storeys": 2, "roof": "tile" },
-    { "id": "cottage-west", "kind": "cottage", "at": [-5, 142], "facing": 100, "size": [7, 6], "storeys": 1, "roof": "thatch" },
-    { "id": "cottage-east", "kind": "cottage", "at": [42, 141], "facing": 255, "size": [7.5, 6], "storeys": 1, "roof": "thatch" },
-    { "id": "inn", "name": "The Kindled Hearth", "kind": "inn", "at": [44, 166], "facing": 290, "size": [10, 7.5], "storeys": 2, "roof": "tile" },
-    { "id": "cottage-south", "kind": "cottage", "at": [-9, 166], "facing": 70, "size": [6.5, 5.5], "storeys": 1, "roof": "thatch" },
-    { "id": "barn", "kind": "barn", "at": [60, 186], "facing": 300, "size": [9, 12], "storeys": 1, "roof": "thatch" },
-    { "id": "mill", "name": "Silverrun Mill", "kind": "mill", "at": [-24, 124], "facing": 95, "size": [6.5, 6.5], "storeys": 2, "roof": "tile", "wheel": "west" }
+    {
+      "id": "lodge",
+      "name": "Warden's Lodge",
+      "kind": "lodge",
+      "at": [
+        18,
+        129
+      ],
+      "facing": 0,
+      "size": [
+        11,
+        8
+      ],
+      "storeys": 2,
+      "roof": "tile"
+    },
+    {
+      "id": "cottage-west",
+      "kind": "cottage",
+      "at": [
+        -5,
+        142
+      ],
+      "facing": 100,
+      "size": [
+        7,
+        6
+      ],
+      "storeys": 1,
+      "roof": "thatch"
+    },
+    {
+      "id": "cottage-east",
+      "kind": "cottage",
+      "at": [
+        42,
+        141
+      ],
+      "facing": 255,
+      "size": [
+        7.5,
+        6
+      ],
+      "storeys": 1,
+      "roof": "thatch"
+    },
+    {
+      "id": "inn",
+      "name": "The Kindled Hearth",
+      "kind": "inn",
+      "at": [
+        44,
+        166
+      ],
+      "facing": 290,
+      "size": [
+        10,
+        7.5
+      ],
+      "storeys": 2,
+      "roof": "tile"
+    },
+    {
+      "id": "cottage-south",
+      "kind": "cottage",
+      "at": [
+        -9,
+        166
+      ],
+      "facing": 70,
+      "size": [
+        6.5,
+        5.5
+      ],
+      "storeys": 1,
+      "roof": "thatch"
+    },
+    {
+      "id": "barn",
+      "kind": "barn",
+      "at": [
+        60,
+        186
+      ],
+      "facing": 300,
+      "size": [
+        9,
+        12
+      ],
+      "storeys": 1,
+      "roof": "thatch"
+    },
+    {
+      "id": "mill",
+      "name": "Silverrun Mill",
+      "kind": "mill",
+      "at": [
+        -24,
+        124
+      ],
+      "facing": 95,
+      "size": [
+        6.5,
+        6.5
+      ],
+      "storeys": 2,
+      "roof": "tile",
+      "wheel": "west"
+    }
   ],
   "props": [
-    { "kind": "hearth", "at": [18, 150] },
-    { "kind": "waystone", "at": [27, 157] },
-    { "kind": "lamp", "at": [7, 160] },
-    { "kind": "lamp", "at": [31, 141] },
-    { "kind": "lamp", "at": [5, 139] },
-    { "kind": "lamp", "at": [33, 163] },
-    { "kind": "fence", "from": [-22, 176], "to": [-3, 188] },
-    { "kind": "fence", "from": [66, 172], "to": [72, 196] },
-    { "kind": "fence", "from": [-3, 188], "to": [14, 194] }
+    {
+      "kind": "hearth",
+      "at": [
+        18,
+        150
+      ]
+    },
+    {
+      "kind": "waystone",
+      "at": [
+        27,
+        157
+      ]
+    },
+    {
+      "kind": "lamp",
+      "at": [
+        7,
+        160
+      ]
+    },
+    {
+      "kind": "lamp",
+      "at": [
+        31,
+        141
+      ]
+    },
+    {
+      "kind": "lamp",
+      "at": [
+        5,
+        139
+      ]
+    },
+    {
+      "kind": "lamp",
+      "at": [
+        33,
+        163
+      ]
+    },
+    {
+      "kind": "fence",
+      "from": [
+        -22,
+        176
+      ],
+      "to": [
+        -3,
+        188
+      ]
+    },
+    {
+      "kind": "fence",
+      "from": [
+        66,
+        172
+      ],
+      "to": [
+        72,
+        196
+      ]
+    },
+    {
+      "kind": "fence",
+      "from": [
+        -3,
+        188
+      ],
+      "to": [
+        14,
+        194
+      ]
+    }
   ],
   "colors": {
-    "plaster": "#e2d6be", "timber": "#4a3525", "stone": "#8b857a", "thatch": "#b3905a",
-    "tile": "#8a4838", "window": "#ffc97a", "door": "#5b3c24", "iron": "#3d3a36", "seal": "#5fd6c4"
+    "plaster": "#cbbda2",
+    "timber": "#4a3525",
+    "stone": "#7b756a",
+    "thatch": "#a3834f",
+    "tile": "#8a4838",
+    "window": "#ffc97a",
+    "door": "#5b3c24",
+    "iron": "#3d3a36",
+    "seal": "#5fd6c4"
   },
-  "glow": { "windowDay": 0.0, "windowNight": 2.6, "lampNight": 3.0, "seal": 1.6 },
-  "hearthLight": { "color": "#ffae58", "intensity": 30, "distance": 26 },
-  "lampLight": { "color": "#ffc27a", "intensity": 7, "distance": 11 },
+  "glow": {
+    "windowDay": 0.0,
+    "windowNight": 2.6,
+    "lampNight": 3.0,
+    "seal": 1.6
+  },
+  "hearthLight": {
+    "color": "#ffae58",
+    "intensity": 30,
+    "distance": 26
+  },
+  "lampLight": {
+    "color": "#ffc27a",
+    "intensity": 7,
+    "distance": 11
+  },
   "wheelSpeed": 0.35
 }

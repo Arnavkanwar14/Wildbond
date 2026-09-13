@@ -1,7 +1,7 @@
 {
   "_comment": "The apprentice's look and feel. Colours are chosen to read against both golden meadow and green forest: a deep teal cloak, and a seal-gold scarf that echoes the UI linework.",
-  "cloak": "#1f3f4c",
-  "cloakSheen": "#4d8391",
+  "cloak": "#1b2240",
+  "cloakSheen": "#3a4a7a",
   "tunic": "#5a4938",
   "skin": "#dfb392",
   "leather": "#46321f",

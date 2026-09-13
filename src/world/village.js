@@ -38,7 +38,7 @@ function villageMaterial(glow) {
     .add(is(SURFACE.tile).mul(tile))
     .add(is(SURFACE.window).add(is(SURFACE.door)).add(is(SURFACE.iron)).add(is(SURFACE.seal)));
 
-  mat.colorNode = vec4(vertexColor().mul(pattern), 1);
+  mat.colorNode = vec4(vertexColor().rgb.mul(pattern), 1);
   mat.roughnessNode = float(0.9)
     .sub(is(SURFACE.window).mul(0.75))
     .sub(is(SURFACE.iron).mul(0.45))

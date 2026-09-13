@@ -60,4 +60,23 @@ src/game/      party, evolution, save
 ```
 
 ## Progress
-- **2026-09-14** Plan written (`docs/GAME-PLAN.md`). Stage 1 (foundation) in progress.
+- **2026-09-14** Plan written (`docs/GAME-PLAN.md`), published as an artifact.
+- **Stages 1-3 DONE, verified in Brave, committed `374b095`.** Terrain, surfaces, GPU grass,
+  forest, river, sky + day/night, the apprentice (walk 3.6 m/s, run 7.6 m/s, idle), follow
+  camera, Emberwick village with night lighting. Whole frame 6.0 ms median / 10.6 ms p95.
+- **Stage 4 IN PROGRESS** - creature builder (`src/art/creatures.js`: serpent + quadruped
+  plans), lineup view on L. Starter bases Cinderlet, Tuskit, Zephling written, not yet judged.
+
+## Measured facts future sessions must not relearn
+- Rapier 0.20 has no `updateSceneQueries`: rays see nothing until `world.step()`.
+- A vertical ray exactly on a heightfield vertex can miss; nudge off-grid (`RAY_NUDGE`).
+- Physics grid must match the render grid: 2 m physics under 1 m visuals disagreed by 0.77 m.
+- TSL: no `.neg()` (use `float(0).sub(x)`); assignable varyings are `varyingProperty(type, name)`;
+  `vertexColor()` is RGBA, so use `.rgb` inside `vec4(...)`.
+- float32 textures are not linearly filterable without a device feature; heights use half floats.
+- `RenderPipeline`'s final pass resets `renderer.info`, so draw-call counts read 1. Time frames with
+  `device.queue.onSubmittedWorkDone()` (see `game.bench`) - that works in a hidden tab too.
+- The first benchmark after boot includes pipeline compilation (measured 121 ms, then ~6 ms).
+- PlaneGeometry winding: the river ribbon faced down and was culled until the indices were flipped.
+- Boot is ~5 s, 3.3 s of it CPU texture/heightfield generation - move to a worker in Stage 8.
+- No GitHub remote exists yet; commits are local until Arnav creates the repo (`gh` is not installed).

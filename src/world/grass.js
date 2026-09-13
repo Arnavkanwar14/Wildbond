@@ -94,8 +94,9 @@ export function buildGrass(fieldTex, scene) {
     const fade = float(1).sub(smoothstep(cfg.fadeStart, 1.0, dist));
     const alive = smoothstep(cfg.densityCut, cfg.densityCut + 0.2, growth.r.sub(r3.mul(0.35))).mul(fade);
 
-    const h = mix(float(cfg.bladeHeight[0]), float(cfg.bladeHeight[1]), r4)
-      .mul(growth.g.mul(0.35).add(0.85)).mul(alive);
+    const lawn = mix(float(cfg.lawnHeight[0]), float(cfg.lawnHeight[1]), r4);
+    const meadow = mix(float(cfg.bladeHeight[0]), float(cfg.bladeHeight[1]), r4);
+    const h = mix(lawn, meadow, smoothstep(0.15, 0.7, growth.g)).mul(alive);
     const t = positionLocal.y;
     const yaw = r1.mul(6.2831);
 

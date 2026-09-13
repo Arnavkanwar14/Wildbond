@@ -60,3 +60,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070a0c; col
   white-space: pre; pointer-events: none; }
 #debug b { color: var(--ink); font-weight: 500; }
 #debug .warn { color: var(--danger); }
+
+/* Creature lineup (L): name plates float over each creature. Never intercepts the mouse. */
+#ui > .lineup-labels { position: fixed; inset: 0; pointer-events: none; }
+.lineup-label { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 4px;
+  padding: 6px 12px 7px; border-radius: 6px; background: var(--glass); border: 1px solid var(--line);
+  white-space: nowrap; }
+.lineup-label b { font: 400 15px/1 var(--display); color: var(--gold); letter-spacing: .06em; }
+.lineup-label span { font: 500 11px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; }
+.t-fire { color: var(--t-fire); } .t-water { color: var(--t-water); } .t-grass { color: var(--t-grass); }
+.t-wind { color: var(--t-wind); } .t-earth { color: var(--t-earth); } .t-origin { color: var(--t-origin); }
+.t-void { color: var(--t-void); } .t-neutral { color: var(--t-neutral); }
