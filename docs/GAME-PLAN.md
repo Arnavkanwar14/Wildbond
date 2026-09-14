@@ -55,7 +55,7 @@ Every gate opens from any starter: fire and wind are catchable in Sunmeadow, ear
 | Cragmaw | earth | basalt lizard | aggressive | Cinder Steps |
 | Vaelgrim | origin | antlered stag-wolf in chains | Guardian, 3 phases | Sealed Shrine |
 
-Creatures are built from body plans (serpent, quadruped, biped, blob, flyer) plus parts.
+Creatures are built from body plans (serpent, quadruped, moth, puff, mushroom, lowbody) plus parts.
 Evolution grows and swaps parts. All 19 are judged together in a lineup view before battle uses them.
 
 ## Battle: Resonance
@@ -92,7 +92,7 @@ Rejected: Babylon.js, Godot web export, Unity/Unreal, React Three Fiber.
 5. **Resonance battles** — arena, timing, Bond/Surge, intents, seal ring, VFX, radial UI. *Done when:* victory, defeat and a seal all play, and timing visibly matters.
 6. **Bonds and growth** — prologue, party, journal, XP, branching evolution + morph, save. *Done when:* a creature evolves down its predicted branch and survives a reload.
 7. **Gates and the Guardian** — Burn/Smash/Gust, waystones, Vaelgrim, epilogue. *Done when:* the slice is finishable from each starter.
-8. **Polish** — audio, weather, title/settings, performance, timing assist, reduced motion, remapping. *Done when:* 60 fps at 1080p on the RTX 3050, title screen to epilogue without errors.
+8. **Polish** — audio, weather, title/settings, performance, timing assist, reduced motion, remapping, a sculpted smooth-blend pass over creature bodies, a blue-hour sky below the horizon, pipeline pre-warming. *Done when:* 60 fps at 1080p on the RTX 3050, title screen to epilogue without errors.
 
 ## Numbers to tune (starting values)
 | Value | Start | Test | If it fails |

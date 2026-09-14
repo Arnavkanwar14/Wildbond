@@ -1,5 +1,6 @@
 {
-  "_comment": "Renderer and post-processing. Starting values; the frame budget is 16.7 ms p95 at 1080p on the RTX 3050.",
+  "_comment": "Renderer and post-processing. Starting values; the frame budget is 16.7 ms p95 at 1080p on the RTX 3050. skinBoneSlots: skeletons pad their bone count to a multiple of this so all creatures share one skinning shader.",
+  "skinBoneSlots": 32,
   "pixelRatioMax": 1.5,
   "fov": 52,
   "near": 0.1,
@@ -24,7 +25,8 @@
     "thickness": 1.2,
     "scale": 1.0,
     "samples": 12,
-    "resolutionScale": 0.5
+    "resolutionScale": 0.5,
+    "denoise": true
   },
   "antialias": "smaa",
   "sky": {

@@ -1,5 +1,5 @@
 {
-  "_comment": "Who lives where, and when. Level bands follow the zone table in docs/GAME-PLAN.md. `placeholders` stand in for species whose designs are not built yet, so behaviour can be tested now; the spawner logs every substitution and stops using one as soon as the real species exists in creatures.json.",
+  "_comment": "Who lives where, and when. Level bands follow the zone table in docs/GAME-PLAN.md. `placeholders` stand in for species whose designs are not built yet, so behaviour can be tested now; the spawner logs every substitution and stops using one as soon as the real species exists (creatures.json or creatures-wild.json). All nine wild designs exist as of 2026-09-14, so none is in use.",
   "spawnRadius": [34, 80],
   "despawnRadius": 125,
   "maxActive": 14,

@@ -4,101 +4,16 @@
 //
 // Every creature faces +Z in bind pose and stands (or floats) with its lowest point at y = 0.
 import * as THREE from 'three/webgpu';
-import {
-  vertexColor, positionView, normalView, vec3, vec4, float, pow, clamp, dot, normalize, color, uniform,
-} from 'three/tsl';
 import data from '../../data/creatures.json';
-import { defineSkeleton, skin, part, assemble, rot, pos, clip } from './skeleton.js';
-import { tube } from './tube.js';
-
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
-
-/** Paints a geometry: belly below, back on top, optional stripes along `along`. */
-function paint(geo, colors, { stripes = 0, bellyBias = 0, backAmount = 0.7 } = {}) {
-  const body = new THREE.Color(colors.body);
-  const belly = new THREE.Color(colors.belly);
-  const back = new THREE.Color(colors.back);
-  const pos = geo.attributes.position;
-  const nrm = geo.attributes.normal;
-  const along = geo.attributes.along;
-  const out = new Float32Array(pos.count * 3);
-  const c = new THREE.Color();
-  for (let i = 0; i < pos.count; i += 1) {
-    const ny = nrm ? nrm.getY(i) : 0;
-    c.copy(body).lerp(belly, THREE.MathUtils.smoothstep(-ny + bellyBias, 0.15, 0.85));
-    c.lerp(back, THREE.MathUtils.smoothstep(ny, 0.55, 0.95) * backAmount);
-    if (stripes && along) {
-      const band = Math.sin(along.getX(i) * Math.PI * 2 * stripes);
-      c.lerp(back, THREE.MathUtils.smoothstep(band, 0.55, 0.9) * THREE.MathUtils.smoothstep(ny, 0.1, 0.6) * 0.85);
-    }
-    out[i * 3] = c.r; out[i * 3 + 1] = c.g; out[i * 3 + 2] = c.b;
-  }
-  geo.setAttribute('color', new THREE.BufferAttribute(out, 3));
-  if (along) geo.deleteAttribute('along');
-  return geo;
-}
-
-function solid(geo, hex) {
-  const c = new THREE.Color(hex);
-  const n = geo.attributes.position.count;
-  const out = new Float32Array(n * 3);
-  for (let i = 0; i < n; i += 1) { out[i * 3] = c.r; out[i * 3 + 1] = c.g; out[i * 3 + 2] = c.b; }
-  geo.setAttribute('color', new THREE.BufferAttribute(out, 3));
-  if (geo.attributes.along) geo.deleteAttribute('along');
-  return geo;
-}
-
-/** Two big eyes: a pale sclera, a dark pupil, and a catch-light. */
-function addEyes(add, centre, size, spread, bones) {
-  for (const s of [-1, 1]) {
-    const x = centre.x + s * spread;
-    add('sclera', solid(ellipsoidAt(size, size * 1.1, size * 0.62, x, centre.y, centre.z, 14), '#f3efe4'), bones, 8);
-    add('eye', solid(ellipsoidAt(size * 0.62, size * 0.72, size * 0.4, x + s * size * 0.06, centre.y - size * 0.06, centre.z + size * 0.4, 12), '#000000'), bones, 8);
-    add('sclera', solid(ellipsoidAt(size * 0.17, size * 0.17, size * 0.08, x + s * size * 0.2, centre.y + size * 0.3, centre.z + size * 0.74, 8), '#ffffff'), bones, 8);
-  }
-}
-
-const ellipsoidAt = (rx, ry, rz, x, y, z, seg = 18) => ellipsoid(rx, ry, rz, x, y, z, seg);
-
-const ellipsoid = (rx, ry, rz, x, y, z, seg = 18) => {
-  const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75));
-  g.scale(rx, ry, rz);
-  g.translate(x, y, z);
-  return g;
-};
-
-/** Skin materials: vertex-coloured, with a rim of light at grazing angles - the "storybook" edge. */
-function materials(spec) {
-  const rimStrength = uniform(spec.rim);
-  const fur = spec.plan !== 'serpent';
-  const body = new THREE.MeshPhysicalNodeMaterial({
-    roughness: fur ? 0.82 : 0.45,
-    metalness: 0,
-    sheen: fur ? 0.3 : 0,
-    sheenRoughness: 0.6,
-    sheenColor: new THREE.Color(spec.colors.body),
-    clearcoat: fur ? 0 : 0.35,
-    clearcoatRoughness: 0.4,
-  });
-  body.colorNode = vec4(vertexColor().rgb, 1);
-  const viewDir = normalize(vec3(0).sub(positionView));
-  const fresnel = pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), 3);
-  body.emissiveNode = color(spec.colors.rim).mul(fresnel).mul(rimStrength);
-
-  const eye = new THREE.MeshStandardNodeMaterial({ roughness: 0.12 });
-  eye.colorNode = color('#0d0b0a');
-  eye.emissiveNode = color(spec.colors.eye).mul(spec.type === 'earth' ? 0.0 : 0.5);
-
-  const sclera = new THREE.MeshStandardNodeMaterial({ roughness: 0.22 });
-  sclera.colorNode = vec4(vertexColor().rgb, 1);
-
-  const accent = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.4, clearcoat: 0.3 });
-  accent.colorNode = vec4(vertexColor().rgb, 1);
-  accent.emissiveNode = spec.type === 'wind' || spec.type === 'fire'
-    ? vec3(color(spec.colors.accent)).mul(0.25)
-    : vec3(0);
-  return { body, eye, accent, sclera, rimStrength };
-}
+import wildData from '../../data/creatures-wild.json';
+import { moth } from './plans/moth.js';
+import { puff } from './plans/puff.js';
+import { mushroom } from './plans/mushroom.js';
+import { lowbody } from './plans/lowbody.js';
+import {
+  V, ellipsoid, solid, paint, addEyes, emptyPieces, adder, creatureMaterials,
+  defineSkeleton, assemble, rot, pos, clip, tube,
+} from './creatureKit.js';
 
 // --- serpent ---------------------------------------------------------------------------------
 
@@ -126,8 +41,8 @@ function serpent(spec) {
     specs.push({ name: `w${side}2`, parent: `w${side}1`, offset: [s * 0.12, -0.04, -0.14], tail: [s * 0.1, -0.05, -0.16] });
   }
   const rig = defineSkeleton(specs);
-  const pieces = { body: [], eye: [], accent: [], sclera: [] };
-  const add = (m, geo, bones, falloff = 4) => pieces[m].push(skin(part(geo), rig, bones, falloff));
+  const pieces = emptyPieces();
+  const add = adder(rig, pieces);
   const spineNames = Array.from({ length: segs + 1 }, (_, i) => `s${i}`);
 
   // Body: thin tail, full middle, narrowing neck that swells into the head.
@@ -167,7 +82,7 @@ function serpent(spec) {
     add('accent', solid(fin, spec.colors.back), [`s${Math.round(t * segs)}`], 8);
   }
 
-  const mats = materials(spec);
+  const mats = creatureMaterials(spec);
   const { group } = assemble(rig, pieces, mats);
 
   // Clips: a lateral wave runs head-ward along the spine. Bones are chained, so each bone
@@ -252,8 +167,8 @@ function quadruped(spec) {
   }
   const rig = defineSkeleton(specs);
   const W = (n) => new THREE.Vector3().setFromMatrixPosition(rig.bones.get(n).matrixWorld);
-  const pieces = { body: [], eye: [], accent: [], sclera: [] };
-  const add = (m, geo, bones, falloff = 4) => pieces[m].push(skin(part(geo), rig, bones, falloff));
+  const pieces = emptyPieces();
+  const add = adder(rig, pieces);
 
   // Body: a barrel from rump to chest, then the neck.
   const rump = W('hips').add(V(0, 0.01, -S.girth * 0.55));
@@ -339,7 +254,7 @@ function quadruped(spec) {
     }
   }
 
-  const mats = materials(spec);
+  const mats = creatureMaterials(spec);
   const { group } = assemble(rig, pieces, mats);
 
   // Clips. Legs point down, so negative X swings a foot forward.
@@ -402,11 +317,14 @@ function quadruped(spec) {
   };
 }
 
-const PLANS = { serpent, quadruped };
+const PLANS = { serpent, quadruped, moth, puff, mushroom, lowbody };
+
+// Starter lines and the wild roster live in separate files; the builder sees one roster.
+const ALL = { ...data.species, ...wildData.species };
 
 /** Builds one creature by species id. */
 export function buildCreature(id) {
-  const spec = data.species[id];
+  const spec = ALL[id];
   if (!spec) throw new Error(`unknown species "${id}"`);
   const plan = PLANS[spec.plan];
   if (!plan) throw new Error(`no body plan "${spec.plan}" for ${id}`);
@@ -414,4 +332,7 @@ export function buildCreature(id) {
   return { id, spec, ...built };
 }
 
-export const SPECIES_IDS = Object.keys(data.species);
+export const SPECIES_IDS = Object.keys(ALL);
+
+/** True once a species has a built design (until then the spawner uses a stand-in). */
+export const hasDesign = (id) => Boolean(ALL[id]);

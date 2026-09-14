@@ -1,0 +1,151 @@
+// Shared parts for every creature body plan: primitives, vertex painting, readable eyes, and
+// the creature materials. Plans import from here so a new body type is only its own shape
+// and motion.
+import * as THREE from 'three/webgpu';
+import {
+  vertexColor, positionView, normalView, vec3, vec4, float, pow, clamp, dot, normalize, color, uniform,
+  time, sin,
+} from 'three/tsl';
+import { skin, part } from './skeleton.js';
+
+export { defineSkeleton, skin, part, assemble, rot, pos, clip } from './skeleton.js';
+export { tube } from './tube.js';
+
+export const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+export function ellipsoid(rx, ry, rz, x, y, z, seg = 18) {
+  const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75));
+  g.scale(rx, ry, rz);
+  g.translate(x, y, z);
+  return g;
+}
+
+export function solid(geo, hex, jitter = 0, rng = Math.random) {
+  const c = new THREE.Color(hex);
+  if (jitter) c.offsetHSL((rng() - 0.5) * jitter * 0.1, 0, (rng() - 0.5) * jitter);
+  const n = geo.attributes.position.count;
+  const out = new Float32Array(n * 3);
+  for (let i = 0; i < n; i += 1) { out[i * 3] = c.r; out[i * 3 + 1] = c.g; out[i * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(out, 3));
+  if (geo.attributes.along) geo.deleteAttribute('along');
+  return geo;
+}
+
+/** Belly below, back on top, optional stripes along a tube's `along` attribute. */
+export function paint(geo, colors, { stripes = 0, bellyBias = 0, backAmount = 0.7 } = {}) {
+  const body = new THREE.Color(colors.body);
+  const belly = new THREE.Color(colors.belly);
+  const back = new THREE.Color(colors.back);
+  const pos = geo.attributes.position;
+  const nrm = geo.attributes.normal;
+  const along = geo.attributes.along;
+  const out = new Float32Array(pos.count * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < pos.count; i += 1) {
+    const ny = nrm ? nrm.getY(i) : 0;
+    c.copy(body).lerp(belly, THREE.MathUtils.smoothstep(-ny + bellyBias, 0.15, 0.85));
+    c.lerp(back, THREE.MathUtils.smoothstep(ny, 0.55, 0.95) * backAmount);
+    if (stripes && along) {
+      const band = Math.sin(along.getX(i) * Math.PI * 2 * stripes);
+      c.lerp(back, THREE.MathUtils.smoothstep(band, 0.55, 0.9) * THREE.MathUtils.smoothstep(ny, 0.1, 0.6) * 0.85);
+    }
+    out[i * 3] = c.r; out[i * 3 + 1] = c.g; out[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(out, 3));
+  if (along) geo.deleteAttribute('along');
+  return geo;
+}
+
+/** Two big eyes: pale sclera, dark pupil, catch-light. Readable faces make base forms cute. */
+export function addEyes(add, centre, size, spread, bones, { outward = 0 } = {}) {
+  for (const s of [-1, 1]) {
+    const x = centre.x + s * spread;
+    const z = centre.z - Math.abs(outward) * size;
+    add('sclera', solid(ellipsoid(size, size * 1.1, size * 0.62, x, centre.y, z, 14), '#f3efe4'), bones, 8);
+    add('eye', solid(ellipsoid(size * 0.62, size * 0.72, size * 0.4, x + s * size * 0.06, centre.y - size * 0.06, z + size * 0.4, 12), '#000000'), bones, 8);
+    add('sclera', solid(ellipsoid(size * 0.17, size * 0.17, size * 0.08, x + s * size * 0.2, centre.y + size * 0.3, z + size * 0.74, 8), '#ffffff'), bones, 8);
+  }
+}
+
+/** Orients a +Y-pointing primitive along `dir` and moves it to `at`. */
+export function aim(geo, dir, at) {
+  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.clone().normalize()));
+  geo.translate(at.x, at.y, at.z);
+  return geo;
+}
+
+export const emptyPieces = () => ({ body: [], eye: [], accent: [], sclera: [], wing: [], glow: [] });
+
+export const adder = (rig, pieces) => (m, geo, bones, falloff = 4) => pieces[m].push(skin(part(geo), rig, bones, falloff));
+
+// One material set per species, shared by every creature of that species. Every per-species
+// value is a uniform, so all species compile to the same few shaders: colours baked into shader
+// code as constants gave each species its own GPU pipelines, and the 12-creature lineup stalled
+// the renderer for over 30 s while they compiled.
+const materialSets = new Map();
+
+/**
+ * Body with a low grazing-angle rim; eyes with a hint of iris glow; accent parts that can glow
+ * (spec.glowAccent) or pulse (spec.pulseAccent); translucent wings; and pure emissive glow for
+ * lanterns and magma.
+ */
+export function creatureMaterials(spec) {
+  const cached = materialSets.get(spec);
+  if (cached) return cached;
+  const u = {
+    rim: uniform(new THREE.Color(spec.colors.rim)),
+    rimStrength: uniform(spec.rim ?? 0.15),
+    eye: uniform(new THREE.Color(spec.colors.eye)),
+    eyeGlow: uniform(spec.eyeGlow ?? 0.4),
+    accent: uniform(new THREE.Color(spec.colors.accent)),
+    accentGlow: uniform(spec.glowAccent ?? 0),
+    pulseRate: uniform(spec.pulseAccent ?? 0),
+    pulseDepth: uniform(spec.pulseAccent ? 0.35 : 0),
+    pulseBase: uniform(spec.pulseAccent ? 0.85 : 1),
+    wingOpacity: uniform(spec.wingOpacity ?? 0.9),
+    wingGlow: uniform(spec.wingGlow ?? 0),
+    glow: uniform(new THREE.Color(spec.colors.glow || spec.colors.accent)),
+  };
+  const fur = spec.skin !== 'smooth';
+  // Clearcoat stays faint: at 0.4 a dark smooth head mirrored the noon sky and read as white.
+  const body = new THREE.MeshPhysicalNodeMaterial({
+    roughness: fur ? 0.8 : 0.52,
+    metalness: 0,
+    sheen: fur ? 0.3 : 0,
+    sheenRoughness: 0.6,
+    sheenColor: new THREE.Color(spec.colors.body),
+    clearcoat: fur ? 0 : 0.12,
+    clearcoatRoughness: 0.45,
+  });
+  body.colorNode = vec4(vertexColor().rgb, 1);
+  const viewDir = normalize(vec3(0).sub(positionView));
+  const fresnel = pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), 3);
+  body.emissiveNode = u.rim.mul(fresnel).mul(u.rimStrength);
+
+  const eye = new THREE.MeshStandardNodeMaterial({ roughness: 0.12 });
+  eye.colorNode = color('#0d0b0a');
+  eye.emissiveNode = u.eye.mul(u.eyeGlow);
+
+  const sclera = new THREE.MeshStandardNodeMaterial({ roughness: 0.22 });
+  sclera.colorNode = vec4(vertexColor().rgb, 1);
+
+  const accent = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.58, clearcoat: 0.08, clearcoatRoughness: 0.5 });
+  accent.colorNode = vec4(vertexColor().rgb, 1);
+  const pulse = sin(time.mul(u.pulseRate)).mul(u.pulseDepth).add(u.pulseBase);
+  accent.emissiveNode = u.accent.mul(u.accentGlow).mul(pulse);
+
+  const wing = new THREE.MeshPhysicalNodeMaterial({
+    roughness: 0.55, metalness: 0, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    sheen: 0.6, sheenColor: new THREE.Color(spec.colors.wingSpot || spec.colors.accent),
+  });
+  wing.colorNode = vec4(vertexColor().rgb, 1);
+  wing.opacityNode = u.wingOpacity;
+  wing.emissiveNode = vertexColor().rgb.mul(u.wingGlow);
+
+  const glow = new THREE.MeshBasicNodeMaterial();
+  glow.colorNode = u.glow.mul(sin(time.mul(2.1)).mul(0.25).add(1.6));
+
+  const set = { body, eye, accent, sclera, wing, glow, rimStrength: u.rimStrength };
+  materialSets.set(spec, set);
+  return set;
+}

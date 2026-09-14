@@ -8,8 +8,7 @@
 import * as THREE from 'three/webgpu';
 import spawns from '../../data/spawns.json';
 import beh from '../../data/behaviour.json';
-import creatureData from '../../data/creatures.json';
-import { buildCreature } from '../art/creatures.js';
+import { buildCreature, hasDesign } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 import { mulberry32 } from '../world/noise.js';
 
@@ -273,9 +272,9 @@ export class WildSpawner {
 
   /** Which built design renders a species, or null if nothing can yet. */
   design(speciesId) {
-    if (creatureData.species[speciesId]) return speciesId;
+    if (hasDesign(speciesId)) return speciesId;
     const stand = spawns.placeholders[speciesId];
-    if (stand && creatureData.species[stand]) {
+    if (stand && hasDesign(stand)) {
       if (!this.substituted.has(speciesId)) {
         this.substituted.add(speciesId);
         console.info(`[wild] ${speciesId} is not designed yet - using ${stand} as a stand-in`);

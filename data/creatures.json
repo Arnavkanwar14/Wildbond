@@ -1,10 +1,11 @@
 {
-  "_comment": "Creature designs. `plan` picks the body builder; proportions are metres; colours hex. Base forms are babies: big heads, big eyes, compact bodies, stubby sturdy legs. eyeSize scales the eyes - the first two lineups showed small dark eyes make a face unreadable at play distance. Rim light stays low (0.35-0.6 washed creatures out).",
+  "_comment": "Creature designs. `plan` picks the body builder; proportions are metres; colours hex. Base forms are babies: big heads, big eyes, compact bodies, stubby sturdy legs. eyeSize scales the eyes - the first two lineups showed small dark eyes make a face unreadable at play distance. Rim light stays low (0.35-0.6 washed creatures out). skin \"smooth\" drops the fur sheen for a clearcoat; eyeGlow (default 0.4) and glowAccent (default 0) light the eyes and accent parts; pulseAccent makes accents pulse at that rate.",
   "species": {
     "cinderlet": {
       "name": "Cinderlet",
       "type": "fire",
       "plan": "serpent",
+      "skin": "smooth",
       "line": "dragon",
       "stage": 1,
       "size": {
@@ -28,7 +29,9 @@
         "backFins": 4,
         "stripes": 6
       },
-      "rim": 0.2
+      "rim": 0.2,
+      "eyeGlow": 0.5,
+      "glowAccent": 0.25
     },
     "tuskit": {
       "name": "Tuskit",
@@ -63,7 +66,8 @@
         "tusks": 0.07,
         "earFlaps": true
       },
-      "rim": 0.12
+      "rim": 0.12,
+      "eyeGlow": 0
     },
     "zephling": {
       "name": "Zephling",
@@ -98,7 +102,9 @@
         "windFlecks": 6,
         "bigPaws": 1.35
       },
-      "rim": 0.2
+      "rim": 0.2,
+      "eyeGlow": 0.5,
+      "glowAccent": 0.25
     }
   }
 }

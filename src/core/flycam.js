@@ -11,6 +11,7 @@ export class FlyCam {
     this.pitch = -0.25;
     this.speed = 28;
     this.velocity = new THREE.Vector3();
+    this.clearance = 1.2;
   }
 
   /** Frames a zone from outside it, looking at its centre. */
@@ -30,6 +31,9 @@ export class FlyCam {
 
   lookFrom(position, target) {
     this.camera.position.copy(position);
+    // Close-ups sit below the free-flight floor; keep the height they were placed at, or the
+    // floor lifts the camera and the subject drops out of the bottom of the frame.
+    this.clearance = THREE.MathUtils.clamp(position.y - this.field.heightAt(position.x, position.z), 0.05, 1.2);
     const d = target.clone().sub(position).normalize();
     this.yaw = Math.atan2(-d.x, -d.z);
     this.pitch = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
@@ -57,7 +61,7 @@ export class FlyCam {
     this.velocity.lerp(target, 1 - Math.exp(-dt * 8));
     this.camera.position.addScaledVector(this.velocity, dt);
 
-    const floor = this.field.heightAt(this.camera.position.x, this.camera.position.z) + 1.2;
+    const floor = this.field.heightAt(this.camera.position.x, this.camera.position.z) + this.clearance;
     if (this.camera.position.y < floor) this.camera.position.y = floor;
   }
 }

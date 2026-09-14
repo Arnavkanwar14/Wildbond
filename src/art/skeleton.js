@@ -5,6 +5,7 @@
 // elbow and a cloak follows both legs - no hand-painted weights, no rigid hinges.
 import * as THREE from 'three/webgpu';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import render from '../../data/render.json';
 
 /**
  * @typedef {{name:string, parent:(string|null), offset:number[], tail?:number[]}} BoneSpec
@@ -39,7 +40,13 @@ export function defineSkeleton(specs) {
     segments.set(spec.name, { head, tail, index: list.indexOf(bone) });
   }
 
-  return { root, bones, list, segments, skeleton: new THREE.Skeleton(list) };
+  // three.js sizes the skinning shader's bone array by the bone count, so every distinct count
+  // compiled its own shaders and pipelines. Unused slots are unweighted spare bones.
+  const slots = Math.ceil(list.length / render.skinBoneSlots) * render.skinBoneSlots;
+  const padded = [...list];
+  while (padded.length < slots) padded.push(new THREE.Bone());
+
+  return { root, bones, list, segments, skeleton: new THREE.Skeleton(padded) };
 }
 
 function distanceToSegment(p, a, b) {

@@ -7,7 +7,9 @@ import * as THREE from 'three/webgpu';
 import { pass, mrt, output, normalView, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import cfg from '../../data/render.json';
+import './stableSkinning.js';
 
 export async function createRenderer(container) {
   const renderer = new THREE.WebGPURenderer({ antialias: false, trackTimestamp: true, powerPreference: 'high-performance' });
@@ -41,7 +43,12 @@ export async function createRenderer(container) {
     aoPass.thickness.value = cfg.ao.thickness;
     aoPass.scale.value = cfg.ao.scale;
     aoPass.samples.value = cfg.ao.samples;
-    node = vec4(color.rgb.mul(aoPass.getTextureNode().r), color.a);
+    // GTAO leaves per-pixel noise for a filter to remove; unfiltered it read as grain on every
+    // creature's skin. The denoise is edge-aware (depth + normal) and runs at the AO resolution.
+    const occlusion = cfg.ao.denoise
+      ? denoise(aoPass.getTextureNode(), scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera)
+      : aoPass.getTextureNode();
+    node = vec4(color.rgb.mul(occlusion.r), color.a);
   }
 
   let bloomPass = null;

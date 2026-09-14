@@ -39,8 +39,10 @@ be copied from:
 
 ## Hard rules
 - **No tunable number in a .js file.** Content and tuning live in `data/*.json`.
-- Every stage ends playable, verified in Arnav's real browser (not the Claude in-app browser,
-  which has no GPU), and committed before the next begins.
+- Every stage ends playable, verified on the real GPU, and committed before the next begins.
+  `node scripts/browser.mjs <check.mjs>` drives headless Brave on the RTX 3050 in a throwaway
+  profile - that counts, and it leaves the browser Arnav is using alone (he stopped two sessions
+  that drove his own tab). The Claude in-app browser does not count: it has no GPU.
 - Verify with `game.bench()`-style synchronous timing: a backgrounded tab fires no
   `requestAnimationFrame`, so on-screen FPS reads zero there. Nothing gameplay-critical may
   wait on an animation frame.
@@ -57,6 +59,7 @@ src/art/       procedural geometry, rigs, creature builder
 src/battle/    engine (pure logic), arena, timing, UI
 src/audio/     synth
 src/game/      party, evolution, save
+scripts/       headless real-GPU checks (browser.mjs)
 ```
 
 ## Progress
@@ -68,15 +71,17 @@ src/game/      party, evolution, save
   plans), lineup view on L, starter bases judged through three passes. Wild behaviour
   (`src/actors/wild.js`) and companion verified 2026-09-14: 5 spawns in 7 s at 47-72 m, levels
   in band, dusk-only species excluded by day; skittish creature went graze -> react -> flee;
-  crouched approach from behind fired `ambush: true`. Wild species still render as starter
-  stand-ins (`data/spawns.json` placeholders) until their designs exist.
+  crouched approach from behind fired `ambush: true`.
+- **2026-09-14 Stage 4 creatures committed.** 9 wild designs on four new body plans
+  (`src/art/plans/`: moth, puff, mushroom, lowbody) sharing `src/art/creatureKit.js`; all 12 judged
+  in the lineup (L, viewed from the lodge side). Lineup stall fixed (see measured facts). Lighting
+  rebalanced (day environment 1.0 -> 0.4) and GTAO denoised after close-ups showed pale, grainy
+  creatures. Known art debt: bodies are intersecting primitives (Cragmaw's head reads as two
+  balloons); a sculpted smooth-blend pass is planned for Stage 8.
 
-## Parallel workstreams (background agents, started 2026-09-14) - do not edit their files until merged
-- Battle engine: `src/battle/{engine,formulas,statuses}.js`, `src/game/monster.js`,
-  `data/{moves,battle,species-stats,progression}.json`, `scripts/test-battle.mjs`
-- Audio: `src/audio/**`, `data/audio.json`, `audio-lab.html`
-- Battle UI: `src/ui/battle/**`, `src/ui/battle.css`, `data/ui-battle.json`, `battle-lab.html`
-- Shared event contract between engine and UI is in each agent's brief; the lead merges.
+## Parallel workstreams - abandoned 2026-09-14
+Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
+limit, one stalled. That work is done inline, in stage order; their reserved paths are free.
 
 ## Measured facts future sessions must not relearn
 - Rapier 0.20 has no `updateSceneQueries`: rays see nothing until `world.step()`.
@@ -95,3 +100,24 @@ src/game/      party, evolution, save
   `netstat -ano | grep LISTENING`, confirm the PID's command line, then `taskkill //PID <pid> //T //F`.
 - Commit by explicit path while background agents are writing into the repo - `git add -A` would
   sweep in their unfinished files.
+- **GPU pipelines are cached by shader text.** Anything that changes the WGSL per object compiles
+  new pipelines synchronously (85-350 ms each on a cold cache). Three causes found and fixed for
+  creatures: TSL constants (`color('#hex')`, `.mul(0.3)`) are inlined, so per-species values are
+  `uniform()`s; the skinning bone array is sized by bone count, so skeletons pad to
+  `render.skinBoneSlots`; and three 0.186 names each skeleton's bone buffer `NodeBuffer_<id>`,
+  patched in `src/render/stableSkinning.js`. The 12-creature lineup went from 110 new vertex
+  programs and a 30 s+ stall to 4 vertex / 5 fragment programs and one 2.5 s frame.
+  Find the cause by diffing new `renderer._pipelines.programs` entries, not by guessing.
+- InstancedMesh with <= 1000 instances bakes its count into a uniform-buffer array and has the
+  same `NodeBuffer_<id>` naming, so every forest chunk has its own vertex shader (~370 vertex vs
+  37 fragment programs at boot). A cold-cache boot, and first sight of new chunks, stall - Stage 8.
+- The sky's PMREM environment is very bright: `envIntensity` 1.0 by day washed the valley pastel
+  and made dark creatures look chrome. 0.4 by day (compared 1.0 / 0.4 / 0.25 side by side).
+- GTAO needs the denoise node or skin reads grainy. `aoPass.scale` is an exponent
+  (`pow(ao, scale)`); 0 gives `pow(0, 0)` artefacts, so never use it to switch AO off.
+- SkyMesh goes near-black once the sun is below the horizon: sun elevation -1 to -6 degrees (about
+  24 s of real time per day) looks brown-black whatever the light ramps say. Needs a blue-hour
+  gradient over the dome - Stage 8.
+- Headless Brave with `--window-size=1600,900` has a 1600 x 755 viewport; clip screenshots to it.
+- The headless loop runs `requestAnimationFrame`, so `game.bench()` measures its own frames plus
+  the game loop's unless the check calls `game.loop.stop()` first.
