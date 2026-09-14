@@ -16,19 +16,21 @@ export class Input {
     this.bindings = controls.actions;
     this.padButtonsPrev = [];
     this.lastDevice = 'keyboard';
+    this.pressTimes = new Map();  // code -> event time of its latest press, for timing rings
+    this.pointerLock = true;      // off while a menu needs the mouse
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       if (this.isBound(e.code)) e.preventDefault();
-      this.press(e.code);
+      this.press(e.code, e.timeStamp);
       this.lastDevice = 'keyboard';
     });
     window.addEventListener('keyup', (e) => this.release(e.code));
     window.addEventListener('blur', () => this.clear());
 
     dom.addEventListener('mousedown', (e) => {
-      this.press('Mouse' + e.button);
-      if (controls.mouse.lockOnClick && document.pointerLockElement !== dom) {
+      this.press('Mouse' + e.button, e.timeStamp);
+      if (controls.mouse.lockOnClick && this.pointerLock && document.pointerLockElement !== dom) {
         dom.requestPointerLock?.();
       }
     });
@@ -48,8 +50,12 @@ export class Input {
     return false;
   }
 
-  press(code) {
-    if (!this.down.has(code)) this.pressedNow.add(code);
+  /** `at` is the event's own timestamp (same clock as performance.now()), not when a frame saw it. */
+  press(code, at = performance.now()) {
+    if (!this.down.has(code)) {
+      this.pressedNow.add(code);
+      this.pressTimes.set(code, at);
+    }
     this.down.add(code);
   }
 
@@ -89,6 +95,13 @@ export class Input {
   held(action) { return this.bindings[action].some((c) => this.down.has(c)); }
   pressed(action) { return this.bindings[action].some((c) => this.pressedNow.has(c)); }
   released(action) { return this.bindings[action].some((c) => this.releasedNow.has(c)); }
+
+  /** When `action` was pressed this frame (ms, performance.now() clock), or null. */
+  pressedAt(action) {
+    let at = null;
+    for (const c of this.bindings[action]) if (this.pressedNow.has(c)) at = Math.max(at ?? 0, this.pressTimes.get(c));
+    return at;
+  }
 
   /** Movement as a vector with length <= 1. Keyboard and stick share one answer. */
   moveAxis() {

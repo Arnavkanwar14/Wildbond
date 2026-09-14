@@ -49,6 +49,7 @@ export class WildCreature {
     this.senseTimer = Math.random() * SIGHT.checkInterval;
     this.rng = mulberry32(Math.floor(Math.random() * 1e9));
     this.engaged = false;
+    this.cooldown = 0;         // seconds before contact can start another encounter
     this.place();
   }
 
@@ -124,7 +125,8 @@ export class WildCreature {
     if (this.aware && this.noticed <= 0) this.aware = false;
 
     // Contact starts an encounter. Unseen and from behind is an ambush.
-    if (!this.engaged && sensed.dist < beh.engageDistance) {
+    if (this.cooldown > 0) this.cooldown -= dt;
+    if (!this.engaged && this.cooldown <= 0 && sensed.dist < beh.engageDistance) {
       tmp.subVectors(player.position, this.position);
       const behind = Math.abs(angleDelta(this.facing, Math.atan2(tmp.x, tmp.z))) > HALF_CONE;
       this.engaged = true;
@@ -332,6 +334,18 @@ export class WildSpawner {
       this.creatures.push(probe);
       return;
     }
+  }
+
+  /** Places one creature directly: scripted encounters and checks. */
+  spawnAt(speciesId, level, position, temperament = 'docile') {
+    const creature = new WildCreature({
+      scene: this.scene, field: this.field, speciesId, designId: this.design(speciesId), temperament, level,
+      position: position.clone(), home: position.clone(),
+    });
+    creature.zoneId = this.field.zoneAt(position.x, position.z)?.id ?? null;
+    creature.onEngage = (event) => { for (const fn of this.listeners) fn(event); };
+    this.creatures.push(creature);
+    return creature;
   }
 
   /** Removes one creature (after an encounter resolves). */

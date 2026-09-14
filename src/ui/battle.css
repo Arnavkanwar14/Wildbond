@@ -1,0 +1,168 @@
+/* Battle interface (src/ui/battle.js). Tokens come from base.css; nothing here uses a literal
+   colour a token already names. */
+#ui > .battle { position: fixed; inset: 0; pointer-events: none; }
+.battle > * { pointer-events: auto; }
+.battle .bt-message, .battle .bt-ring, .battle .bt-float, .battle .bt-grade { pointer-events: none; }
+.battle button { font: inherit; color: inherit; }
+.battle kbd { display: inline-block; min-width: 18px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line);
+  font: 500 10px/1.4 var(--mono); color: var(--ink-2); text-align: center; }
+.bt-icon { width: 100%; height: 100%; }
+.bt-icon path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Plates: HP (outer) and Bond (inner) arcs around the type seal. */
+.bt-plate { position: fixed; display: flex; align-items: center; gap: 12px; min-width: 270px;
+  padding: 9px 20px 9px 9px; border-radius: 46px 12px 12px 46px; background: var(--glass);
+  border: 1px solid var(--line); backdrop-filter: blur(6px);
+  transition: transform .5s cubic-bezier(.2, .9, .3, 1.15), opacity .35s ease; }
+.bt-ally { left: 26px; bottom: 28px; }
+.bt-foe { right: 26px; top: 24px; flex-direction: row-reverse; padding: 9px 9px 9px 20px;
+  border-radius: 12px 46px 46px 12px; text-align: right; }
+.battle.off .bt-ally { transform: translateX(-130%); opacity: 0; }
+.battle.off .bt-foe { transform: translateX(130%); opacity: 0; }
+.bt-gauge { width: 80px; height: 80px; flex: none; }
+.bt-gauge circle { fill: none; transform: rotate(-90deg); transform-origin: 40px 40px; }
+.bt-gauge .track { stroke: rgba(255, 255, 255, .08); stroke-width: 6; }
+.bt-gauge .hp { stroke: var(--good); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 100;
+  transition: stroke-dashoffset .55s ease, stroke .3s; }
+.bt-gauge .hp.mid { stroke: var(--gold); }
+.bt-gauge .hp.low { stroke: var(--danger); }
+.bt-gauge .bond-track { stroke-width: 4; }
+.bt-gauge .bond { stroke: var(--resonance); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100;
+  transition: stroke-dashoffset .6s ease; }
+.bt-gauge .bond.ready { animation: bt-pulse 1.1s ease-in-out infinite; }
+.bt-foe .bond, .bt-foe .bond-track { display: none; }
+.bt-glyph { width: 28px; height: 28px; }
+.bt-name b { font: 400 21px/1 var(--display); color: var(--gold); letter-spacing: .05em; }
+.bt-level { margin-left: 8px; font: 500 12px/1 var(--mono); color: var(--ink-2); }
+.bt-foe .bt-level { margin: 0 8px 0 0; }
+.bt-foe .bt-name { display: flex; flex-direction: row-reverse; justify-content: flex-start; align-items: baseline; }
+.bt-sub { margin-top: 6px; display: flex; gap: 10px; font: 500 11px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; }
+.bt-foe .bt-sub { justify-content: flex-end; }
+.bt-status { color: var(--danger); }
+.bt-hpnum { margin-top: 6px; font: 500 13px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+.bt-intent { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 7px;
+  border-radius: 99px; border: 1px solid currentColor; background: var(--glass-strong);
+  font: 500 11px/1 var(--body); letter-spacing: .12em; text-transform: uppercase; }
+.bt-intent .bt-icon { width: 15px; height: 15px; }
+
+/* One line of narration. */
+.bt-message { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); max-width: min(540px, 44vw);
+  min-height: 46px; padding: 12px 24px; border-radius: 8px; background: var(--glass-strong);
+  border: 1px solid var(--line); font: 400 17px/1.35 var(--body); color: var(--ink); text-align: center; }
+.bt-message:empty { opacity: 0; }
+.bt-message.fresh { animation: bt-message .25s ease; }
+
+/* The radial move ring around the Seal Card. */
+.bt-menu { position: fixed; right: 22px; bottom: 16px; display: flex; align-items: flex-end; gap: 14px;
+  transition: opacity .25s ease, transform .3s ease; }
+.bt-menu.closed { opacity: 0; transform: translateY(26px); pointer-events: none; }
+.bt-menu.dim { opacity: .35; pointer-events: none; }
+.bt-side { display: flex; flex-direction: column; gap: 10px; width: 250px; }
+.bt-detail { padding: 12px 14px; border-radius: 10px; background: var(--glass-strong); border: 1px solid var(--line); }
+.bt-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.bt-detail-head b { font: 400 19px/1.1 var(--display); color: var(--gold); }
+.bt-chip { display: inline-flex; align-items: center; gap: 5px; font: 500 10px/1 var(--body); letter-spacing: .14em; text-transform: uppercase; }
+.bt-chip .bt-icon { width: 14px; height: 14px; }
+.bt-detail-stats { margin-top: 6px; font: 500 12px/1.3 var(--mono); color: var(--ink-2); }
+.bt-detail em { display: block; margin-top: 6px; font: 600 12px/1 var(--body); font-style: normal; letter-spacing: .06em; }
+.bt-detail p { margin: 8px 0 0; font: 400 14px/1.35 var(--body); color: var(--ink); }
+.bt-detail small { display: block; margin-top: 6px; color: var(--ink-3); }
+em.strong { color: var(--good); }
+em.weak { color: var(--danger); }
+.bt-aux { display: flex; flex-direction: column; gap: 6px; }
+.bt-btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px;
+  background: var(--glass); border: 1px solid var(--line); font: 500 14px/1 var(--body); color: var(--ink); cursor: pointer; }
+.bt-btn:hover:not(:disabled) { border-color: var(--gold); }
+.bt-btn:disabled { opacity: .45; cursor: default; }
+.bt-surge.ready { border-color: var(--resonance); color: var(--resonance); box-shadow: 0 0 14px rgba(95, 214, 196, .35);
+  animation: bt-pulse 1.1s ease-in-out infinite; }
+.bt-surge .pct { font: 500 12px/1 var(--mono); color: var(--ink-3); }
+.bt-wheel { position: relative; width: 340px; height: 340px; flex: none; }
+.bt-wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bt-halo { fill: none; stroke: var(--line); stroke-dasharray: 2 7; }
+.bt-halo.ready { stroke: var(--resonance); stroke-dasharray: none; stroke-width: 2; animation: bt-pulse 1.1s ease-in-out infinite; }
+.bt-seg { fill: rgba(11, 16, 20, .8); stroke: var(--line); stroke-width: 1; cursor: pointer; transition: fill .15s ease; }
+.bt-seg.sel { fill: rgba(44, 37, 22, .94); stroke: var(--gold); stroke-width: 2; }
+.bt-seg.empty { fill: rgba(11, 16, 20, .35); cursor: default; }
+.bt-label { position: absolute; width: 120px; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+.bt-label.s0 { left: 170px; top: 60px; }
+.bt-label.s1 { left: 280px; top: 170px; }
+.bt-label.s2 { left: 170px; top: 280px; }
+.bt-label.s3 { left: 60px; top: 170px; }
+.bt-label i { display: block; font: 500 10px/1 var(--mono); font-style: normal; color: var(--ink-3); }
+.bt-label b { display: block; margin-top: 3px; font: 400 15px/1.1 var(--display); color: var(--ink); }
+.bt-label.sel b { color: var(--gold); }
+.bt-label span { font: 500 10px/1.7 var(--body); letter-spacing: .12em; text-transform: uppercase; }
+.bt-label em { display: block; font: 600 10px/1.3 var(--body); font-style: normal; letter-spacing: .06em; }
+.bt-seal { position: absolute; left: 50%; top: 50%; width: 118px; height: 118px; transform: translate(-50%, -50%);
+  display: grid; place-content: center; gap: 2px; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle, #1a2a2a 0%, var(--glass-strong) 70%); border: 2px solid var(--line-strong);
+  box-shadow: inset 0 0 0 6px rgba(226, 189, 102, .12); }
+.bt-seal:hover:not(:disabled) { box-shadow: inset 0 0 0 6px rgba(95, 214, 196, .25), 0 0 16px rgba(95, 214, 196, .3); }
+.bt-seal:disabled { opacity: .45; cursor: default; }
+.bt-seal b { font: 400 17px/1 var(--display); color: var(--gold); letter-spacing: .1em; }
+.bt-seal span { font: 500 11px/1.2 var(--body); color: var(--ink-2); }
+.bt-seal .chance { font: 500 12px/1 var(--mono); color: var(--resonance); }
+.bt-seal kbd { justify-self: center; margin-top: 2px; }
+
+/* Party list: switching, or choosing who goes next. */
+.bt-party { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 380px; padding: 16px;
+  border-radius: 12px; background: var(--glass-strong); border: 1px solid var(--line-strong); }
+.bt-party h3 { margin: 0 0 10px; font: 400 20px/1 var(--display); color: var(--gold); letter-spacing: .06em; }
+.bt-party-list { display: grid; gap: 6px; }
+.bt-member { display: grid; grid-template-columns: 26px 1fr auto; grid-template-rows: auto auto; column-gap: 10px; row-gap: 4px;
+  align-items: center; padding: 8px 10px; border-radius: 8px; background: var(--glass); border: 1px solid transparent;
+  text-align: left; cursor: pointer; }
+.bt-member > span:first-child { grid-row: span 2; width: 26px; height: 26px; }
+.bt-member b { font: 400 16px/1 var(--display); }
+.bt-member i { font: 500 12px/1 var(--mono); font-style: normal; color: var(--ink-2); }
+.bt-member .bt-bar { grid-column: 2; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.bt-member .bt-bar span { display: block; height: 100%; background: var(--good); }
+.bt-member small { grid-column: 3; font: 500 11px/1 var(--mono); color: var(--ink-2); }
+.bt-member.sel, .bt-member:hover:not(:disabled) { border-color: var(--gold); }
+.bt-member:disabled { opacity: .4; cursor: default; }
+.bt-party-hint { margin: 10px 0 0; font: 400 12px/1 var(--body); color: var(--ink-3); }
+
+/* The timing ring over its target: press as the closing ring crosses the band. */
+.bt-ring { position: fixed; left: 0; top: 0; width: 260px; height: 260px; margin: -130px 0 0 -130px; }
+.bt-ring svg { width: 100%; height: 100%; overflow: visible; }
+.bt-ring circle { fill: none; }
+.bt-ring .band { stroke: rgba(95, 214, 196, .16); }
+.bt-ring .perfect { stroke: rgba(255, 244, 208, .3); }
+.bt-ring .target { stroke: var(--resonance); stroke-width: 2; }
+.bt-ring .closer { stroke: var(--gold); stroke-width: 3; filter: drop-shadow(0 0 6px rgba(226, 189, 102, .7)); }
+.bt-ring.brace .closer { stroke: var(--danger); filter: drop-shadow(0 0 6px rgba(226, 103, 79, .7)); }
+.bt-ring.seal .closer { stroke: var(--resonance); filter: drop-shadow(0 0 6px rgba(95, 214, 196, .7)); }
+.bt-ring.pressed .closer { opacity: .3; }
+.bt-ring-hint { position: absolute; left: 50%; top: 100%; transform: translate(-50%, -22px); display: flex; gap: 8px; align-items: center;
+  font: 500 12px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
+
+.bt-grade, .bt-float { position: fixed; transform: translate(-50%, -50%); white-space: nowrap; }
+.bt-grade { font: 400 26px/1 var(--display); letter-spacing: .08em; animation: bt-grade .8s ease-out forwards; }
+.bt-grade.perfect { color: #fff4d0; text-shadow: 0 0 14px var(--gold), 0 0 4px var(--gold); }
+.bt-grade.resonant { color: var(--resonance); text-shadow: 0 0 10px rgba(95, 214, 196, .6); }
+.bt-grade.early { color: var(--ink-3); font-size: 17px; }
+.bt-float { display: grid; justify-items: center; font: 400 32px/1 var(--display); color: var(--ink);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, .7); animation: bt-float 1s ease-out forwards; }
+.bt-float small { font: 600 11px/1.4 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.bt-float.g-resonant { color: var(--resonance); }
+.bt-float.g-perfect { color: #fff4d0; font-size: 40px; text-shadow: 0 0 14px var(--gold); }
+.bt-float.g-brace { color: #f3b3a6; }
+.bt-float.g-tick { color: var(--t-fire); font-size: 22px; }
+
+.bt-banner { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 22px 64px 18px; text-align: center;
+  border-radius: 12px; background: var(--glass-strong); border: 1px solid var(--line-strong); animation: bt-banner .5s ease; cursor: pointer; }
+.bt-banner h2 { margin: 0; font: 400 52px/1 var(--display); letter-spacing: .22em; color: var(--gold); }
+.bt-banner p { margin: 10px 0 8px; font: 400 17px/1.3 var(--body); color: var(--ink); }
+.bt-banner small { font: 500 11px/1 var(--body); letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3); }
+
+@keyframes bt-pulse { 50% { opacity: .55; } }
+@keyframes bt-message { from { opacity: 0; transform: translate(-50%, 6px); } }
+@keyframes bt-grade { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.7); } 20% { opacity: 1; transform: translate(-50%, -60%) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -140%) scale(1); } }
+@keyframes bt-float { 0% { opacity: 0; transform: translate(-50%, -30%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); }
+  100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
+@keyframes bt-banner { from { opacity: 0; transform: translate(-50%, -40%) scale(.94); } }
+@media (prefers-reduced-motion: reduce) {
+  .battle *, .battle.off * { animation: none !important; transition: none !important; }
+}

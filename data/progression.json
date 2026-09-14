@@ -1,0 +1,12 @@
+{
+  "_comment": "Levels and growth. Reaching level L costs L^xpExponent total XP (the plan's cubic curve). Stats: floor(scale * base * level / div) + add; HP also adds level * levelAdd. A win (or a seal) pays floor(xpYield * foeLevel / xpReward.div). Starting value div 4: at 7 a starter needed about 24 fights to go from Lv5 to Mossglen's Lv9 - test: about 12-15.",
+  "maxLevel": 30,
+  "xpExponent": 3,
+  "stat": { "scale": 2, "div": 100, "add": 5 },
+  "hp": { "scale": 2, "div": 100, "levelAdd": 1, "add": 10 },
+  "xpReward": { "div": 4 },
+  "maxMoves": 4,
+  "partySize": 4,
+  "startingSealCards": 6,
+  "debugParty": { "_comment": "Stand-in party until the Stage 6 egg prologue lets the player choose one starter.", "species": ["zephling", "cinderlet", "tuskit"], "level": 5 }
+}

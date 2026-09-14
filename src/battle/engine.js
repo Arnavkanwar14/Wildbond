@@ -1,0 +1,363 @@
+// Resonance battle rules, independent of rendering, input and the clock.
+//
+// A battle advances through generators. Each one yields events for the presentation to play, and
+// requests it must answer: a `timing` request is answered with the grade of the player's press on
+// a closing ring (the 3D battle) or a scripted grade (scripts/test-battle.mjs); a
+// `choose-replacement` request is answered with a party index. Keeping every rule here, with no
+// three.js and no clock, is what lets the tests prove that timing changes outcomes.
+//
+//   const events = battle.start();            // then, each turn:
+//   const events = battle.turn({ kind: 'move', moveId: 'gust' });
+//   let step = events.next();
+//   while (!step.done) step = events.next(answer(step.value));
+import {
+  strikeMultiplier, braceReduction, sealMultiplier, rollDamage, catchChance, fleeChance,
+} from './formulas.js';
+
+export class Battle {
+  /**
+   * @param {object} o
+   * @param {import('../game/monster.js').Roster} o.roster
+   * @param {object} o.rules data/battle.json
+   * @param {object[]} o.party the player's creatures (mutated: HP, XP, Bond, status)
+   * @param {object[]} o.foes the opposing creatures, in send-out order
+   * @param {() => number} o.rng random source in [0, 1)
+   * @param {boolean} [o.wild] wild creatures can be sealed
+   * @param {boolean} [o.canFlee]
+   * @param {number} [o.cards] Seal Cards in hand
+   * @param {('ambush'|'charged'|null)} [o.opening] who struck first in the world
+   */
+  constructor({ roster, rules, party, foes, rng, wild = true, canFlee = true, cards = 0, opening = null }) {
+    this.roster = roster;
+    this.rules = rules;
+    this.party = party;
+    this.foes = foes;
+    this.rng = rng;
+    this.wild = wild;
+    this.canFlee = canFlee;
+    this.cards = cards;
+    this.opening = opening;
+    this.allyIndex = Math.max(0, party.findIndex((m) => m.hp > 0));
+    this.foeIndex = 0;
+    this.turns = 0;
+    this.over = false;
+    this.result = null;
+    this.intent = null;
+    this.fleeAttempts = 0;
+    this.participants = new Set([this.allyIndex]);
+    this.skipFoeTurn = opening === 'ambush';
+    this.caught = null;
+  }
+
+  get ally() { return this.party[this.allyIndex]; }
+  get foe() { return this.foes[this.foeIndex]; }
+
+  other(side) { return side === 'ally' ? 'foe' : 'ally'; }
+  of(side) { return side === 'ally' ? this.ally : this.foe; }
+  typeOf(monster) { return this.roster.species(monster.speciesId).type; }
+
+  /** A copy of one side for the UI. */
+  view(side) {
+    const m = this.of(side);
+    return this.summary(m, side);
+  }
+
+  summary(m, side = null) {
+    const s = this.roster.species(m.speciesId);
+    return {
+      side, uid: m.uid, speciesId: m.speciesId, name: m.nickname || s.name, type: s.type, level: m.level,
+      hp: m.hp, maxHp: this.roster.stats(m).hp, bond: m.bond, bondMax: this.rules.bond.max, status: m.status,
+    };
+  }
+
+  moveView(id, targetType) {
+    const mv = this.roster.move(id);
+    return {
+      id, name: mv.name, type: mv.type, power: mv.power, accuracy: mv.accuracy, priority: mv.priority,
+      effect: mv.effect || null, desc: mv.desc, multiplier: this.roster.typeMultiplier(mv.type, targetType),
+    };
+  }
+
+  speed(m) {
+    return this.roster.stats(m).spd * (m.status === 'soak' ? this.rules.statuses.soak.speed : 1);
+  }
+
+  sealChance() {
+    const foe = this.foe;
+    return catchChance({
+      maxHp: this.roster.stats(foe).hp, hp: foe.hp,
+      catchRate: this.roster.species(foe.speciesId).catchRate, card: this.rules.seal.card,
+    }, this.rules);
+  }
+
+  /** Everything the player may do this turn, with effectiveness against the creature out now. */
+  options() {
+    const ally = this.ally;
+    const foeType = this.typeOf(this.foe);
+    const trapped = Boolean(ally.status && this.rules.statuses[ally.status].trapped);
+    const surgeId = this.roster.species(ally.speciesId).surge;
+    return {
+      moves: ally.moves.map((id) => this.moveView(id, foeType)),
+      surge: surgeId ? { ...this.moveView(surgeId, foeType), ready: ally.bond >= this.rules.bond.max } : null,
+      seal: this.wild ? { cards: this.cards, chance: this.sealChance() } : null,
+      switches: this.party.map((m, index) => ({
+        index, ...this.summary(m), available: index !== this.allyIndex && m.hp > 0 && !trapped,
+      })),
+      flee: this.canFlee && !trapped,
+      trapped,
+      intent: this.intent,
+    };
+  }
+
+  *start() {
+    yield { type: 'start', ally: this.view('ally'), foe: this.view('foe'), wild: this.wild, opening: this.opening };
+    yield* this.chooseIntent();
+    if (this.opening === 'charged') {
+      // It charged you in the world, so it lands the first blow - brace for it.
+      yield { type: 'opening', opening: 'charged' };
+      yield* this.useMove('foe', this.intent.moveId);
+      yield* this.resolveFaints();
+      if (!this.over) yield* this.chooseIntent();
+    } else if (this.opening === 'ambush') {
+      yield { type: 'opening', opening: 'ambush' };
+    }
+  }
+
+  *turn(action) {
+    if (this.over) return;
+    const invalid = this.check(action);
+    if (invalid) { yield { type: 'invalid', reason: invalid }; return; }
+    this.turns += 1;
+    const foeMove = this.intent.moveId;
+    // An ambush costs the foe its first action.
+    const foeActs = !this.skipFoeTurn;
+    this.skipFoeTurn = false;
+
+    if (action.kind === 'move' || action.kind === 'surge') {
+      const surge = action.kind === 'surge';
+      const moveId = surge ? this.roster.species(this.ally.speciesId).surge : action.moveId;
+      const order = foeActs ? this.order(this.roster.move(moveId), this.roster.move(foeMove)) : ['ally'];
+      for (const side of order) {
+        if (side === 'ally') yield* this.useMove('ally', moveId, surge);
+        else yield* this.useMove('foe', foeMove);
+        if (this.ally.hp <= 0 || this.foe.hp <= 0) break;
+      }
+    } else {
+      if (action.kind === 'seal') yield* this.seal();
+      else if (action.kind === 'switch') yield* this.switchTo(action.index);
+      else if (action.kind === 'flee') yield* this.flee();
+      // Sealing, switching and fleeing spend the turn; the foe still acts.
+      if (!this.over && foeActs) yield* this.useMove('foe', foeMove);
+    }
+
+    if (!this.over) yield* this.resolveFaints();
+    if (!this.over) yield* this.endOfTurn();
+    if (!this.over) yield* this.resolveFaints();
+    if (!this.over) yield* this.chooseIntent();
+  }
+
+  /** Why an action is not allowed, or null. */
+  check(action) {
+    const ally = this.ally;
+    const trapped = Boolean(ally.status && this.rules.statuses[ally.status].trapped);
+    switch (action.kind) {
+      case 'move': return ally.moves.includes(action.moveId) ? null : 'unknown move';
+      case 'surge': return this.roster.species(ally.speciesId).surge && ally.bond >= this.rules.bond.max ? null : 'bond not full';
+      case 'seal': return this.wild && this.cards > 0 ? null : 'no seal';
+      case 'switch': {
+        const m = this.party[action.index];
+        if (trapped) return 'rooted';
+        return m && m.hp > 0 && action.index !== this.allyIndex ? null : 'cannot switch';
+      }
+      case 'flee': return this.canFlee && !trapped ? null : 'cannot flee';
+      default: return 'unknown action';
+    }
+  }
+
+  /** Priority first, then speed, then a coin. */
+  order(allyMove, foeMove) {
+    if (allyMove.priority !== foeMove.priority) return allyMove.priority > foeMove.priority ? ['ally', 'foe'] : ['foe', 'ally'];
+    const a = this.speed(this.ally);
+    const f = this.speed(this.foe);
+    if (a !== f) return a > f ? ['ally', 'foe'] : ['foe', 'ally'];
+    return this.rng() < 0.5 ? ['ally', 'foe'] : ['foe', 'ally'];
+  }
+
+  /** The foe decides its next move now and shows its type: the intent the player can read. */
+  *chooseIntent() {
+    const foe = this.foe;
+    const allyType = this.typeOf(this.ally);
+    const weights = foe.moves.map((id) => {
+      const mv = this.roster.move(id);
+      return Math.max(1, mv.power) * this.roster.typeMultiplier(mv.type, allyType);
+    });
+    let roll = this.rng() * weights.reduce((s, w) => s + w, 0);
+    let index = weights.findIndex((w) => (roll -= w) <= 0);
+    if (index < 0) index = weights.length - 1;
+    const mv = this.roster.move(foe.moves[index]);
+    this.intent = { moveId: mv.id, name: mv.name, moveType: mv.type };
+    yield { type: 'intent', ...this.intent };
+  }
+
+  *useMove(side, moveId, surge = false) {
+    const attacker = this.of(side);
+    const target = this.other(side);
+    const defender = this.of(target);
+    const move = this.roster.move(moveId);
+    const bond = this.rules.bond;
+    if (surge) attacker.bond = 0;
+
+    yield { type: 'use', side, target, moveId, name: move.name, moveType: move.type, surge };
+    if (this.rng() * 100 >= move.accuracy) {
+      yield { type: 'miss', side, target, moveId };
+      return;
+    }
+
+    // The ring: the player strikes with their own attacks and braces against the foe's.
+    const role = side === 'ally' ? 'strike' : 'brace';
+    const grade = (yield { type: 'timing', role, side, target, moveId, moveType: move.type, surge }) || 'plain';
+
+    const multiplier = this.roster.typeMultiplier(move.type, this.typeOf(defender));
+    const crit = this.rng() < this.rules.crit.chance;
+    const a = this.roster.stats(attacker);
+    const d = this.roster.stats(defender);
+    const atk = a.atk * (attacker.status === 'burn' ? this.rules.statuses.burn.attack : 1);
+    let amount = rollDamage({ level: attacker.level, power: move.power, atk, def: d.def, multiplier, crit }, this.rules, this.rng);
+    amount *= role === 'strike' ? strikeMultiplier(grade, this.rules) : 1 - braceReduction(grade, this.rules);
+    amount = Math.max(1, Math.round(amount));
+    defender.hp = Math.max(0, defender.hp - amount);
+    yield {
+      type: 'hit', side: target, by: side, moveId, moveType: move.type, amount, crit, multiplier, grade, role,
+      hp: defender.hp, maxHp: d.hp, surge,
+    };
+
+    const gained = role === 'strike'
+      ? (surge ? 0 : grade === 'perfect' ? bond.strikePerfect : grade === 'resonant' ? bond.strikeResonant : 0)
+      : (grade === 'perfect' ? bond.bracePerfect : 0);
+    if (gained && this.ally.hp > 0) {
+      const before = this.ally.bond;
+      this.ally.bond = Math.min(bond.max, before + gained);
+      if (this.ally.bond !== before) {
+        yield { type: 'bond', side: 'ally', bond: this.ally.bond, gained: this.ally.bond - before, ready: this.ally.bond >= bond.max };
+      }
+    }
+
+    if (move.effect && defender.hp > 0 && !defender.status && this.rng() < move.effect.chance) {
+      defender.status = move.effect.status;
+      defender.statusTurns = this.rules.statuses[move.effect.status].turns;
+      yield { type: 'status', side: target, status: defender.status };
+    }
+    if (defender.hp <= 0) yield { type: 'faint', side: target };
+  }
+
+  *endOfTurn() {
+    for (const side of ['ally', 'foe']) {
+      const m = this.of(side);
+      if (!m.status || m.hp <= 0) continue;
+      const rule = this.rules.statuses[m.status];
+      if (rule.tick) {
+        const maxHp = this.roster.stats(m).hp;
+        const amount = Math.max(1, Math.floor(maxHp * rule.tick));
+        m.hp = Math.max(0, m.hp - amount);
+        yield { type: 'status-tick', side, status: m.status, amount, hp: m.hp, maxHp };
+        const other = this.of(this.other(side));
+        if (rule.drains && other.hp > 0) {
+          const otherMax = this.roster.stats(other).hp;
+          const healed = Math.min(amount, otherMax - other.hp);
+          if (healed > 0) {
+            other.hp += healed;
+            yield { type: 'drain', side: this.other(side), amount: healed, hp: other.hp, maxHp: otherMax };
+          }
+        }
+        if (m.hp <= 0) { yield { type: 'faint', side }; continue; }
+      }
+      m.statusTurns -= 1;
+      if (m.statusTurns <= 0) {
+        yield { type: 'status-end', side, status: m.status };
+        m.status = null;
+      }
+    }
+  }
+
+  *resolveFaints() {
+    if (this.foe.hp <= 0) {
+      yield* this.awardXp();
+      const next = this.foes.findIndex((m, i) => i > this.foeIndex && m.hp > 0);
+      if (next < 0) { yield* this.finish('win'); return; }
+      this.foeIndex = next;
+      this.participants = new Set([this.allyIndex]);
+      yield { type: 'send-out', side: 'foe', foe: this.view('foe') };
+    }
+    if (this.ally.hp <= 0) {
+      const alive = this.party.map((m, i) => (m.hp > 0 ? i : -1)).filter((i) => i >= 0);
+      if (!alive.length) { yield* this.finish('lose'); return; }
+      const choice = yield { type: 'choose-replacement', options: alive.map((index) => ({ index, ...this.summary(this.party[index]) })) };
+      this.allyIndex = alive.includes(choice) ? choice : alive[0];
+      this.participants.add(this.allyIndex);
+      yield { type: 'send-out', side: 'ally', ally: this.view('ally') };
+    }
+  }
+
+  *awardXp() {
+    const amount = this.roster.xpReward(this.foe);
+    for (const index of this.participants) {
+      const m = this.party[index];
+      if (!m || m.hp <= 0) continue;
+      const name = this.summary(m).name;
+      const levels = this.roster.gainXp(m, amount);
+      yield { type: 'xp', index, name, amount, xp: m.xp, level: m.level };
+      for (const step of levels) {
+        yield { type: 'level', index, name, level: step.level, hp: m.hp, maxHp: this.roster.stats(m).hp };
+        for (const { moveId, replaced } of step.learned) {
+          yield { type: 'learn', index, name, moveId, moveName: this.roster.move(moveId).name, replaced: replaced && this.roster.move(replaced).name };
+        }
+      }
+    }
+  }
+
+  *switchTo(index) {
+    yield { type: 'recall', side: 'ally', ally: this.view('ally') };
+    this.allyIndex = index;
+    this.participants.add(index);
+    yield { type: 'send-out', side: 'ally', ally: this.view('ally') };
+  }
+
+  *flee() {
+    this.fleeAttempts += 1;
+    const chance = fleeChance({ allySpeed: this.speed(this.ally), foeSpeed: this.speed(this.foe), attempts: this.fleeAttempts }, this.rules);
+    const escaped = this.rng() < chance;
+    yield { type: 'flee', escaped, chance };
+    if (escaped) yield* this.finish('fled');
+  }
+
+  *seal() {
+    this.cards -= 1;
+    yield { type: 'seal-throw', cards: this.cards };
+    const grade = (yield { type: 'timing', role: 'seal', side: 'ally', target: 'foe' }) || 'plain';
+    const chance = Math.min(this.rules.catch.max, this.sealChance() * sealMultiplier(grade, this.rules));
+    const roll = this.rng();
+    const sealed = roll < chance;
+    const total = this.rules.seal.shakes;
+    // A near miss holds for longer before it breaks: the wait is the tension.
+    const shakes = sealed ? total : Math.min(total - 1, Math.floor((chance / roll) * total));
+    yield { type: 'seal-grade', grade, chance };
+    for (let i = 0; i < shakes; i += 1) yield { type: 'seal-shake', index: i, of: total };
+    if (!sealed) {
+      yield { type: 'seal-break' };
+      return;
+    }
+    this.caught = this.foe;
+    this.foe.status = null;
+    this.foe.statusTurns = 0;
+    this.foe.bond = 0;
+    yield { type: 'sealed', foe: this.view('foe') };
+    yield* this.awardXp();
+    yield* this.finish('sealed');
+  }
+
+  *finish(result) {
+    this.over = true;
+    this.result = result;
+    yield { type: 'end', result, caught: this.caught ? this.summary(this.caught) : null };
+  }
+}

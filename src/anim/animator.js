@@ -34,7 +34,8 @@ export class Animator {
   }
 
   /** Plays a clip once over the current state, then returns to it. */
-  play(name, { speed = 1, fade = 0.1, force = false } = {}) {
+  /** `hold` leaves the clip on its last frame instead of returning to the loop (a faint). */
+  play(name, { speed = 1, fade = 0.1, force = false, hold = false } = {}) {
     const action = this.actions.get(name);
     if (!action) return Promise.resolve();
     // Gameplay must never wait on a clip a hidden tab will not advance; visual tools can force it.
@@ -52,6 +53,7 @@ export class Animator {
         if (event.action !== action) return;
         this.mixer.removeEventListener('finished', done);
         this.oneShot = null;
+        if (hold) { resolve(); return; }
         const back = this.pending ? this.pending : { name: this.state, speed: this.current ? this.current.timeScale : 1 };
         this.pending = null;
         const base = this.actions.get(back.name);

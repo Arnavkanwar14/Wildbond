@@ -2,6 +2,7 @@
   "_comment": "Wild creature senses and temperaments. sight.range, coneDeg and crouchFactor are the plan's starting values (test: a careful player's ambush succeeds 50-70% of the time; above 85% raise range to 22 m). Speeds are m/s.",
   "sight": { "range": 18, "coneDeg": 110, "crouchFactor": 0.5, "hearing": 3.5, "runHearingFactor": 2.2, "checkInterval": 0.2 },
   "engageDistance": 1.9,
+  "engageCooldown": 6,
   "turnRate": 5.0,
   "slopeLimit": 0.75,
   "temperaments": {

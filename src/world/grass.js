@@ -50,6 +50,10 @@ export function buildGrass(fieldTex, scene) {
   const uOrigin = uniform(new THREE.Vector2());       // camera cell, in whole grid steps
   const uCamera = uniform(new THREE.Vector3());
   const uSun = uniform(new THREE.Vector3(0, 1, 0));
+  // A trodden clearing (x, z, radius) where blades stand at uClearHeight of their height: a battle
+  // in a meadow would otherwise hide a knee-high creature completely. Radius 0 means none.
+  const uClear = uniform(new THREE.Vector3(0, 0, 0));
+  const uClearHeight = uniform(1);
   const N = float(perSide);
   const spacing = float(cfg.spacing);
   const half = float(fieldTex.half);
@@ -96,7 +100,9 @@ export function buildGrass(fieldTex, scene) {
 
     const lawn = mix(float(cfg.lawnHeight[0]), float(cfg.lawnHeight[1]), r4);
     const meadow = mix(float(cfg.bladeHeight[0]), float(cfg.bladeHeight[1]), r4);
-    const h = mix(lawn, meadow, smoothstep(0.15, 0.7, growth.g)).mul(alive);
+    const clearDist = length(xz.sub(uClear.xy));
+    const trodden = mix(uClearHeight, float(1), smoothstep(uClear.z.mul(0.6), uClear.z.add(0.001), clearDist));
+    const h = mix(lawn, meadow, smoothstep(0.15, 0.7, growth.g)).mul(alive).mul(trodden);
     const t = positionLocal.y;
     const yaw = r1.mul(6.2831);
 
@@ -154,6 +160,11 @@ export function buildGrass(fieldTex, scene) {
       uOrigin.value.set(Math.round(cameraPos.x / cfg.spacing), Math.round(cameraPos.z / cfg.spacing));
       uCamera.value.copy(cameraPos);
       if (sunDir) uSun.value.copy(sunDir);
+    },
+    /** Flattens blades within `radius` of (x, z) to `height` of their size; radius 0 clears it. */
+    setClearing(x, z, radius, height = 1) {
+      uClear.value.set(x, z, radius);
+      uClearHeight.value = height;
     },
   };
 }

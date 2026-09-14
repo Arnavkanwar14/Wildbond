@@ -1,0 +1,508 @@
+// A Resonance battle, staged where the encounter happened. The engine decides; this file shows it.
+// It plays each engine event as animation, effects, sound and narration, runs the timing rings
+// that answer the engine's timing requests, and turns the player's input into choices.
+//
+// Everything waits on simulated time advanced by update(), never on requestAnimationFrame. Timing
+// rings grade presses by the key event's own timestamp, so frame rate never moves a window.
+import * as THREE from 'three/webgpu';
+import beh from '../../data/behaviour.json';
+import { Battle } from './engine.js';
+import { gradePress } from './formulas.js';
+import { roster, rules, stage, progression } from './data.js';
+import { Arena } from './arena.js';
+import { Vfx } from './vfx.js';
+import { BattleUI } from '../ui/battle.js';
+
+const T = stage.text;
+const P = stage.particles;
+const STATUS_PRESET = { burn: 'fire', soak: 'water', root: 'grass' };
+const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, k) => values[k] ?? '');
+
+export class BattleMode {
+  constructor(game) {
+    this.game = game;
+    this.arena = new Arena(game);
+    this.vfx = new Vfx(game.gfx.scene);
+    this.sfx = game.sfx;
+    this.ui = new BattleUI(document.getElementById('ui'), game.sfx);
+    this.active = false;
+    this.clock = 0;
+    this.waits = [];
+    this.ring = null;
+    this.battle = null;
+    // Scripted checks: a grade for every ring, and a function that picks each action.
+    this.autoGrade = null;
+    this.autoChoose = null;
+    this.log = [];
+  }
+
+  // --- simulated-time waits --------------------------------------------------------------------
+
+  wait(seconds, skippable = false) {
+    return new Promise((resolve) => this.waits.push({ at: this.clock + seconds, resolve, skippable }));
+  }
+
+  /** A narration beat the player can hurry along with Confirm. */
+  beat(seconds) { return this.wait(seconds, true); }
+
+  after(seconds, fn) { this.wait(seconds).then(fn); }
+
+  // --- mode lifecycle --------------------------------------------------------------------------
+
+  async enter({ creature, ambush, charged }) {
+    const g = this.game;
+    this.active = true;
+    this.clock = 0;
+    this.waits = [];
+    this.ring = null;
+    this.outcome = null;
+    this.creature = creature;
+    this.log = [];
+
+    document.exitPointerLock?.();
+    g.input.pointerLock = false;
+    g.player.frozen = true;
+    g.player.cameraLocked = true;
+    g.player.crouching = false;
+    if (!g.party.some((m) => m.hp > 0)) for (const m of g.party) roster.heal(m);
+
+    const foe = roster.create(creature.speciesId, creature.level);
+    this.battle = new Battle({
+      roster, rules, party: g.party, foes: [foe], rng: Math.random, wild: true, canFlee: true,
+      cards: g.inventory.sealCards, opening: ambush ? 'ambush' : charged ? 'charged' : null,
+    });
+
+    this.arena.spawn('ally', this.battle.ally.speciesId);
+    this.arena.spawn('foe', foe.speciesId);
+    this.arena.setup(g.player.position, creature.position);
+    g.player.placeAt(this.arena.apprentice, this.arena.facing.ally);
+    g.grass.setClearing(this.arena.centre.x, this.arena.centre.z, stage.layout.grassRadius, stage.layout.grassHeight);
+    g.player.bondLevel = this.battle.ally.bond / rules.bond.max;
+
+    creature.group.visible = false;
+    g.companion.built.group.visible = false;
+    this.hidden = g.wild.creatures.filter((c) => c !== creature && c.group.visible && c.position.distanceTo(this.arena.centre) < stage.layout.hideRadius);
+    for (const c of this.hidden) c.group.visible = false;
+
+    this.run();
+  }
+
+  async exit() {
+    const g = this.game;
+    const { result, caught } = this.outcome || { result: 'fled', caught: null };
+    g.inventory.sealCards = this.battle.cards;
+    if (caught) (g.party.length < progression.partySize ? g.party : g.storage).push(caught);
+
+    const creature = this.creature;
+    if (result === 'win' || result === 'sealed') {
+      g.wild.remove(creature);
+    } else {
+      creature.group.visible = true;
+      creature.engaged = false;
+      creature.cooldown = beh.engageCooldown;
+      creature.aware = false;
+      creature.noticed = 0;
+      creature.set('wander');
+    }
+    for (const c of this.hidden) c.group.visible = true;
+    this.hidden = [];
+
+    this.arena.clear();
+    this.vfx.clear();
+    this.ui.hide();
+    g.grass.setClearing(0, 0, 0);
+
+    if (result === 'lose') {
+      for (const m of g.party) roster.heal(m);
+      const [x, z] = g.spawn;
+      g.player.placeAt(new THREE.Vector3(x, g.field.heightAt(x, z), z), Math.PI);
+    }
+    const lead = g.party[0];
+    g.companion.setSpecies(lead.speciesId);
+    g.player.frozen = false;
+    g.player.cameraLocked = false;
+    g.player.bondLevel = lead.bond / rules.bond.max;
+    g.player.cam.current.copy(g.gfx.camera.position);
+    g.player.cam.yaw = g.player.facing + Math.PI;
+    g.input.pointerLock = true;
+    this.active = false;
+  }
+
+  async run() {
+    try {
+      await this.play(this.battle.start());
+      while (!this.battle.over) {
+        const action = await this.choose();
+        await this.play(this.battle.turn(action));
+      }
+    } catch (err) {
+      console.error('[battle]', err);
+      this.ui.message(`Something went wrong: ${err.message}`);
+      await this.wait(2);
+    }
+    await this.finish();
+  }
+
+  async play(events) {
+    let step = events.next();
+    while (!step.done) {
+      this.log.push(step.value.type);
+      const answer = await this.present(step.value);
+      step = events.next(answer);
+    }
+  }
+
+  async choose() {
+    const b = this.battle;
+    this.ui.message(fill(T.choose, { name: b.view('ally').name }));
+    if (this.autoChoose) {
+      await this.wait(0.25);
+      return this.autoChoose(b.options(), b);
+    }
+    return this.ui.choose(b.options(), b.view('ally'));
+  }
+
+  async finish() {
+    const b = this.battle;
+    const result = b.result || 'fled';
+    const [title, sub] = T.banner[result];
+    this.ui.banner(title, fill(sub, { foe: b.view('foe').name }));
+    this.sfx.play(result === 'lose' ? 'lose' : 'win');
+    this.outcome = { result, caught: b.caught };
+    await this.beat(stage.timing.banner);
+    this.ui.hideBanner();
+    await this.game.modes.set('explore');
+  }
+
+  // --- per step --------------------------------------------------------------------------------
+
+  update(dt) {
+    if (!this.active) return;
+    this.clock += dt;
+    const input = this.game.input;
+    if (this.ring) this.updateRing(input);
+    else if (!this.ui.handleInput(input) && input.pressed('confirm')) {
+      for (const w of this.waits) if (w.skippable) w.at = this.clock;
+    }
+    const due = this.waits.filter((w) => this.clock >= w.at);
+    if (due.length) {
+      this.waits = this.waits.filter((w) => this.clock < w.at);
+      for (const w of due) w.resolve();
+    }
+    const sdt = this.arena.update(dt);
+    this.vfx.update(sdt, dt);
+  }
+
+  render(frameDt) {
+    if (!this.active || !this.arena.spots) return;
+    this.arena.render(frameDt);
+    if (this.ring) this.ui.drawRing(this.ringElapsed(), this.arena.screen(this.arena.point(this.ring.target, 0.55)));
+  }
+
+  // --- timing rings ----------------------------------------------------------------------------
+
+  ringElapsed() {
+    const r = this.ring;
+    return Math.max(performance.now() - r.startWall, (this.clock - r.startClock) * 1000);
+  }
+
+  runRing(ev) {
+    return new Promise((resolve) => {
+      this.ring = {
+        role: ev.role, target: ev.target, startWall: performance.now(), startClock: this.clock,
+        pressMs: null, grade: null, resolveAt: null, resolve,
+      };
+      this.ui.showRing(ev.role);
+    });
+  }
+
+  updateRing(input) {
+    const r = this.ring;
+    const ring = rules.ring;
+    const elapsed = this.ringElapsed();
+    if (r.pressMs === null) {
+      let pressAt = null;
+      if (this.autoGrade) {
+        const at = { perfect: ring.impactMs, resonant: ring.resonant[0] + 10, early: ring.earliestPress / 2 }[this.autoGrade];
+        if (at !== undefined && elapsed >= at) pressAt = r.startWall + at;
+      } else if (input.pressed('resonate')) {
+        pressAt = input.pressedAt('resonate') ?? performance.now();
+      }
+      if (pressAt !== null) {
+        r.pressMs = Math.max(0, pressAt - r.startWall);
+        r.grade = gradePress(r.pressMs, ring);
+        // A good press lands now; anything else lands when the ring closes.
+        r.resolveAt = r.grade === 'perfect' || r.grade === 'resonant' ? r.pressMs : Math.max(r.pressMs, ring.impactMs);
+        this.onPress(r);
+      }
+    }
+    if (r.resolveAt === null && elapsed >= ring.resonant[1]) {
+      r.grade = 'plain';
+      r.resolveAt = elapsed;
+    }
+    if (r.resolveAt !== null && elapsed >= r.resolveAt) {
+      this.ring = null;
+      this.ui.hideRing();
+      r.resolve(r.grade);
+    }
+  }
+
+  onPress(r) {
+    const pos = this.arena.screen(this.arena.point(r.target, 1.0));
+    this.ui.ringPressed(r.role, r.grade, pos);
+    const good = r.grade === 'perfect' || r.grade === 'resonant';
+    if (r.grade === 'early') this.sfx.play('early');
+    if (r.role === 'brace') {
+      if (good) {
+        this.vfx.shieldAt(this.arena.point('ally', 0.5), this.arena.axis, r.grade === 'perfect' ? 1 : 0.6);
+        this.sfx.play(r.grade === 'perfect' ? 'guardPerfect' : 'guard');
+      }
+    } else if (good) {
+      this.sfx.play(r.grade === 'perfect' ? 'chimePerfect' : 'chimeResonant');
+      if (r.role === 'seal') this.vfx.glowCard(r.grade === 'perfect' ? 1 : 0.6);
+    }
+  }
+
+  handPoint() {
+    const a = this.arena;
+    const [side, up, forward] = stage.card.hand;
+    return a.apprentice.clone().addScaledVector(a.side, side).add(new THREE.Vector3(0, up, 0)).addScaledVector(a.axis, forward);
+  }
+
+  // --- presenting events -----------------------------------------------------------------------
+
+  async present(ev) {
+    const b = this.battle;
+    const { ui, arena, vfx, sfx } = this;
+    const nameOf = (side) => b.view(side).name;
+    const timing = stage.timing;
+    switch (ev.type) {
+      case 'start':
+        ui.show(ev.ally, ev.foe);
+        ui.message(fill(T.appear, { foe: ev.foe.name }));
+        arena.play('foe', 'attack');
+        sfx.play('whoosh', { gain: 0.5 });
+        await this.beat(timing.intro);
+        return undefined;
+
+      case 'intent':
+        ui.setIntent(ev);
+        return undefined;
+
+      case 'opening':
+        ui.message(fill(T[ev.opening], { foe: nameOf('foe') }));
+        sfx.play(ev.opening === 'ambush' ? 'confirm' : 'whoosh');
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'use':
+        ui.setIntent(null);
+        ui.message(fill(ev.surge ? T.surge : T.use, { name: nameOf(ev.side), move: ev.name }));
+        if (ev.surge) {
+          vfx.burst(arena.point(ev.side, 0.5), 'bond', P.counts.bond * 2);
+          sfx.play('bondFull');
+        }
+        await this.beat(timing.use);
+        return undefined;
+
+      case 'miss':
+        arena.play(ev.side, 'attack');
+        sfx.play('whoosh');
+        ui.message(fill(T.miss, { name: nameOf(ev.side) }));
+        await this.beat(timing.short);
+        return undefined;
+
+      case 'timing': {
+        const impact = rules.ring.impactMs / 1000;
+        if (ev.role === 'seal') {
+          this.game.player.anim.play('throw', { force: true });
+          sfx.play('throw');
+          const yaw = Math.atan2(arena.side.x, arena.side.z);
+          vfx.throwCard(this.handPoint(), arena.point('foe', 0.55), impact, yaw);
+        } else {
+          // The attack clip's contact frame lands on the ring's impact.
+          this.after(Math.max(0, impact - timing.attackContact), () => {
+            arena.play(ev.side, 'attack');
+            sfx.play('whoosh', { gain: 0.5 });
+          });
+        }
+        return this.runRing(ev);
+      }
+
+      case 'hit': {
+        const grade = ev.role === 'strike' ? ev.grade : 'plain';
+        const share = Math.min(1, ev.amount / ev.maxHp);
+        arena.hitStop(ev.crit ? stage.hitStop.crit : stage.hitStop[grade] ?? stage.hitStop.plain);
+        arena.punch((ev.crit ? stage.camera.punchCrit : stage.camera.punch) * (0.6 + share * 2));
+        const at = arena.point(ev.side, 0.55);
+        vfx.burst(at, ev.moveType, P.counts[grade] ?? P.counts.plain);
+        vfx.flashAt(at, stage.typeColors[ev.moveType]);
+        arena.play(ev.side, 'hit');
+        sfx.play(ev.crit ? 'crit' : 'hit', { gain: 0.7 + share });
+        if (ev.multiplier > 1) sfx.play('strong', { delay: 0.06 });
+        else if (ev.multiplier < 1) sfx.play('weak', { delay: 0.06 });
+        ui.refresh(b);
+        ui.floater(arena.screen(arena.point(ev.side, 1.1)), ev.amount, ev);
+        const notes = [ev.crit && T.crit, ev.multiplier > 1 && T.strong, ev.multiplier < 1 && T.weak].filter(Boolean);
+        if (notes.length) ui.message(notes.join(' '));
+        await this.beat(timing.hit);
+        return undefined;
+      }
+
+      case 'bond':
+        ui.refresh(b);
+        vfx.burst(arena.point('ally', 0.6), 'bond', P.counts.bond);
+        this.game.player.bondLevel = ev.bond / rules.bond.max;
+        if (ev.ready) {
+          sfx.play('bondFull');
+          ui.message(fill(T.bondReady, { name: nameOf('ally') }));
+          await this.beat(timing.message);
+        }
+        return undefined;
+
+      case 'status':
+        ui.refresh(b);
+        vfx.burst(arena.point(ev.side, 0.5), STATUS_PRESET[ev.status], P.counts.status);
+        sfx.play('status');
+        ui.message(fill(T.status[ev.status], { name: nameOf(ev.side) }));
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'status-tick':
+        vfx.burst(arena.point(ev.side, 0.5), STATUS_PRESET[ev.status], P.counts.tick);
+        arena.play(ev.side, 'hit');
+        sfx.play('hit', { gain: 0.4 });
+        ui.refresh(b);
+        ui.floater(arena.screen(arena.point(ev.side, 1.1)), ev.amount, { role: 'tick' });
+        ui.message(fill(T.tick[ev.status] || '', { name: nameOf(ev.side) }));
+        await this.beat(timing.short);
+        return undefined;
+
+      case 'drain': {
+        const victim = b.other(ev.side);
+        vfx.burst(arena.point(victim, 0.5), 'heal', P.counts.status, { toward: arena.point(ev.side, 0.5) });
+        ui.refresh(b);
+        ui.message(fill(T.drain, { name: nameOf(ev.side) }));
+        await this.beat(timing.short);
+        return undefined;
+      }
+
+      case 'status-end':
+        ui.refresh(b);
+        ui.message(fill(T.statusEnd, { name: nameOf(ev.side), status: rules.statuses[ev.status].name.toLowerCase() }));
+        await this.beat(timing.short);
+        return undefined;
+
+      case 'faint':
+        arena.play(ev.side, 'faint', { hold: true });
+        sfx.play('faint');
+        ui.message(fill(ev.side === 'foe' ? T.calmed : T.faint, { name: nameOf(ev.side) }));
+        await this.beat(timing.faint);
+        arena.vanish(ev.side);
+        return undefined;
+
+      case 'xp':
+        sfx.play('xp');
+        ui.message(fill(T.xp, ev));
+        await this.beat(timing.short);
+        return undefined;
+
+      case 'level':
+        sfx.play('level');
+        if (ev.index === b.allyIndex) vfx.burst(arena.point('ally', 0.3), 'level', P.counts.level);
+        ui.refresh(b);
+        ui.message(fill(T.level, ev));
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'learn':
+        sfx.play('confirm');
+        ui.message(ev.replaced
+          ? fill(T.forgot, { name: ev.name, old: ev.replaced, move: ev.moveName })
+          : fill(T.learn, { name: ev.name, move: ev.moveName }));
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'choose-replacement':
+        ui.message(T.replace);
+        if (this.autoChoose) return ev.options[0].index;
+        return ui.chooseReplacement(ev.options);
+
+      case 'recall':
+        ui.message(fill(T.recall, { name: ev.ally.name }));
+        arena.vanish('ally');
+        sfx.play('back');
+        await this.beat(timing.short);
+        return undefined;
+
+      case 'send-out': {
+        const view = ev.ally || ev.foe;
+        arena.spawn(ev.side, view.speciesId);
+        sfx.play('confirm');
+        ui.refresh(b);
+        if (ev.side === 'ally') {
+          ui.message(fill(T.go, { name: view.name }));
+          this.game.player.bondLevel = view.bond / view.bondMax;
+        }
+        await this.beat(timing.short);
+        return undefined;
+      }
+
+      case 'flee':
+        sfx.play(ev.escaped ? 'flee' : 'weak');
+        ui.message(ev.escaped ? T.fled : T.noFlee);
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'seal-throw':
+        this.game.inventory.sealCards = ev.cards;
+        ui.message(fill(T.throw, { cards: ev.cards }));
+        await this.wait(0.35);
+        return undefined;
+
+      case 'seal-grade':
+        // The creature is drawn into the card; the shakes decide whether it stays.
+        vfx.flashAt(arena.point('foe', 0.55), stage.typeColors.origin);
+        arena.vanish('foe');
+        return undefined;
+
+      case 'seal-shake':
+        vfx.shakeCard();
+        sfx.play('shake', { pitch: 1 + ev.index * 0.12 });
+        await this.wait(timing.shake);
+        return undefined;
+
+      case 'sealed':
+        vfx.sealCard();
+        sfx.play('sealed');
+        ui.message(fill(T.sealed, { foe: ev.foe.name }));
+        await this.beat(timing.sealed);
+        return undefined;
+
+      case 'seal-break':
+        vfx.breakCard();
+        arena.appear('foe');
+        arena.play('foe', 'attack');
+        sfx.play('break');
+        ui.message(fill(T.break, { foe: nameOf('foe') }));
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'invalid':
+        console.warn('[battle] invalid action:', ev.reason);
+        return undefined;
+
+      default:
+        return undefined;
+    }
+  }
+
+  /** Compiles the effect shaders during boot, so the first hit never stalls a timing ring. */
+  warm() {
+    const cam = this.game.gfx.camera;
+    const at = cam.position.clone().add(new THREE.Vector3(0, 0, -3).applyQuaternion(cam.quaternion));
+    this.vfx.warmAt(at);
+    this.game.gfx.render();
+    this.vfx.clear();
+  }
+}

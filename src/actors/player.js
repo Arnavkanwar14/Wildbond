@@ -44,6 +44,18 @@ export class Player {
     this.lastVelocity = new THREE.Vector3();
     this.time = 0;
     this.frozen = false;
+    this.cameraLocked = false;   // a battle owns the camera
+    this.bondLevel = 0.35;       // 0..1, brightens the seal lantern
+  }
+
+  /** Puts the apprentice somewhere directly (a battle spot, a retreat) with no interpolation smear. */
+  placeAt(position, facing) {
+    this.body.teleport(position);
+    this.velocity.set(0, 0, 0);
+    this.lastVelocity.set(0, 0, 0);
+    this.curr.set(position.x, position.y, position.z);
+    this.prev.copy(this.curr);
+    if (facing !== undefined) this.facing = facing;
   }
 
   get position() { return this.curr; }
@@ -53,7 +65,7 @@ export class Player {
     this.time += dt;
     this.cam.readInput();
     const axis = this.frozen ? { x: 0, y: 0 } : this.input.moveAxis();
-    if (this.input.pressed('crouch')) this.crouching = !this.crouching;
+    if (!this.frozen && this.input.pressed('crouch')) this.crouching = !this.crouching;
     const sprint = this.input.held('sprint') && !this.crouching;
     if (sprint) this.crouching = false;
 
@@ -137,7 +149,7 @@ export class Player {
     this.rig.group.position.copy(p);
     this.rig.group.rotation.y = this.facing;
     this.anim.update(frameDt);
-    this.rig.setBond(0.35, night);
-    this.cam.update(frameDt, p, this.velocity);
+    this.rig.setBond(this.bondLevel, night);
+    if (!this.cameraLocked) this.cam.update(frameDt, p, this.velocity);
   }
 }

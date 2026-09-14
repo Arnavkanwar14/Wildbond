@@ -72,10 +72,3 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #070a0c; col
 .t-wind { color: var(--t-wind); } .t-earth { color: var(--t-earth); } .t-origin { color: var(--t-origin); }
 .t-void { color: var(--t-void); } .t-neutral { color: var(--t-neutral); }
 
-/* Encounter toast (placeholder until battles exist). */
-#ui > .toast { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); z-index: 40;
-  display: grid; justify-items: center; gap: 3px; padding: 10px 22px 12px; border-radius: 8px;
-  background: var(--glass-strong); border: 1px solid var(--line); pointer-events: none; }
-.toast b { font: 400 20px/1.1 var(--display); color: var(--gold); letter-spacing: .06em; text-transform: capitalize; }
-.toast span { font: 500 12px/1 var(--mono); color: var(--ink-2); }
-.toast em { font: italic 400 14px/1.3 var(--body); color: var(--ink); }

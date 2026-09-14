@@ -79,6 +79,19 @@ scripts/       headless real-GPU checks (browser.mjs)
   creatures. Known art debt: bodies are intersecting primitives (Cragmaw's head reads as two
   balloons); a sculpted smooth-blend pass is planned for Stage 8.
 
+- **2026-09-14 Stage 5 core battles committed.** Pure engine (`src/battle/engine.js`, generator
+  turns that yield events and timing requests; 16 Node tests, `npm test`), staged in the world
+  where the encounter happens (`arena.js`: side camera, hit-stop, punch, trodden grass clearing),
+  effects (`vfx.js`, one instanced particle mesh, warmed at boot), radial Seal Card UI
+  (`src/ui/battle.js`), synthesised SFX from recipes (`data/sfx.json`). Verified in headless
+  Brave: menu with effectiveness and foe intent, perfect strike and brace, a seal that held, and a
+  charged defeat that heals the party and returns you to the hearth. Decisions: a good press
+  lands the hit at the press, anything else at ring close, no press = plain at 690 ms; presses are
+  graded by the key event's timestamp; the party is a stand-in trio (zephling, cinderlet, tuskit
+  Lv5, `progression.debugParty`) until the Stage 6 egg prologue; foes have no Bond; fleeing
+  leaves the creature in the world with an engage cooldown. Still to do in Stage 5: tuning pass
+  from play, camera framing per creature size, a pause/settings path out of battle.
+
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
 limit, one stalled. That work is done inline, in stage order; their reserved paths are free.
@@ -119,5 +132,10 @@ limit, one stalled. That work is done inline, in stage order; their reserved pat
   24 s of real time per day) looks brown-black whatever the light ramps say. Needs a blue-hour
   gradient over the dome - Stage 8.
 - Headless Brave with `--window-size=1600,900` has a 1600 x 755 viewport; clip screenshots to it.
+- The dev server does not survive a session: check `http://localhost:5180/src/main.js` before a
+  headless check, and start `npx vite` in the background if it fails (a dead server looks like a
+  boot that never finishes).
+- Drive battles in checks with `game.debugBattle(species, level, opening)`, `game.battle.autoGrade`
+  and `game.battle.autoChoose`; `game.battle.log` holds the event types played.
 - The headless loop runs `requestAnimationFrame`, so `game.bench()` measures its own frames plus
   the game loop's unless the check calls `game.loop.stop()` first.
