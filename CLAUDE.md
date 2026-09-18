@@ -1,6 +1,6 @@
 # CLAUDE.md — Wildbond
 
-Read this and `docs/GAME-PLAN.md` before proposing anything. Decisions here are settled.
+Read this, `docs/GAME-PLAN.md` and `docs/ELEVATION-PLAN.md` before proposing anything. Decisions here are settled.
 
 ## What this is
 Wildbond (working title) is a monster-bonding RPG in the browser, set in the valley of
@@ -91,6 +91,11 @@ scripts/       headless real-GPU checks (browser.mjs)
   Lv5, `progression.debugParty`) until the Stage 6 egg prologue; foes have no Bond; fleeing
   leaves the creature in the world with an engage cooldown. Still to do in Stage 5: tuning pass
   from play, camera framing per creature size, a pause/settings path out of battle.
+
+- **2026-09-19 Stage 6 committed (`7785e6c`)**: egg prologue, tallies, branching evolution with
+  six middle forms, journal, localStorage save. Verified headless: hatch, night-win evolution to
+  Duskmaw, reload keeps it. **Whole-project scan done; `docs/ELEVATION-PLAN.md` (Phases A-G)
+  replaces Stages 7-8.** Build A (image) first, then B (stylized surface), then C (creatures v3).
 
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
