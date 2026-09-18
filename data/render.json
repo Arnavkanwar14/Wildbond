@@ -1,5 +1,5 @@
 {
-  "_comment": "Renderer and post-processing. Starting values; the frame budget is 16.7 ms p95 at 1080p on the RTX 3050. skinBoneSlots: skeletons pad their bone count to a multiple of this so all creatures share one skinning shader.",
+  "_comment": "Renderer and post-processing. Starting values; the frame budget is 16.7 ms p95 at 1080p on the RTX 3050. skinBoneSlots: skeletons pad their bone count to a multiple of this so all creatures share one skinning shader. antialias: smaa|none. shadow: cascades 1 = one map of +-maxFar/3 m; cascades 3 uses CSMShadowNode, which threw AssignNode 'undefined build' on 2026-09-19 and is parked. debugDefault/devKeys: overlay and the L/F debug keys; ?dev in the URL turns both on.",
   "skinBoneSlots": 32,
   "pixelRatioMax": 1.5,
   "fov": 52,
@@ -8,7 +8,9 @@
   "exposure": 0.72,
   "shadow": {
     "mapSize": 2048,
-    "span": 70,
+    "cascades": 1,
+    "maxFar": 220,
+    "lightMargin": 200,
     "bias": -0.0004,
     "normalBias": 0.04
   },
@@ -44,5 +46,10 @@
     "color": "#a9c4d6",
     "density": 0.0034
   },
-  "toneMapping": "neutral"
+  "toneMapping": "neutral",
+  "sharpen": 0.2,
+  "debugDefault": false,
+  "devKeys": false,
+  "grade": true,
+  "warmBatch": 4
 }

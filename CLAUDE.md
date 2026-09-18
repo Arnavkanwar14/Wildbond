@@ -97,6 +97,14 @@ scripts/       headless real-GPU checks (browser.mjs)
   Duskmaw, reload keeps it. **Whole-project scan done; `docs/ELEVATION-PLAN.md` (Phases A-G)
   replaces Stages 7-8.** Build A (image) first, then B (stylized surface), then C (creatures v3).
 
+- **2026-09-19 Phase A (image) committed.** SMAA + sharpen after an in-chain tone map
+  (`renderOutput`, `pipeline.outputColorTransform=false`); per-zone colour grade
+  (`src/render/grade.js`, `data/grade.json`); noon exposure/fog fix; twilight dome, stars and
+  moon (`sky.js`); debug overlay and L/F keys behind `?dev`; creature shaders warmed in batches
+  after boot; forest instancing hand-rolled (16 ms -> 5.5 ms); uniform buffers named by layout
+  (557 -> 48 vertex programs). Check: `node scripts/browser.mjs scripts/checks/a-image.mjs`.
+  Open: p95 at 1584x755 is 18-26 ms (noisy), 1080p budget needs Phase D grass LOD; CSM parked.
+
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
 limit, one stalled. That work is done inline, in stage order; their reserved paths are free.
@@ -137,6 +145,17 @@ limit, one stalled. That work is done inline, in stage order; their reserved pat
   24 s of real time per day) looks brown-black whatever the light ramps say. Needs a blue-hour
   gradient over the dome - Stage 8.
 - Headless Brave with `--window-size=1600,900` has a 1600 x 755 viewport; clip screenshots to it.
+- Every uniform-buffer array (`buffer()`, `referenceBuffer`) is named `NodeBuffer_<node id>` in WGSL, so
+  each *object* with one compiles its own pipeline: skeletons AND InstancedMesh (<= 1024 instances
+  use a uniform array sized by count). `src/render/stableSkinning.js` names them by type/length/group.
+- three's InstancedMesh vertex path (uniform-array index + per-vertex `inverse(mat3)` for normals)
+  cost the forest 16 ms for ~1 M triangles. Trees now carry `inst` (xyz + scale) and `yaw`
+  attributes and place themselves (`src/world/forest.js`); chunk bounds are set by hand.
+- `CSMShadowNode` (3 cascades) throws `AssignNode ... reading 'build'` at shader build in 0.186 with
+  this scene; `render.shadow.cascades: 1` keeps the single map. Retry after a three upgrade only.
+- A full-screen additive dome costs ~2 ms even when its colour is zero: toggle `visible`.
+- TSL colours from JSON must go through `color(hex)`; `vec3('#hex')` emits invalid WGSL.
+- Bench noise between headless runs is +-30%; compare A/B inside one run (`cost-probe.mjs` style).
 - The dev server does not survive a session: check `http://localhost:5180/src/main.js` before a
   headless check, and start `npx vite` in the background if it fails (a dead server looks like a
   boot that never finishes).

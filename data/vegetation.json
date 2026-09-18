@@ -5,7 +5,7 @@
     "seed": 5521,
     "variants": {
       "oak": {
-        "shapes": 6,
+        "shapes": 3,
         "height": [
           9,
           15
@@ -31,7 +31,7 @@
         "collider": 0.5
       },
       "pine": {
-        "shapes": 5,
+        "shapes": 3,
         "height": [
           11,
           19
@@ -57,7 +57,7 @@
         "collider": 0.38
       },
       "birch": {
-        "shapes": 5,
+        "shapes": 3,
         "height": [
           7,
           11
@@ -147,12 +147,14 @@
     "wind": {
       "amplitude": 0.28,
       "speed": 0.9
-    }
+    },
+    "_comment": "Trees are instanced by hand (position, scale, yaw attributes) so every chunk shares one shader and normals cost nothing. boundsPadding: metres added to a chunk's bounding sphere for the tallest tree. Test: forest <= 4 ms at the village vista, p95 within budget.",
+    "boundsPadding": 22
   },
   "grass": {
-    "radius": 46,
+    "radius": 32,
     "spacing": 0.17,
-    "fadeStart": 0.7,
+    "fadeStart": 0.72,
     "bladeHeight": [
       0.26,
       0.66
@@ -181,6 +183,8 @@
     "lawnHeight": [
       0.1,
       0.28
-    ]
+    ],
+    "aheadFraction": 0.55,
+    "_comment": "radius 46 -> 32 and the square offset ahead of the camera (aheadFraction of the radius) on 2026-09-19: 293k blades -> 142k for the same density in view. Test: Sunmeadow reads as a full meadow from the follow camera and p95 fits the budget."
   }
 }

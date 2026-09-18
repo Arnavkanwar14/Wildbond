@@ -2,13 +2,17 @@
 //
 // WebGPU when the browser has it (verified in Arnav's Brave), WebGL 2 otherwise - three.js
 // picks the backend itself. The scene renders once into a pass that also writes view-space
-// normals, which ground-truth ambient occlusion (GTAO) reads; bloom sits on top.
+// normals, which ground-truth ambient occlusion (GTAO) reads. Then, in order: bloom, the zone
+// colour grade (linear HDR), tone mapping + sRGB, SMAA, a light sharpen.
 import * as THREE from 'three/webgpu';
-import { pass, mrt, output, normalView, vec4 } from 'three/tsl';
+import { pass, mrt, output, normalView, vec4, renderOutput } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
+import { smaa } from 'three/addons/tsl/display/SMAANode.js';
+import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
 import cfg from '../../data/render.json';
+import { createGrade } from './grade.js';
 import './stableSkinning.js';
 
 export async function createRenderer(container) {
@@ -56,17 +60,29 @@ export async function createRenderer(container) {
     bloomPass = bloom(node, cfg.bloom.strength, cfg.bloom.radius, cfg.bloom.threshold);
     node = node.add(bloomPass);
   }
+
+  const grade = createGrade();
+  if (cfg.grade !== false) node = grade.apply(node);
+
+  // Tone mapping and sRGB here, so anti-aliasing and sharpening see the final image.
+  pipeline.outputColorTransform = false;
+  node = renderOutput(node);
+  if (cfg.antialias === 'smaa') node = smaa(node);
+  if (cfg.sharpen > 0) node = sharpen(node, cfg.sharpen);
   pipeline.outputNode = node;
 
   const resize = () => {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
+    for (const fn of resizeListeners) fn();
   };
+  const resizeListeners = [];
   window.addEventListener('resize', resize);
 
   return {
-    renderer, scene, camera, pipeline, backend, aoPass, bloomPass,
+    renderer, scene, camera, pipeline, backend, aoPass, bloomPass, grade,
+    onResize: (fn) => resizeListeners.push(fn),
     render: () => pipeline.render(),
     /** Resolves GPU timing for the frames rendered since the last call, in milliseconds. */
     async gpuTime() {

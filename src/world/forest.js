@@ -1,8 +1,16 @@
 // Scatters trees across Hearthvale by biome, instances them in map chunks (so frustum
 // culling and the shadow pass skip whole chunks), sways their canopies in the wind, and
 // gives every trunk a physics collider.
+//
+// Instancing is hand-rolled: a tree is a position, a uniform scale and a yaw, so the vertex
+// shader rotates and offsets each vertex itself. three's generic InstancedMesh indexed a
+// uniform-buffer matrix array and inverted a 3x3 matrix per vertex for normals, which cost
+// the forest 16 ms a frame at the village vista (measured 2026-09-19) for about a million
+// triangles. It also gave every chunk its own shader; this path has one.
 import * as THREE from 'three/webgpu';
-import { attribute, positionLocal, time, sin, cos, vec3, float, smoothstep, vertexColor } from 'three/tsl';
+import {
+  Fn, attribute, positionLocal, normalLocal, time, sin, cos, vec3, float, smoothstep, vertexColor, transformNormalToView,
+} from 'three/tsl';
 import veg from '../../data/vegetation.json';
 import { createNoise, mulberry32 } from './noise.js';
 import { TREE_BUILDERS } from '../art/trees.js';
@@ -16,20 +24,59 @@ function pickVariant(weights, r) {
   return entries[entries.length - 1][0];
 }
 
+/** Rotates a local vector about Y by the instance yaw. */
+const rotY = (v, yaw) => {
+  const c = cos(yaw);
+  const s = sin(yaw);
+  return vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
+};
+
 function makeMaterials() {
+  const inst = attribute('inst', 'vec4');      // world x, y, z and uniform scale
+  const yaw = attribute('yaw', 'float');
+  const phase = attribute('phase', 'float');
+  const placed = (local) => rotY(local.mul(inst.w), yaw).add(inst.xyz);
+
   const bark = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
   bark.colorNode = vertexColor();
+  bark.positionNode = placed(positionLocal);
+  bark.normalNode = transformNormalToView(rotY(normalLocal, yaw));
 
   const leaves = new THREE.MeshStandardNodeMaterial({ roughness: 0.78, metalness: 0 });
   leaves.colorNode = vertexColor();
   // Sway grows with height up the tree; each instance has its own phase so a forest does not
   // move as one block.
-  const phase = attribute('phase', 'float');
-  const h = smoothstep(float(2), float(14), positionLocal.y);
-  const t = time.mul(cfg.wind.speed).add(phase);
-  const sway = vec3(sin(t).mul(0.7).add(sin(t.mul(2.3)).mul(0.3)), 0, cos(t.mul(0.8)).mul(0.5));
-  leaves.positionNode = positionLocal.add(sway.mul(h).mul(cfg.wind.amplitude));
+  leaves.positionNode = Fn(() => {
+    const h = smoothstep(float(2), float(14), positionLocal.y);
+    const t = time.mul(cfg.wind.speed).add(phase);
+    const sway = vec3(sin(t).mul(0.7).add(sin(t.mul(2.3)).mul(0.3)), 0, cos(t.mul(0.8)).mul(0.5));
+    return placed(positionLocal).add(sway.mul(h).mul(cfg.wind.amplitude));
+  })();
+  leaves.normalNode = transformNormalToView(rotY(normalLocal, yaw));
   return { bark, leaves };
+}
+
+/** A shape geometry as an instanced geometry carrying one chunk's placements. */
+function instanced(shape, list, phases) {
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.copy(shape);
+  const inst = new Float32Array(list.length * 4);
+  const yaw = new Float32Array(list.length);
+  list.forEach((p, i) => {
+    inst[i * 4] = p.x; inst[i * 4 + 1] = p.y; inst[i * 4 + 2] = p.z; inst[i * 4 + 3] = p.scale;
+    yaw[i] = p.rot;
+  });
+  geo.setAttribute('inst', new THREE.InstancedBufferAttribute(inst, 4));
+  geo.setAttribute('yaw', new THREE.InstancedBufferAttribute(yaw, 1));
+  geo.setAttribute('phase', new THREE.InstancedBufferAttribute(phases, 1));
+  geo.instanceCount = list.length;
+  // Bounds cover every placement plus the tallest tree, so the chunk culls as one.
+  const box = new THREE.Box3();
+  for (const p of list) box.expandByPoint(new THREE.Vector3(p.x, p.y, p.z));
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  sphere.radius += cfg.boundsPadding;
+  geo.boundingSphere = sphere;
+  return geo;
 }
 
 export function buildForest(field, scene, physics) {
@@ -87,7 +134,7 @@ export function buildForest(field, scene, physics) {
     }
   }
 
-  // Bucket by chunk + variant + shape; each bucket becomes two InstancedMeshes.
+  // Bucket by chunk + variant + shape; each bucket becomes a bark mesh and a leaf mesh.
   const chunkSize = field.size / cfg.chunks;
   const buckets = new Map();
   for (const p of placements) {
@@ -101,31 +148,18 @@ export function buildForest(field, scene, physics) {
   const materials = makeMaterials();
   const group = new THREE.Group();
   group.name = 'forest';
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
   let meshes = 0;
 
   for (const [key, list] of buckets) {
     const [, , variant, shapeIndex] = key.split(':');
     const shape = shapes[variant][Number(shapeIndex)];
     const phases = new Float32Array(list.length);
-    const barkMesh = new THREE.InstancedMesh(shape.bark, materials.bark, list.length);
-    const leafGeo = shape.leaves.clone();
-    leafGeo.setAttribute('phase', new THREE.InstancedBufferAttribute(phases, 1));
-    const leafMesh = new THREE.InstancedMesh(leafGeo, materials.leaves, list.length);
-    list.forEach((p, i) => {
-      q.setFromAxisAngle(up, p.rot);
-      m.compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(p.scale, p.scale, p.scale));
-      barkMesh.setMatrixAt(i, m);
-      leafMesh.setMatrixAt(i, m);
-      phases[i] = (p.x * 0.13 + p.z * 0.07) % (Math.PI * 2);
-    });
-    for (const mesh of [barkMesh, leafMesh]) {
-      mesh.instanceMatrix.needsUpdate = true;
+    list.forEach((p, i) => { phases[i] = (p.x * 0.13 + p.z * 0.07) % (Math.PI * 2); });
+    for (const [part, material] of [['bark', materials.bark], ['leaves', materials.leaves]]) {
+      const mesh = new THREE.Mesh(instanced(shape[part], list, phases), material);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.computeBoundingSphere();
+      mesh.name = `${part}-${key}`;
       group.add(mesh);
       meshes += 1;
     }

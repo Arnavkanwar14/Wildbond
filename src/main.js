@@ -2,6 +2,7 @@
 // so a slow or failing step is visible instead of a black page.
 import * as THREE from 'three/webgpu';
 import hearthvale from '../data/hearthvale.json';
+import renderCfg from '../data/render.json';
 import { createRenderer } from './render/renderer.js';
 import { buildHeightfield } from './world/heightfield.js';
 import { buildSurfaces } from './art/surfaces.js';
@@ -46,6 +47,8 @@ async function step(label, key, fn) {
   timings[key] = Math.round(performance.now() - t0);
   return result;
 }
+
+const dev = renderCfg.devKeys || new URLSearchParams(window.location.search).has('dev');
 
 async function boot() {
   const bootStart = performance.now();
@@ -158,11 +161,11 @@ async function boot() {
         sinceSave = 0;
         writeSave(game);
       }
-      if (input.pressed('flycam')) {
+      if (dev && input.pressed('flycam')) {
         game.flying = !game.flying;
         if (game.flying) fly.lookFrom(gfx.camera.position.clone(), player.position.clone().add(new THREE.Vector3(0, 1.5, 0)));
       }
-      if (input.pressed('lineup')) game.flying = lineup.toggle();
+      if (dev && input.pressed('lineup')) game.flying = lineup.toggle();
       if (game.flying) fly.update(dt);
       else player.update(dt);
       if (!lineup.active) {
@@ -219,7 +222,9 @@ async function boot() {
     render(alpha, frameDt) {
       modes.render(alpha, frameDt);
       sky.update(game.flying ? gfx.camera.position : player.position);
-      grass.update(gfx.camera.position, sky.sunDir);
+      grass.update(gfx.camera.position, sky.sunDir, gfx.camera.getWorldDirection(new THREE.Vector3()));
+      const gp = game.flying ? gfx.camera.position : player.position;
+      gfx.grade.update(frameDt, field.zoneAt(gp.x, gp.z)?.id ?? null);
       gfx.render();
       debug.frame();
     },
@@ -237,7 +242,7 @@ async function boot() {
       `player ${player.anim.state}  ${Math.hypot(player.velocity.x, player.velocity.z).toFixed(1)} m/s  ${player.body.grounded ? 'grounded' : 'air'}${player.crouching ? '  crouched' : ''}${game.flying ? '  [fly cam]' : ''}`,
     ];
   });
-  debug.toggle(true);
+  debug.toggle(renderCfg.debugDefault || dev);
 
   // Synchronous timing: requestAnimationFrame never fires in a hidden tab, so scripted
   // checks render frames directly and read CPU time, then resolve GPU time.
@@ -257,7 +262,7 @@ async function boot() {
         const t0 = performance.now();
         if (!game.flying) player.render(1, 1 / 60, sky.isNight);
         sky.update(game.flying ? gfx.camera.position : player.position);
-        grass.update(gfx.camera.position, sky.sunDir);
+        grass.update(gfx.camera.position, sky.sunDir, gfx.camera.getWorldDirection(new THREE.Vector3()));
         gfx.render();
         if (device) await device.queue.onSubmittedWorkDone();
         samples.push(performance.now() - t0);
@@ -282,10 +287,26 @@ async function boot() {
 
   await modes.set('explore');
   sky.update(gfx.camera.position);
+  // Creature shaders compile in small batches over the first frames, hidden behind the boot
+  // fade, instead of stalling 2.5 s on the first encounter (or 3.3 s at boot all at once).
+  const warm = async () => {
+    const { buildCreature, SPECIES_IDS } = await import('./art/creatures.js');
+    const ids = SPECIES_IDS.filter((id) => !party.some((m) => m.speciesId === id));
+    const at = () => gfx.camera.position.clone().add(gfx.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(4));
+    for (let k = 0; k < ids.length; k += renderCfg.warmBatch) {
+      await nextFrame();
+      const built = ids.slice(k, k + renderCfg.warmBatch).map((id) => { const c = buildCreature(id); c.group.position.copy(at()); gfx.scene.add(c.group); return c; });
+      gfx.render();
+      for (const c of built) gfx.scene.remove(c.group);
+    }
+    timings.warm = Math.round(performance.now() - bootStart) - timings.total;
+  };
+  gfx.grade.snap(field.zoneAt(player.position.x, player.position.z)?.id ?? null);
   battle.warm();
   timings.total = Math.round(performance.now() - bootStart);
   console.info('[wildbond] booted', gfx.backend, timings, 'terrain layout', physics.terrain.layout, 'err', physics.terrain.error.toFixed(3));
   loop.start();
+  warm();
   if (!party.length) {
     wild.enabled = false;
     player.frozen = true;

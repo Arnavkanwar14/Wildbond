@@ -1,5 +1,5 @@
 {
-  "_comment": "Day and night. Colour and intensity ramps are keyed by the sun's elevation in degrees, so any hour looks right without per-hour authoring. dayLengthMinutes is the plan's starting value (test: players see dusk and night in their first hour). envIntensity: the sky's prefiltered environment is very bright; at 1.0 by day it washed every surface to pastel and made dark creatures look chrome (compared at 1.0 / 0.4 / 0.25 on 2026-09-14).",
+  "_comment": "Day and night. Colour and intensity ramps are keyed by the sun's elevation in degrees, so any hour looks right without per-hour authoring. dayLengthMinutes is the plan's starting value (test: players see dusk and night in their first hour). envIntensity: the sky's prefiltered environment is very bright; at 1.0 by day it washed every surface to pastel and made dark creatures look chrome (compared at 1.0 / 0.4 / 0.25 on 2026-09-14). Noon fix 2026-09-19: sun 2.9->1.9, exposure 0.6 at 30 deg, noon fog halved and desaturated (everything washed to white at 12:00). twilight/stars/moon: the sky dome goes black below the horizon; these cover it (elevations are -degrees below the horizon).",
   "dayLengthMinutes": 16,
   "startHour": 16.9,
   "maxSunElevation": 58,
@@ -46,15 +46,15 @@
     ],
     [
       12,
-      2.0
+      1.7
     ],
     [
       30,
-      2.7
+      2.0
     ],
     [
       58,
-      2.9
+      1.9
     ]
   ],
   "moonColor": "#8ea6d6",
@@ -153,11 +153,11 @@
     ],
     [
       22,
-      "#b8cad6"
+      "#bcc6cc"
     ],
     [
       58,
-      "#a8c2d4"
+      "#b3c0c8"
     ]
   ],
   "fogDensity": [
@@ -167,15 +167,15 @@
     ],
     [
       0,
-      0.002
+      0.0018
     ],
     [
       20,
-      0.0012
+      0.0007
     ],
     [
       58,
-      0.001
+      0.0005
     ]
   ],
   "exposure": [
@@ -193,7 +193,7 @@
     ],
     [
       30,
-      0.7
+      0.6
     ]
   ],
   "envIntensity": [
@@ -213,5 +213,41 @@
       30,
       0.4
     ]
-  ]
+  ],
+  "twilight": {
+    "horizon": "#ff8a3c",
+    "zenith": "#2a2f6e",
+    "radius": 1400,
+    "falloff": 5.0,
+    "sunBias": 0.45,
+    "strength": 0.55,
+    "fadeIn": [
+      0.5,
+      -1.5
+    ],
+    "fadeOut": [
+      6,
+      12
+    ]
+  },
+  "stars": {
+    "count": 2600,
+    "seed": 77,
+    "size": 2.2,
+    "color": "#dfe8ff",
+    "appear": [
+      4,
+      12
+    ]
+  },
+  "moon": {
+    "color": "#cfd9ee",
+    "size": 90,
+    "distance": 1350,
+    "strength": 1.4,
+    "appear": [
+      1,
+      5
+    ]
+  }
 }

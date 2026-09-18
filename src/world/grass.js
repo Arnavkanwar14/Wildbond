@@ -156,8 +156,11 @@ export function buildGrass(fieldTex, scene) {
   return {
     mesh,
     blades: geo.instanceCount,
-    update(cameraPos, sunDir) {
-      uOrigin.value.set(Math.round(cameraPos.x / cfg.spacing), Math.round(cameraPos.z / cfg.spacing));
+    /** The blade square sits ahead of the camera, so the same blade count covers what is seen. */
+    update(cameraPos, sunDir, forward = null) {
+      const ox = cameraPos.x + (forward ? forward.x * cfg.radius * cfg.aheadFraction : 0);
+      const oz = cameraPos.z + (forward ? forward.z * cfg.radius * cfg.aheadFraction : 0);
+      uOrigin.value.set(Math.round(ox / cfg.spacing), Math.round(oz / cfg.spacing));
       uCamera.value.copy(cameraPos);
       if (sunDir) uSun.value.copy(sunDir);
     },

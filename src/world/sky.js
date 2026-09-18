@@ -2,11 +2,20 @@
 //
 // The physical sky (SkyMesh, with its own clouds) is re-rendered into a prefiltered
 // environment map every few seconds, so materials are lit by the actual sky at every hour -
-// warm at dusk, blue at night - instead of by a fixed ambient colour.
+// warm at dusk, blue at night - instead of by a fixed ambient colour. SkyMesh goes black once
+// the sun is below the horizon, so a twilight dome, stars and a moon cover the night.
+// Shadows are cascaded: three maps split along the view, so the apprentice is crisp at 4 m
+// and hills still shadow at 200 m.
 import * as THREE from 'three/webgpu';
 import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+import {
+  uniform, vec3, vec4, float, color, positionWorld, cameraPosition, normalize, max, exp, mix, smoothstep, dot,
+  attribute, sin, time, uv, length,
+} from 'three/tsl';
 import render from '../../data/render.json';
 import cfg from '../../data/daynight.json';
+import { smoothstep as sstep, mulberry32 } from './noise.js';
 
 /** Samples a [[elevation, value], ...] ramp; values are hex colours or numbers. */
 function ramp(stops, elevation) {
@@ -41,12 +50,71 @@ function applySkyUniforms(sky) {
 export class Sky {
   constructor(gfx) {
     this.gfx = gfx;
-    const { scene, renderer } = gfx;
+    const { scene, renderer, camera } = gfx;
+    const tw = cfg.twilight;
 
     this.dome = new SkyMesh();
     this.dome.scale.setScalar(4500);
     applySkyUniforms(this.dome);
     scene.add(this.dome);
+
+    // Twilight: a gradient dome that fades in as the sun sets and out as true night settles.
+    // It follows the camera and sits inside the far plane, unlike SkyMesh.
+    this.uTwilight = uniform(0);
+    this.uSunDir = uniform(new THREE.Vector3(0, 1, 0));
+    const twMat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    twMat.fog = false;
+    const dir = normalize(positionWorld.sub(cameraPosition));
+    const up = max(dir.y, 0);
+    const band = exp(up.mul(-tw.falloff));
+    const toward = max(dot(normalize(vec3(dir.x, 0, dir.z)), normalize(vec3(this.uSunDir.x, 0, this.uSunDir.z))), 0);
+    const glow = mix(color(tw.zenith), color(tw.horizon), band).mul(toward.mul(tw.sunBias).add(1 - tw.sunBias));
+    twMat.colorNode = vec4(glow.mul(this.uTwilight).mul(smoothstep(-0.12, 0.02, dir.y)), 1);
+    this.twilight = new THREE.Mesh(new THREE.SphereGeometry(tw.radius, 32, 16), twMat);
+    this.twilight.renderOrder = -1;
+    this.twilight.frustumCulled = false;
+    scene.add(this.twilight);
+
+    // Stars: a fixed dome of points that twinkle, visible only in deep night.
+    const st = cfg.stars;
+    const rng = mulberry32(st.seed);
+    const pos = new Float32Array(st.count * 3);
+    const seed = new Float32Array(st.count);
+    for (let i = 0; i < st.count; i += 1) {
+      const y = rng() * 0.95 + 0.05;
+      const r = Math.sqrt(1 - y * y);
+      const a = rng() * Math.PI * 2;
+      pos[i * 3] = Math.cos(a) * r * tw.radius * 0.98;
+      pos[i * 3 + 1] = y * tw.radius * 0.98;
+      pos[i * 3 + 2] = Math.sin(a) * r * tw.radius * 0.98;
+      seed[i] = rng();
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    starGeo.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    this.uStars = uniform(0);
+    const starMat = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false });
+    starMat.fog = false;
+    const s = attribute('seed', 'float');
+    const twinkle = sin(time.mul(s.mul(3).add(1.5)).add(s.mul(40))).mul(0.25).add(0.75);
+    starMat.sizeNode = float(st.size).mul(s.mul(1.2).add(0.6));
+    starMat.colorNode = vec4(color(st.color).mul(twinkle).mul(this.uStars).mul(s.mul(0.7).add(0.3)), 1);
+    this.stars = new THREE.Points(starGeo, starMat);
+    this.stars.frustumCulled = false;
+    scene.add(this.stars);
+
+    // The moon: a soft disc that rises opposite the sun.
+    const mn = cfg.moon;
+    this.uMoon = uniform(0);
+    const moonMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    moonMat.fog = false;
+    const d = length(uv().sub(0.5)).mul(2);
+    const disc = float(1).sub(smoothstep(0.86, 1.0, d));
+    const halo = exp(d.mul(-2.2)).mul(0.25);
+    moonMat.colorNode = vec4(color(mn.color).mul(disc.add(halo)).mul(this.uMoon), 1);
+    this.moon = new THREE.Mesh(new THREE.PlaneGeometry(mn.size, mn.size), moonMat);
+    this.moon.frustumCulled = false;
+    scene.add(this.moon);
 
     // One directional light plays sun by day and moon by night; two shadowed lights would
     // double the shadow cost for a moment of crossover nobody sees.
@@ -57,9 +125,18 @@ export class Sky {
     this.light.shadow.bias = sh.bias;
     this.light.shadow.normalBias = sh.normalBias;
     this.light.shadow.radius = 2;
-    Object.assign(this.light.shadow.camera, { left: -sh.span, right: sh.span, top: sh.span, bottom: -sh.span, near: 1, far: 600 });
-    this.light.shadow.camera.updateProjectionMatrix();
+    this.light.shadow.camera.near = 1;
+    this.light.shadow.camera.far = 600;
+    if (sh.cascades > 1) {
+      this.csm = new CSMShadowNode(this.light, { cascades: sh.cascades, maxFar: sh.maxFar, mode: 'practical', lightMargin: sh.lightMargin });
+      this.csm.camera = camera;
+      this.light.shadow.shadowNode = this.csm;
+    } else {
+      Object.assign(this.light.shadow.camera, { left: -sh.maxFar / 3, right: sh.maxFar / 3, top: sh.maxFar / 3, bottom: -sh.maxFar / 3 });
+      this.light.shadow.camera.updateProjectionMatrix();
+    }
     scene.add(this.light, this.light.target);
+    gfx.onResize?.(() => this.csm?.updateFrustums());
 
     this.ambient = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
     scene.add(this.ambient);
@@ -77,6 +154,7 @@ export class Sky {
 
     this.hour = cfg.startHour;
     this.sunDir = new THREE.Vector3();
+    this.moonDir = new THREE.Vector3();
     this.focus = new THREE.Vector3();
   }
 
@@ -101,12 +179,12 @@ export class Sky {
     const theta = THREE.MathUtils.degToRad(azimuth);
     this.sunDir.setFromSphericalCoords(1, phi, theta);
     this.dome.sunPosition.value.copy(this.sunDir);
+    this.uSunDir.value.copy(this.sunDir);
 
     const night = elevation < -1;
     // At night the light swings to the moon, opposite the sun and a little higher.
-    const lightDir = night
-      ? this.sunDir.clone().negate().setY(Math.max(0.35, -this.sunDir.y)).normalize()
-      : this.sunDir;
+    this.moonDir.copy(this.sunDir).negate().setY(Math.max(0.35, -this.sunDir.y)).normalize();
+    const lightDir = night ? this.moonDir : this.sunDir;
     this.light.color.set(night ? cfg.moonColor : ramp(cfg.sunColor, elevation));
     this.light.intensity = night ? ramp(cfg.moonIntensity, elevation) : ramp(cfg.sunIntensity, elevation);
     this.light.position.copy(this.focus).addScaledVector(lightDir, 260);
@@ -122,6 +200,21 @@ export class Sky {
     scene.fog.density = ramp(cfg.fogDensity, elevation);
     scene.environmentIntensity = ramp(cfg.envIntensity, elevation);
     this.gfx.renderer.toneMappingExposure = ramp(cfg.exposure, elevation);
+
+    // Twilight, stars and moon follow the camera so they always sit inside the far plane.
+    const cam = this.gfx.camera.position;
+    const tw = cfg.twilight;
+    this.uTwilight.value = tw.strength * (1 - sstep(tw.fadeOut[0], tw.fadeOut[1], -elevation)) * sstep(tw.fadeIn[1], tw.fadeIn[0], -elevation);
+    this.uStars.value = sstep(cfg.stars.appear[0], cfg.stars.appear[1], -elevation);
+    this.uMoon.value = cfg.moon.strength * sstep(cfg.moon.appear[0], cfg.moon.appear[1], -elevation);
+    // Invisible pieces are skipped entirely: a full-screen dome costs about 2 ms even at zero.
+    this.twilight.visible = this.uTwilight.value > 0.001;
+    this.stars.visible = this.uStars.value > 0.001;
+    this.moon.visible = this.uMoon.value > 0.001;
+    this.twilight.position.copy(cam);
+    this.stars.position.copy(cam);
+    this.moon.position.copy(cam).addScaledVector(this.moonDir, cfg.moon.distance);
+    this.moon.lookAt(cam);
 
     if (this.sinceEnv >= cfg.envRefreshSeconds) this.refreshEnvironment();
   }
