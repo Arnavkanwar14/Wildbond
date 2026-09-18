@@ -105,6 +105,48 @@
       "rim": 0.2,
       "eyeGlow": 0.5,
       "glowAccent": 0.25
+    },
+    "embercoil": {
+      "name": "Embercoil", "type": "fire", "plan": "serpent", "line": "dragon", "stage": 2, "skin": "smooth",
+      "size": { "length": 1.7, "girth": 0.2, "float": 0.72, "headSize": 0.22, "eyeSize": 1.0 },
+      "colors": { "body": "#b8321a", "belly": "#ffb45e", "back": "#4a1208", "accent": "#ffcf4a", "eye": "#ffe08a", "rim": "#ff6a1f" },
+      "parts": { "whiskers": 0.95, "hornNubs": true, "backFins": 7, "stripes": 9 },
+      "rim": 0.22, "eyeGlow": 0.9, "glowAccent": 0.6
+    },
+    "scaldrin": {
+      "name": "Scaldrin", "type": "water", "plan": "serpent", "line": "dragon", "stage": 2, "skin": "smooth",
+      "size": { "length": 1.65, "girth": 0.19, "float": 0.74, "headSize": 0.21, "eyeSize": 1.0 },
+      "colors": { "body": "#2f7fa6", "belly": "#cdeef0", "back": "#173e5c", "accent": "#9fe8ff", "eye": "#e6fbff", "rim": "#7fd8ff" },
+      "parts": { "whiskers": 0.9, "hornNubs": true, "backFins": 8, "stripes": 5 },
+      "rim": 0.2, "eyeGlow": 0.8, "glowAccent": 0.4
+    },
+    "boulderhide": {
+      "name": "Boulderhide", "type": "earth", "plan": "quadruped", "line": "behemoth", "stage": 2,
+      "size": { "length": 1.0, "hip": 0.46, "girth": 0.4, "headSize": 0.25, "eyeSize": 0.85, "leg": 0.36, "legGirth": 0.17, "paw": 0.15, "neck": 0.12, "tail": 0.22, "ear": 0.15 },
+      "colors": { "body": "#6d6152", "belly": "#9c8d78", "back": "#3f372e", "accent": "#efe2c2", "eye": "#2a1f14", "rim": "#d9c3a0" },
+      "parts": { "hump": 0.34, "trunk": 0.42, "tusks": 0.16, "earFlaps": true },
+      "rim": 0.1, "eyeGlow": 0
+    },
+    "mosstusk": {
+      "name": "Mosstusk", "type": "grass", "plan": "quadruped", "line": "behemoth", "stage": 2,
+      "size": { "length": 0.98, "hip": 0.44, "girth": 0.38, "headSize": 0.24, "eyeSize": 0.9, "leg": 0.34, "legGirth": 0.16, "paw": 0.14, "neck": 0.12, "tail": 0.22, "ear": 0.16 },
+      "colors": { "body": "#5d6a3c", "belly": "#a4a878", "back": "#36441f", "accent": "#b9d77a", "eye": "#1f1a10", "rim": "#b8e08a" },
+      "parts": { "hump": 0.3, "trunk": 0.4, "tusks": 0.13, "earFlaps": true, "windFlecks": 9 },
+      "rim": 0.12, "eyeGlow": 0, "glowAccent": 0.1
+    },
+    "galefang": {
+      "name": "Galefang", "type": "wind", "plan": "quadruped", "line": "fenrir", "stage": 2,
+      "size": { "length": 1.0, "hip": 0.5, "girth": 0.25, "headSize": 0.24, "eyeSize": 1.0, "leg": 0.5, "legGirth": 0.12, "paw": 0.13, "neck": 0.2, "tail": 0.6, "ear": 0.26 },
+      "colors": { "body": "#3e5468", "belly": "#9fb3c0", "back": "#243241", "accent": "#6fe8d4", "eye": "#6fe8d4", "rim": "#9fe4ff" },
+      "parts": { "pointedEars": true, "collar": true, "windFlecks": 10, "bigPaws": 1.15 },
+      "rim": 0.2, "eyeGlow": 0.9, "glowAccent": 0.45
+    },
+    "duskmaw": {
+      "name": "Duskmaw", "type": "void", "plan": "quadruped", "line": "fenrir", "stage": 2,
+      "size": { "length": 1.0, "hip": 0.5, "girth": 0.27, "headSize": 0.25, "eyeSize": 0.95, "leg": 0.48, "legGirth": 0.13, "paw": 0.14, "neck": 0.2, "tail": 0.55, "ear": 0.24 },
+      "colors": { "body": "#2e2540", "belly": "#6c5f86", "back": "#16111f", "accent": "#b08cff", "eye": "#d8c4ff", "rim": "#8a6ad0" },
+      "parts": { "pointedEars": true, "collar": true, "windFlecks": 10, "bigPaws": 1.2 },
+      "rim": 0.24, "eyeGlow": 1.3, "glowAccent": 0.6
     }
   }
 }

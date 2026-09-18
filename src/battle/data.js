@@ -8,7 +8,8 @@ import types from '../../data/types.json';
 import progression from '../../data/progression.json';
 import starters from '../../data/creatures.json';
 import wild from '../../data/creatures-wild.json';
+import evolution from '../../data/evolution.json';
 import { Roster } from '../game/monster.js';
 
-export const roster = new Roster({ designs: { ...starters.species, ...wild.species }, stats, moves, types, progression });
+export const roster = new Roster({ designs: { ...starters.species, ...wild.species }, stats, moves, types, progression, evolution });
 export { rules, stage, progression };

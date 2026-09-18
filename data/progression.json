@@ -8,5 +8,6 @@
   "maxMoves": 4,
   "partySize": 4,
   "startingSealCards": 6,
-  "debugParty": { "_comment": "Stand-in party until the Stage 6 egg prologue lets the player choose one starter.", "species": ["zephling", "cinderlet", "tuskit"], "level": 5 }
+  "starterLevel": 5,
+  "autosaveSeconds": 30
 }

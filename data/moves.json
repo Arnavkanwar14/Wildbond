@@ -31,5 +31,8 @@
 
   "wyrmfire-coil": { "name": "Wyrmfire Coil", "type": "fire", "power": 120, "accuracy": 100, "surge": true, "effect": { "status": "burn", "chance": 0.5 }, "desc": "Cinderlet's Surge: a spiral of dragonfire." },
   "tusk-rampart": { "name": "Tusk Rampart", "type": "earth", "power": 120, "accuracy": 100, "surge": true, "desc": "Tuskit's Surge: the earth rises behind its charge." },
-  "chainbreaker-howl": { "name": "Chainbreaker Howl", "type": "wind", "power": 120, "accuracy": 100, "surge": true, "desc": "Zephling's Surge: the howl that breaks old chains." }
+  "chainbreaker-howl": { "name": "Chainbreaker Howl", "type": "wind", "power": 120, "accuracy": 100, "surge": true, "desc": "Zephling's Surge: the howl that breaks old chains." },
+  "scalding-coil": { "name": "Scalding Coil", "type": "water", "power": 120, "accuracy": 100, "surge": true, "effect": { "status": "soak", "chance": 0.5 }, "desc": "Scaldrin's Surge: a boiling spiral of rainwater." },
+  "overgrowth-charge": { "name": "Overgrowth Charge", "type": "grass", "power": 120, "accuracy": 100, "surge": true, "effect": { "status": "root", "chance": 0.4 }, "desc": "Mosstusk's Surge: a charge that leaves the ground overgrown." },
+  "night-howl": { "name": "Night Howl", "type": "void", "power": 120, "accuracy": 100, "surge": true, "desc": "Duskmaw's Surge: the dark answers its call." }
 }

@@ -102,8 +102,9 @@ export class Vfx {
     }
   }
 
-  flashAt(at, hex) {
+  flashAt(at, hex, scale = 1) {
     this.flash.position.copy(at);
+    this.flashScale = scale;
     this.flashColor.value.set(hex);
     this.flashT = 0;
     this.flash.visible = true;
@@ -175,7 +176,7 @@ export class Vfx {
     if (this.flashT >= 0) {
       this.flashT += sdt;
       const k = Math.min(1, this.flashT / stage.flash.time);
-      this.flash.scale.setScalar(stage.flash.size * (0.4 + k));
+      this.flash.scale.setScalar(stage.flash.size * (this.flashScale ?? 1) * (0.4 + k));
       this.flashLevel.value = stage.flash.intensity * (1 - k) ** 2;
       if (k >= 1) { this.flashT = -1; this.flash.visible = false; }
     }

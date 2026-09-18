@@ -15,6 +15,7 @@ const roster = new Roster({
   moves: load('moves'),
   types: load('types'),
   progression: load('progression'),
+  evolution: load('evolution'),
 });
 
 function mulberry32(seed) {
@@ -224,6 +225,50 @@ test('when the active creature faints, the player picks the next one', () => {
   assert.deepEqual(asked.map((o) => o.speciesId), ['tuskit']);
   assert.equal(b.ally.speciesId, 'tuskit');
   assert.equal(b.over, false);
+});
+
+test('battles count what evolution reads: move types, wins by time, zones, faints', () => {
+  const ally = roster.create('zephling', 20);
+  const b = battle({ party: [ally], foes: [roster.create('thistlewisp', 2)], context: { period: 'night', zone: 'mossglen' } });
+  drive(b.start());
+  drive(b.turn({ kind: 'move', moveId: 'gale-fang' }));
+  assert.equal(b.result, 'win');
+  assert.equal(ally.tallies.uses.wind, 1);
+  assert.equal(ally.tallies.winsNight, 1);
+  assert.equal(ally.tallies.zoneFights.mossglen, 1);
+
+  const weak = roster.create('thistlewisp', 2);
+  const lost = battle({ party: [weak], foes: [roster.create('cragmaw', 30)] });
+  drive(lost.start());
+  drive(lost.turn({ kind: 'move', moveId: 'gust' }));
+  assert.equal(weak.tallies.fainted, 1);
+});
+
+test('evolution follows the branch the creature earned, and waits until one is met', () => {
+  const night = roster.create('zephling', 13);
+  night.tallies.winsNight = 2;
+  night.xp = roster.xpForLevel(14) - 1;
+  const b = battle({ party: [night], foes: [roster.create('thistlewisp', 2)], context: { period: 'night' } });
+  drive(b.start());
+  const events = drive(b.turn({ kind: 'move', moveId: 'quick-jab' }));
+  const evolve = events.find((e) => e.type === 'evolve');
+  assert.equal(evolve.from.speciesId, 'zephling');
+  assert.equal(evolve.to.speciesId, 'duskmaw');
+  assert.equal(night.speciesId, 'duskmaw');
+  assert.ok(events.findIndex((e) => e.type === 'evolve') < events.findIndex((e) => e.type === 'end'));
+
+  const fire = roster.create('cinderlet', 14);
+  fire.tallies.uses = { fire: 12, neutral: 4 };
+  assert.equal(roster.evolutionFor(fire), 'embercoil');
+  const mixed = roster.create('cinderlet', 14);
+  mixed.tallies.uses = { fire: 5, neutral: 11 };
+  assert.equal(roster.evolutionFor(mixed), null, 'no branch met: it waits');
+  assert.equal(roster.evolutionFor(roster.create('tuskit', 13)), null, 'too young');
+  assert.equal(roster.evolutionFor(roster.create('tuskit', 14)), 'boulderhide');
+
+  const progress = roster.evolutionProgress(mixed);
+  assert.equal(progress.branches[1].name, 'Embercoil');
+  assert.equal(progress.branches[1].met, false);
 });
 
 test('the same seed and the same timing give the same battle', () => {

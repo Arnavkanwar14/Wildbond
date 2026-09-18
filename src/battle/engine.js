@@ -27,7 +27,9 @@ export class Battle {
    * @param {number} [o.cards] Seal Cards in hand
    * @param {('ambush'|'charged'|null)} [o.opening] who struck first in the world
    */
-  constructor({ roster, rules, party, foes, rng, wild = true, canFlee = true, cards = 0, opening = null }) {
+  constructor({ roster, rules, party, foes, rng, wild = true, canFlee = true, cards = 0, opening = null, context = {} }) {
+    // Where and when the fight happens: evolution branches count wins by period, weather and zone.
+    this.context = { period: 'day', weather: 'clear', zone: null, ...context };
     this.roster = roster;
     this.rules = rules;
     this.party = party;
@@ -206,6 +208,7 @@ export class Battle {
     const move = this.roster.move(moveId);
     const bond = this.rules.bond;
     if (surge) attacker.bond = 0;
+    if (side === 'ally') attacker.tallies.uses[move.type] = (attacker.tallies.uses[move.type] || 0) + 1;
 
     yield { type: 'use', side, target, moveId, name: move.name, moveType: move.type, surge };
     if (this.rng() * 100 >= move.accuracy) {
@@ -226,6 +229,8 @@ export class Battle {
     amount *= role === 'strike' ? strikeMultiplier(grade, this.rules) : 1 - braceReduction(grade, this.rules);
     amount = Math.max(1, Math.round(amount));
     defender.hp = Math.max(0, defender.hp - amount);
+    if (role === 'strike' && grade === 'perfect') attacker.tallies.perfects += 1;
+    if (target === 'ally' && defender.hp <= 0) defender.tallies.fainted += 1;
     yield {
       type: 'hit', side: target, by: side, moveId, moveType: move.type, amount, crit, multiplier, grade, role,
       hp: defender.hp, maxHp: d.hp, surge,
@@ -269,7 +274,11 @@ export class Battle {
             yield { type: 'drain', side: this.other(side), amount: healed, hp: other.hp, maxHp: otherMax };
           }
         }
-        if (m.hp <= 0) { yield { type: 'faint', side }; continue; }
+        if (m.hp <= 0) {
+          if (side === 'ally') m.tallies.fainted += 1;
+          yield { type: 'faint', side };
+          continue;
+        }
       }
       m.statusTurns -= 1;
       if (m.statusTurns <= 0) {
@@ -358,6 +367,30 @@ export class Battle {
   *finish(result) {
     this.over = true;
     this.result = result;
+    const won = result === 'win' || result === 'sealed';
+    const { period, weather, zone } = this.context;
+    for (const index of this.participants) {
+      const t = this.party[index]?.tallies;
+      if (!t) continue;
+      if (zone) t.zoneFights[zone] = (t.zoneFights[zone] || 0) + 1;
+      if (!won) continue;
+      t.wins += 1;
+      if (period === 'night') t.winsNight += 1;
+      else t.winsDay += 1;
+      if (weather === 'rain') t.winsRain += 1;
+    }
+    if (won) {
+      for (const [index, m] of this.party.entries()) {
+        const to = m.hp > 0 ? this.roster.evolutionFor(m) : null;
+        if (!to) continue;
+        const from = this.summary(m);
+        const learned = this.roster.evolve(m, to);
+        yield { type: 'evolve', index, from, to: this.summary(m), active: index === this.allyIndex };
+        for (const { moveId, replaced } of learned) {
+          yield { type: 'learn', index, name: this.summary(m).name, moveId, moveName: this.roster.move(moveId).name, replaced: replaced && this.roster.move(replaced).name };
+        }
+      }
+    }
     yield { type: 'end', result, caught: this.caught ? this.summary(this.caught) : null };
   }
 }

@@ -67,9 +67,15 @@ export class BattleMode {
     if (!g.party.some((m) => m.hp > 0)) for (const m of g.party) roster.heal(m);
 
     const foe = roster.create(creature.speciesId, creature.level);
+    g.seen.add(creature.speciesId);
     this.battle = new Battle({
       roster, rules, party: g.party, foes: [foe], rng: Math.random, wild: true, canFlee: true,
       cards: g.inventory.sealCards, opening: ambush ? 'ambush' : charged ? 'charged' : null,
+      context: {
+        period: g.wild.period(),
+        weather: g.weather,
+        zone: g.field.zoneAt(creature.position.x, creature.position.z)?.id ?? null,
+      },
     });
 
     this.arena.spawn('ally', this.battle.ally.speciesId);
@@ -80,7 +86,7 @@ export class BattleMode {
     g.player.bondLevel = this.battle.ally.bond / rules.bond.max;
 
     creature.group.visible = false;
-    g.companion.built.group.visible = false;
+    if (g.companion.built) g.companion.built.group.visible = false;
     this.hidden = g.wild.creatures.filter((c) => c !== creature && c.group.visible && c.position.distanceTo(this.arena.centre) < stage.layout.hideRadius);
     for (const c of this.hidden) c.group.visible = false;
 
@@ -91,7 +97,11 @@ export class BattleMode {
     const g = this.game;
     const { result, caught } = this.outcome || { result: 'fled', caught: null };
     g.inventory.sealCards = this.battle.cards;
-    if (caught) (g.party.length < progression.partySize ? g.party : g.storage).push(caught);
+    if (caught) {
+      (g.party.length < progression.partySize ? g.party : g.storage).push(caught);
+      g.caught.add(caught.speciesId);
+    }
+    for (const m of g.party) g.caught.add(m.speciesId);
 
     const creature = this.creature;
     if (result === 'win' || result === 'sealed') {
@@ -487,6 +497,32 @@ export class BattleMode {
         ui.message(fill(T.break, { foe: nameOf('foe') }));
         await this.beat(timing.message);
         return undefined;
+
+      case 'evolve': {
+        // The old form flares and shrinks away; the new one lands. The silhouette is the payoff.
+        ui.message(fill(T.evolving, { name: ev.from.name }));
+        sfx.play('bondFull');
+        if (ev.active && arena.sides.ally) {
+          const at = arena.point('ally', 0.5);
+          vfx.burst(at, 'level', P.counts.level);
+          vfx.flashAt(at, '#ffffff', stage.flash.evolveScale);
+          await this.wait(timing.message);
+          arena.vanish('ally');
+          await this.wait(timing.popIn);
+          arena.spawn('ally', ev.to.speciesId);
+          const landed = arena.point('ally', 0.5);
+          vfx.burst(landed, 'seal', P.counts.seal);
+          vfx.flashAt(landed, '#fff4d0', stage.flash.evolveScale);
+        } else {
+          await this.wait(timing.message);
+        }
+        sfx.play('sealed');
+        this.game.caught.add(ev.to.speciesId);
+        ui.refresh(b);
+        ui.message(fill(T.evolved, { from: ev.from.name, to: ev.to.name }));
+        await this.beat(timing.sealed);
+        return undefined;
+      }
 
       case 'invalid':
         console.warn('[battle] invalid action:', ev.reason);

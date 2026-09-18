@@ -15,9 +15,12 @@ export class Companion {
     this.setSpecies(speciesId);
   }
 
+  /** A null species means no companion yet (before the egg hatches). */
   setSpecies(speciesId) {
     if (this.built) this.scene.remove(this.built.group);
     this.speciesId = speciesId;
+    this.built = null;
+    if (!speciesId) return;
     this.built = buildCreature(speciesId);
     this.anim = new Animator(this.built.group, this.built.clips, 0.2);
     this.anim.set('idle');
@@ -47,6 +50,7 @@ export class Companion {
   }
 
   update(dt) {
+    if (!this.built) return;
     this.time += dt;
     const target = this.slot();
     const to = target.clone().sub(this.position).setY(0);

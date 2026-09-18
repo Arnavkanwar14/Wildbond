@@ -24,7 +24,12 @@ import { WildSpawner } from './actors/wild.js';
 import { Companion } from './actors/companion.js';
 import { Sfx } from './audio/sfx.js';
 import { BattleMode } from './battle/controller.js';
-import { roster, progression } from './battle/data.js';
+import { roster, progression, stage } from './battle/data.js';
+import { readSave, writeSave, clearSave } from './game/save.js';
+import { Prologue } from './ui/prologue.js';
+import { Journal } from './ui/journal.js';
+import { fill } from './ui/icons.js';
+import story from '../data/story.json';
 
 const bootEl = document.getElementById('boot');
 const statusEl = document.getElementById('boot-status');
@@ -67,24 +72,92 @@ async function boot() {
     scene: gfx.scene, physics, input, field, camera: gfx.camera, spawn: hearthvale.spawn,
   }));
 
-  // Until the egg prologue exists (Stage 6), the party is a fixed trio and the lead follows you.
-  const party = progression.debugParty.species.map((id) => roster.create(id, progression.debugParty.level));
+  // A save restores everything; without one, the prologue's egg choice starts the party.
+  const save = readSave();
+  const known = (m) => Boolean(roster.table[m.speciesId] && roster.designs[m.speciesId]);
+  const party = save ? save.party.filter(known).map((m) => roster.normalize(m)) : [];
+  const storage = save ? save.storage.filter(known).map((m) => roster.normalize(m)) : [];
+  if (save) {
+    const { x, z, facing } = save.player;
+    player.placeAt(new THREE.Vector3(x, field.heightAt(x, z), z), facing);
+    sky.hour = save.hour;
+  }
   const lineup = new Lineup({ scene: gfx.scene, field, fly, ui: document.getElementById('ui') });
-  const companion = new Companion({ scene: gfx.scene, field, player, speciesId: party[0].speciesId });
+  const companion = new Companion({ scene: gfx.scene, field, player, speciesId: party[0]?.speciesId ?? null });
   const wild = new WildSpawner({ scene: gfx.scene, field, sky });
   const sfx = new Sfx();
   const modes = new Modes();
 
   const game = {
     gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, river, player, village, lineup, companion, wild,
-    sfx, modes, party, storage: [], inventory: { sealCards: progression.startingSealCards }, spawn: hearthvale.spawn,
-    flying: false,
+    sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, weather: 'clear',
+    inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
+    seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},
   };
   const battle = new BattleMode(game);
   game.battle = battle;
 
+  const ui = document.getElementById('ui');
+  const prologue = new Prologue(ui, sfx);
+  const journal = new Journal(ui, game);
+  journal.onChange = () => writeSave(game);
+  game.prologue = prologue;
+  game.journal = journal;
+  const notice = document.createElement('div');
+  notice.className = 'notice';
+  notice.hidden = true;
+  ui.appendChild(notice);
+  let noticeTimer = 0;
+  game.notify = (text, seconds = 4) => {
+    notice.textContent = text;
+    notice.hidden = false;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => { notice.hidden = true; }, seconds * 1000);
+  };
+  game.save = () => writeSave(game);
+  game.newGame = () => { clearSave(); window.location.reload(); };
+
+  /** The chosen egg hatches beside the apprentice, and the valley opens up. */
+  const hatch = (speciesId) => {
+    party.push(roster.create(speciesId, progression.starterLevel));
+    game.caught.add(speciesId);
+    companion.setSpecies(speciesId);
+    const at = companion.built.group.position.clone().add(new THREE.Vector3(0, 0.4, 0));
+    battle.vfx.burst(at, 'seal', stage.particles.counts.seal);
+    battle.vfx.flashAt(at, '#fff4d0', stage.flash.hatchScale);
+    sfx.play('sealed');
+    game.notify(fill(story.prologue.hatched, { name: roster.species(speciesId).name }), 7);
+    game.flags.prologueDone = true;
+    wild.enabled = true;
+    player.frozen = false;
+    input.pointerLock = true;
+    writeSave(game);
+  };
+  let sinceSave = 0;
+
   modes.register('explore', {
     update(dt) {
+      battle.vfx.update(dt, dt);
+      if (prologue.active) {
+        prologue.handleInput(input);
+        player.update(dt);
+        return;
+      }
+      if (journal.active) {
+        journal.handleInput(input);
+        player.update(dt);
+        companion.update(dt);
+        return;
+      }
+      if (input.pressed('journal') && party.length && !game.flying && !lineup.active) {
+        journal.open();
+        return;
+      }
+      sinceSave += dt;
+      if (party.length && sinceSave >= progression.autosaveSeconds) {
+        sinceSave = 0;
+        writeSave(game);
+      }
       if (input.pressed('flycam')) {
         game.flying = !game.flying;
         if (game.flying) fly.lookFrom(gfx.camera.position.clone(), player.position.clone().add(new THREE.Vector3(0, 1.5, 0)));
@@ -117,9 +190,11 @@ async function boot() {
 
   // Touching a wild creature starts a battle right where you stand.
   wild.onEngage((event) => {
-    if (modes.name !== 'explore' || game.flying || lineup.active) return;
+    if (modes.name !== 'explore' || game.flying || lineup.active || journal.active || !party.length) return;
     modes.set('battle', event);
   });
+  modes.onChange((name, previous) => { if (previous === 'battle') writeSave(game); });
+  window.addEventListener('pagehide', () => { if (party.length) writeSave(game); });
 
   /** Starts a battle with a creature placed just ahead of the apprentice (checks and debugging). */
   game.debugBattle = (speciesId, level = 4, opening = null) => {
@@ -211,6 +286,12 @@ async function boot() {
   timings.total = Math.round(performance.now() - bootStart);
   console.info('[wildbond] booted', gfx.backend, timings, 'terrain layout', physics.terrain.layout, 'err', physics.terrain.error.toFixed(3));
   loop.start();
+  if (!party.length) {
+    wild.enabled = false;
+    player.frozen = true;
+    input.pointerLock = false;
+    prologue.open().then(hatch);
+  }
   bootEl.classList.add('gone');
   setTimeout(() => bootEl.remove(), 900);
 }

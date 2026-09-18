@@ -2,7 +2,8 @@
 // data imports - the tables come in through the Roster - so the battle engine, the game and the
 // Node tests all share exactly this code.
 
-let nextUid = 1;
+// Unique across sessions: saved creatures keep their ids after a reload.
+const newUid = (speciesId) => `${speciesId}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
 export class Roster {
   /**
@@ -13,12 +14,13 @@ export class Roster {
    * @param {object} tables.types data/types.json
    * @param {object} tables.progression data/progression.json
    */
-  constructor({ designs, stats, moves, types, progression }) {
+  constructor({ designs, stats, moves, types, progression, evolution = {} }) {
     this.designs = designs;
     this.table = stats;
     this.moves = moves;
     this.types = types;
     this.progression = progression;
+    this.evolution = evolution;
   }
 
   species(id) {
@@ -64,7 +66,7 @@ export class Roster {
 
   create(speciesId, level) {
     const monster = {
-      uid: `${speciesId}-${nextUid++}`,
+      uid: newUid(speciesId),
       speciesId,
       level,
       xp: this.xpForLevel(level),
@@ -73,9 +75,79 @@ export class Roster {
       bond: 0,
       status: null,
       statusTurns: 0,
+      tallies: null,
     };
+    this.normalize(monster);
     monster.hp = this.stats(monster).hp;
     return monster;
+  }
+
+  /** Fills in fields a saved creature may predate. What evolution reads lives in `tallies`. */
+  normalize(monster) {
+    monster.tallies = {
+      uses: {}, wins: 0, winsDay: 0, winsNight: 0, winsRain: 0, fainted: 0, zoneFights: {}, perfects: 0,
+      ...(monster.tallies || {}),
+    };
+    monster.bond ??= 0;
+    monster.status ??= null;
+    monster.statusTurns ??= 0;
+    return monster;
+  }
+
+  /** One branch's progress: its current value, the target, and whether it is met. */
+  branchProgress(monster, branch) {
+    const t = monster.tallies;
+    switch (branch.stat) {
+      case 'typeShare': {
+        const total = Object.values(t.uses).reduce((sum, n) => sum + n, 0);
+        const share = total ? (t.uses[branch.type] || 0) / total : 0;
+        return { value: share, target: branch.atLeast, uses: total, minUses: branch.minUses, met: total >= branch.minUses && share >= branch.atLeast };
+      }
+      case 'zoneFights': {
+        const value = t.zoneFights[branch.zone] || 0;
+        return { value, target: branch.atLeast, met: value >= branch.atLeast };
+      }
+      case 'neverFainted':
+        return { value: t.fainted, target: 0, met: t.fainted === 0 };
+      default: {
+        const value = t[branch.stat] || 0;
+        return { value, target: branch.atLeast, met: value >= branch.atLeast };
+      }
+    }
+  }
+
+  /** Every branch of a creature's evolution with its progress, for the journal; null if none. */
+  evolutionProgress(monster) {
+    const e = this.evolution[monster.speciesId];
+    if (!e) return null;
+    return {
+      level: e.level,
+      branches: e.branches.map((b) => ({ to: b.to, name: this.designs[b.to]?.name ?? b.to, label: b.label, stat: b.stat, ...this.branchProgress(monster, b) })),
+    };
+  }
+
+  /** The species it evolves into right now, or null. Earned, never rolled: first met branch wins. */
+  evolutionFor(monster) {
+    const e = this.evolution[monster.speciesId];
+    if (!e || monster.level < e.level) return null;
+    const branch = e.branches.find((b) => this.branchProgress(monster, b).met);
+    return branch ? branch.to : null;
+  }
+
+  /** Changes species, keeping level, moves, Bond and tallies; HP grows with max HP. */
+  evolve(monster, to) {
+    const before = this.stats(monster).hp;
+    monster.speciesId = to;
+    const after = this.stats(monster).hp;
+    monster.hp = Math.min(after, monster.hp + Math.max(0, after - before));
+    const learned = [];
+    for (const [at, moveId] of this.species(to).learnset) {
+      if (at !== monster.level || monster.moves.includes(moveId)) continue;
+      const replaced = monster.moves.length >= this.progression.maxMoves ? monster.moves.shift() : null;
+      monster.moves.push(moveId);
+      learned.push({ moveId, replaced });
+    }
+    return learned;
   }
 
   heal(monster) {

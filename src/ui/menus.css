@@ -1,0 +1,101 @@
+/* Prologue, journal and notices. Tokens from base.css; the Seal Card language throughout. */
+
+/* A short notice at the top of the screen. */
+#ui > .notice { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); z-index: 40; max-width: min(620px, 80vw);
+  padding: 10px 22px; border-radius: 8px; background: var(--glass-strong); border: 1px solid var(--line);
+  font: 400 16px/1.35 var(--body); color: var(--ink); text-align: center; pointer-events: none;
+  animation: nt-in .35s ease; }
+@keyframes nt-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+
+/* Prologue: three eggs by the hearth. */
+#ui > .prologue { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
+  background: radial-gradient(ellipse at 50% 40%, rgba(20, 32, 29, .78), rgba(7, 10, 12, .94)); transition: opacity .7s ease; }
+.prologue.gone { opacity: 0; pointer-events: none; }
+.pl-card { width: min(980px, 92vw); text-align: center; }
+.pl-kicker { margin: 0; font: 500 12px/1 var(--body); letter-spacing: .24em; text-transform: uppercase; color: var(--ink-3); }
+.pl-card h1 { margin: 14px 0 12px; font: 400 42px/1.1 var(--display); color: var(--gold); letter-spacing: .06em; }
+.pl-story { max-width: 640px; margin: 0 auto; font: 400 17px/1.55 var(--body); color: var(--ink-2); }
+.pl-eggs { margin: 34px 0 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.pl-egg { position: relative; display: grid; justify-items: center; gap: 6px; padding: 22px 16px 20px; border-radius: 14px;
+  background: var(--glass); border: 1px solid var(--line); cursor: pointer; font: inherit; color: var(--ink);
+  transition: transform .25s ease, border-color .2s ease, box-shadow .25s ease; }
+.pl-egg.sel { transform: translateY(-6px); border-color: currentColor; box-shadow: 0 0 28px rgba(226, 189, 102, .18); }
+.pl-shell { width: 104px; height: 130px; color: inherit; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .5)); }
+.pl-egg.sel .pl-shell { animation: pl-wobble 1.6s ease-in-out infinite; }
+.pl-mark { position: absolute; top: 78px; width: 34px; height: 34px; color: rgba(7, 10, 12, .55); }
+.pl-egg b { margin-top: 8px; font: 400 23px/1 var(--display); color: var(--gold); letter-spacing: .05em; }
+.pl-kind { font: 500 11px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; }
+.pl-egg em { max-width: 230px; font: italic 400 14px/1.4 var(--body); color: var(--ink-2); }
+.pl-hint { font: 500 12px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+@keyframes pl-wobble { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-4deg); } 40% { transform: rotate(3deg); } 55% { transform: rotate(0); } }
+
+/* Journal: a binder over a dimmed world. */
+#ui > .journal { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; background: rgba(7, 10, 12, .55); }
+.jr-book { width: min(1080px, 94vw); height: min(700px, 88vh); display: grid; grid-template-rows: auto 1fr; border-radius: 14px;
+  background: var(--glass-strong); border: 1px solid var(--line-strong); overflow: hidden; }
+.jr-book header { display: flex; align-items: center; gap: 22px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
+.jr-book h2 { margin: 0; font: 400 26px/1 var(--display); color: var(--gold); letter-spacing: .1em; }
+.jr-book nav { display: flex; gap: 6px; flex: 1; }
+.jr-tab, .jr-close, .jr-btn { font: 500 14px/1 var(--body); color: var(--ink-2); background: transparent; border: 1px solid transparent;
+  padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+.jr-tab.sel { color: var(--gold); border-color: var(--line); background: var(--glass); }
+.jr-close { border-color: var(--line); }
+.jr-body { overflow: auto; padding: 18px 20px; }
+.jr-split { display: grid; grid-template-columns: 280px 1fr; gap: 18px; height: 100%; }
+.jr-list { display: flex; flex-direction: column; gap: 6px; }
+.jr-row { display: grid; grid-template-columns: 28px 1fr auto; grid-template-rows: auto auto; column-gap: 10px; row-gap: 5px; align-items: center;
+  padding: 10px 12px; border-radius: 9px; background: var(--glass); border: 1px solid transparent; text-align: left; cursor: pointer; font: inherit; color: var(--ink); }
+.jr-row.sel { border-color: var(--gold); }
+.jr-row .jr-glyph { grid-row: span 2; width: 28px; height: 28px; }
+.jr-row b { font: 400 17px/1 var(--display); }
+.jr-row i { font: 500 12px/1 var(--mono); font-style: normal; color: var(--ink-2); }
+.jr-row .jr-bar { grid-column: 2 / span 2; }
+.jr-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.jr-bar > span { display: block; height: 100%; background: var(--good); }
+.jr-bar.xp > span { background: var(--gold); }
+.jr-bar.bond > span { background: var(--resonance); }
+.jr-bar.path > span { background: var(--gold-dim); }
+.jr-card { display: grid; gap: 14px; }
+.jr-card-head { display: flex; align-items: center; gap: 14px; }
+.jr-seal { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid currentColor;
+  font: 400 22px/1 var(--display); }
+.jr-seal .bt-icon { width: 30px; height: 30px; }
+.jr-card h3 { margin: 0; font: 400 30px/1 var(--display); color: var(--gold); letter-spacing: .05em; }
+.jr-type { font: 500 12px/1.8 var(--body); letter-spacing: .16em; text-transform: uppercase; }
+.jr-bars { display: grid; grid-template-columns: 90px 1fr; gap: 6px 12px; align-items: center; }
+.jr-bars label { display: flex; justify-content: space-between; font: 500 12px/1 var(--body); color: var(--ink-2); }
+.jr-bars label span { font: 500 11px/1 var(--mono); color: var(--ink-3); }
+.jr-bars label { grid-column: 1; }
+.jr-stats { display: flex; flex-wrap: wrap; gap: 8px 18px; font: 500 12px/1 var(--body); letter-spacing: .1em; color: var(--ink-3); }
+.jr-stats b { margin-left: 4px; font: 500 14px/1 var(--mono); color: var(--ink); }
+.jr-moves { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.jr-moves li { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 7px; background: var(--glass); }
+.jr-moves li b { font: 400 15px/1 var(--display); color: var(--ink); }
+.jr-moves li span { font: 500 10px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; }
+.jr-surge { margin: 0; font: 400 14px/1.4 var(--body); color: var(--ink-2); }
+.jr-surge b { color: var(--resonance); font-weight: 500; }
+.jr-evo { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: rgba(226, 189, 102, .04); }
+.jr-evo h4 { margin: 0 0 10px; font: 500 13px/1.3 var(--body); letter-spacing: .08em; color: var(--gold); }
+.jr-branch { display: grid; gap: 5px; margin-bottom: 10px; }
+.jr-branch-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.jr-branch-head b { font: 400 18px/1 var(--display); color: var(--ink); }
+.jr-branch-head span { font: 400 14px/1.2 var(--body); color: var(--ink-2); }
+.jr-branch small { font: 500 11px/1 var(--mono); color: var(--ink-3); }
+.jr-branch.met .jr-bar.path > span { background: var(--resonance); }
+.jr-branch.met b { color: var(--resonance); }
+.jr-note, .jr-empty { margin: 0; font: italic 400 14px/1.4 var(--body); color: var(--ink-3); }
+.jr-actions { display: flex; gap: 8px; }
+.jr-btn { border-color: var(--line); color: var(--ink); }
+.jr-btn:disabled { opacity: .4; cursor: default; }
+.jr-count { margin: 0 0 12px; font: 500 13px/1 var(--body); letter-spacing: .1em; color: var(--ink-2); }
+.jr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.jr-entry { display: grid; justify-items: center; gap: 6px; padding: 14px 10px; border-radius: 10px; background: var(--glass); border: 1px solid transparent; }
+.jr-entry.caught { border-color: var(--line); }
+.jr-entry.unknown { color: var(--ink-3); }
+.jr-entry b { font: 400 16px/1 var(--display); color: var(--ink); }
+.jr-entry.unknown b { color: var(--ink-3); }
+.jr-entry small { font: 500 10px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+.jr-entry.caught small { color: var(--gold); }
+@media (prefers-reduced-motion: reduce) {
+  .pl-egg.sel .pl-shell { animation: none; }
+}
