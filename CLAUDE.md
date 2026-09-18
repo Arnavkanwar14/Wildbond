@@ -1,6 +1,6 @@
 # CLAUDE.md — Wildbond
 
-Read this, `docs/GAME-PLAN.md` and `docs/ELEVATION-PLAN.md` before proposing anything. Decisions here are settled.
+Read this, `docs/GAME-PLAN.md`, `docs/ELEVATION-PLAN.md` (the gap audit) and `docs/HANDOFF-PLAN.md` (the task-level build plan) before proposing anything. Decisions here are settled.
 
 ## What this is
 Wildbond (working title) is a monster-bonding RPG in the browser, set in the valley of
