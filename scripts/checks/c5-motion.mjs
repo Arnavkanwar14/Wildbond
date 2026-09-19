@@ -1,7 +1,7 @@
 // Phase C5 check: a hit squashes then overshoots (root scale over 12 frames), heads turn to a
 // target, nothing accumulates over 20 s of idle, and a battle still runs to its end.
 export default async function (page) {
-  await page.waitFor('window.wildbond && window.wildbond.loop', 120000);
+  await page.waitFor('window.wildbond && window.wildbond.loop && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 180000);
   return page.eval(`(async () => {
     const g = window.wildbond; g.loop.stop(); if (g.prologue.active) g.prologue.choose(2);
     const { buildCreature } = await import('/src/art/creatures.js');
