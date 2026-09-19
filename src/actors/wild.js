@@ -8,7 +8,7 @@
 import * as THREE from 'three/webgpu';
 import spawns from '../../data/spawns.json';
 import beh from '../../data/behaviour.json';
-import { buildCreature, hasDesign } from '../art/creatures.js';
+import { takeCreature, releaseCreature, hasDesign } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 import { mulberry32 } from '../world/noise.js';
 
@@ -30,7 +30,7 @@ export class WildCreature {
     this.temperament = temperament;
     this.t = beh.temperaments[temperament];
     this.level = level;
-    this.built = buildCreature(designId);
+    this.built = takeCreature(designId);
     this.group = this.built.group;
     this.anim = new Animator(this.group, this.built.clips, 0.22);
     this.anim.set('idle');
@@ -246,6 +246,8 @@ export class WildCreature {
 
   dispose(scene) {
     scene.remove(this.group);
+    this.anim.mixer.stopAllAction();
+    releaseCreature(this.built);
   }
 }
 

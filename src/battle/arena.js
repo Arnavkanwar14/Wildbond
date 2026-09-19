@@ -3,7 +3,7 @@
 // and a side-on camera frames both with a slow drift, a punch on every hit and a hit-stop that
 // freezes the creatures for a beat.
 import * as THREE from 'three/webgpu';
-import { buildCreature } from '../art/creatures.js';
+import { takeCreature, releaseCreature } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 import { stage } from './data.js';
 
@@ -41,7 +41,7 @@ export class Arena {
   /** Builds a creature for one side. It is placed once the arena is laid out. */
   spawn(side, speciesId) {
     this.despawn(side);
-    const built = buildCreature(speciesId);
+    const built = takeCreature(speciesId);
     const anim = new Animator(built.group, built.clips, 0.15);
     anim.set('idle');
     built.group.scale.setScalar(0.001);
@@ -67,7 +67,10 @@ export class Arena {
 
   despawn(side) {
     const s = this.sides[side];
-    if (s) this.scene.remove(s.built.group);
+    if (s) {
+      s.anim.mixer.stopAllAction();
+      releaseCreature(s.built);
+    }
     this.sides[side] = null;
   }
 

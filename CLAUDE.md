@@ -146,6 +146,22 @@ scripts/       headless real-GPU checks (browser.mjs)
   lights as one soft volume under the cel ramp. Measured: 17.8 ms median / 20.4 p95 at 1584x755.
   Remaining in D: trample trails, leaf cards, terrain erosion + terraces, rocks, water v2.
 
+- **2026-09-19 Stutter fix committed.** Arnav saw 50 fps with a hitch every ~2 s. Causes, measured:
+  (1) the sky's PMREM refresh made a new environment texture every 4 s, rebuilding every
+  material (876 ms) - now renders into one reused target; (2) each species' first spawn built its
+  shaders (150-200 ms, 3.9 s on a cold cache) because the boot warm-up called `gfx.render()`
+  directly, which draws nothing (the scene pass draws once per LOOP frame). The warm-up now runs
+  after `loop.start()` under the loading screen and waits for real loop frames
+  (`drawnFrames`); creatures come from a pool (`takeCreature`/`releaseCreature` in creatures.js),
+  and lids/open mouths are forced visible during warm-up. Live probe after: median 10.5 ms, p99
+  15 ms, zero shader builds in play. Cost: warm-up takes ~28 s on a COLD shader cache (fresh
+  profile), far less once the browser has cached pipelines. Unverified after this change: a full
+  battle run (`scripts/checks/c5-motion.mjs` must wait for `timings.warm`).
+- **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1 (partly).
+  Remaining in order: verify battle; Sunmeadow noon still too yellow; D1 trample trails; D2 leaf
+  cards; D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
+  sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
+
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
 limit, one stalled. That work is done inline, in stage order; their reserved paths are free.

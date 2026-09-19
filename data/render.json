@@ -51,5 +51,13 @@
   "debugDefault": false,
   "devKeys": false,
   "grade": true,
-  "warmBatch": 4
+  "warm": {
+    "batch": 3,
+    "spacing": 1.6,
+    "cameraUp": 2.2,
+    "cameraBack": 5.5,
+    "label": "Waking the creatures",
+    "settleMs": 300,
+    "frames": 2
+  }
 }

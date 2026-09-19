@@ -225,12 +225,11 @@ export class Sky {
   refreshEnvironment() {
     this.sinceEnv = 0;
     this.envDome.sunPosition.value.copy(this.sunDir);
-    const next = this.pmrem.fromScene(this.envScene, 0.04);
-    const scene = this.gfx.scene;
-    const old = this.envTarget;
-    scene.environment = next.texture;
-    this.envTarget = next;
-    if (old) old.dispose();
+    // Render into the same target every time. A new texture each refresh changed every
+    // material's environment binding, so the whole scene rebuilt its shader nodes every 4 s
+    // (an 876 ms hitch, measured 2026-09-19).
+    this.envTarget = this.pmrem.fromScene(this.envScene, 0.04, 0.1, 100, this.envTarget ? { renderTarget: this.envTarget } : {});
+    this.gfx.scene.environment = this.envTarget.texture;
   }
 
   /** "16:54" style clock for the overlay. */

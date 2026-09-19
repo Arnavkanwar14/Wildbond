@@ -2,7 +2,7 @@
 // up to keep pace, sits still when you stop, and teleports back if it is ever left far behind
 // (after a fast-travel, or when it cannot follow across water).
 import * as THREE from 'three/webgpu';
-import { buildCreature } from '../art/creatures.js';
+import { takeCreature, releaseCreature } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 
 const FOLLOW = { back: 1.7, side: 0.9, catchUp: 2.6, maxSpeed: 8.5, teleport: 24, settle: 0.45 };
@@ -17,11 +17,14 @@ export class Companion {
 
   /** A null species means no companion yet (before the egg hatches). */
   setSpecies(speciesId) {
-    if (this.built) this.scene.remove(this.built.group);
+    if (this.built) {
+      this.anim.mixer.stopAllAction();
+      releaseCreature(this.built);
+    }
     this.speciesId = speciesId;
     this.built = null;
     if (!speciesId) return;
-    this.built = buildCreature(speciesId);
+    this.built = takeCreature(speciesId);
     this.anim = new Animator(this.built.group, this.built.clips, 0.2);
     this.anim.set('idle');
     this.scene.add(this.built.group);

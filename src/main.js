@@ -36,6 +36,13 @@ const bootEl = document.getElementById('boot');
 const statusEl = document.getElementById('boot-status');
 const timings = {};
 
+/** Resolves after the game loop has drawn `n` more frames. */
+const drawnFrames = (n) => new Promise((resolve) => {
+  let left = n;
+  const tick = () => { left -= 1; if (left <= 0) resolve(); else requestAnimationFrame(tick); };
+  requestAnimationFrame(() => requestAnimationFrame(tick));
+});
+
 /** Lets the boot screen repaint between heavy synchronous steps. */
 const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -287,26 +294,49 @@ async function boot() {
 
   await modes.set('explore');
   sky.update(gfx.camera.position);
-  // Creature shaders compile in small batches over the first frames, hidden behind the boot
-  // fade, instead of stalling 2.5 s on the first encounter (or 3.3 s at boot all at once).
+  // Every creature's shaders compile behind the loading screen, next to the apprentice so the
+  // shadow pass compiles too. Compiling on a creature's first appearance stalled 170 ms per species
+  // (3.9 s on a cold browser shader cache), which read as the game freezing every few seconds.
   const warm = async () => {
-    const { buildCreature, SPECIES_IDS } = await import('./art/creatures.js');
-    const ids = SPECIES_IDS.filter((id) => !party.some((m) => m.speciesId === id));
-    const at = () => gfx.camera.position.clone().add(gfx.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(4));
-    for (let k = 0; k < ids.length; k += renderCfg.warmBatch) {
+    const { takeCreature, releaseCreature, SPECIES_IDS } = await import('./art/creatures.js');
+    const cam = gfx.camera;
+    const saved = { pos: cam.position.clone(), quat: cam.quaternion.clone() };
+    const focus = player.position.clone();
+    // Fly-cam mode stops the follow camera moving the view while the warm-up draws.
+    const wasFlying = game.flying;
+    game.flying = true;
+    fly.lookFrom(focus.clone().add(new THREE.Vector3(0, renderCfg.warm.cameraUp, renderCfg.warm.cameraBack)), focus);
+    sky.update(focus);
+    for (let k = 0; k < SPECIES_IDS.length; k += renderCfg.warm.batch) {
+      statusEl.textContent = `${renderCfg.warm.label} ${Math.min(SPECIES_IDS.length, k + renderCfg.warm.batch)} / ${SPECIES_IDS.length}`;
       await nextFrame();
-      const built = ids.slice(k, k + renderCfg.warmBatch).map((id) => { const c = buildCreature(id); c.group.position.copy(at()); gfx.scene.add(c.group); return c; });
-      gfx.render();
-      for (const c of built) gfx.scene.remove(c.group);
+      const built = SPECIES_IDS.slice(k, k + renderCfg.warm.batch).map((id, n) => {
+        const c = takeCreature(id);
+        c.group.position.copy(focus).add(new THREE.Vector3((n - 1) * renderCfg.warm.spacing, 0, 0));
+        c.secondary(0, 0);
+        // Lids and the open mouth are hidden at rest; show them so their shaders compile too.
+        c.group.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) o.visible = true; });
+        gfx.scene.add(c.group);
+        return c;
+      });
+      // Let the running loop draw them: the scene pass draws once per loop frame, so a direct
+      // gfx.render() here drew nothing and compiled nothing.
+      await drawnFrames(renderCfg.warm.frames);
+      for (const c of built) releaseCreature(c);
     }
-    timings.warm = Math.round(performance.now() - bootStart) - timings.total;
+    game.flying = wasFlying;
+    cam.position.copy(saved.pos);
+    cam.quaternion.copy(saved.quat);
   };
   gfx.grade.snap(field.zoneAt(player.position.x, player.position.z)?.id ?? null);
   battle.warm();
   timings.total = Math.round(performance.now() - bootStart);
   console.info('[wildbond] booted', gfx.backend, timings, 'terrain layout', physics.terrain.layout, 'err', physics.terrain.error.toFixed(3));
+  // The loop runs for a moment under the loading screen first: warming before the first real frames
+  // compiled variants that play never used (some per-frame state settles in those frames).
   loop.start();
-  warm();
+  await new Promise((resolve) => setTimeout(resolve, renderCfg.warm.settleMs));
+  await step(renderCfg.warm.label, 'warm', warm);
   if (!party.length) {
     wild.enabled = false;
     player.frozen = true;

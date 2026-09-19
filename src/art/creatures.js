@@ -390,6 +390,32 @@ function procedural(built) {
   };
 }
 
+// A pool of built creatures per species. A creature object that has been drawn once keeps its
+// shader state, so reusing it costs nothing; a freshly built one of an already-seen species still
+// cost 150-200 ms of shader node building on its first frame (measured 2026-09-19), which read as
+// the game freezing whenever a wild creature spawned. Take and give back; never dispose.
+const pool = new Map();
+
+/** A creature ready to place: from the pool when one is free, otherwise newly built. */
+export function takeCreature(id) {
+  const free = pool.get(id);
+  const c = free && free.length ? free.pop() : buildCreature(id);
+  c.group.visible = true;
+  c.group.scale.setScalar(1);
+  c.group.rotation.set(0, 0, 0);
+  c.face?.express('idle');
+  c.lookAt?.(null);
+  return c;
+}
+
+/** Returns a creature to the pool (remove it from the scene first). */
+export function releaseCreature(c) {
+  if (!c) return;
+  c.group.parent?.remove(c.group);
+  if (!pool.has(c.id)) pool.set(c.id, []);
+  pool.get(c.id).push(c);
+}
+
 /** Builds one creature by species id. */
 export function buildCreature(id) {
   const spec = ALL[id];
