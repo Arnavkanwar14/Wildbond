@@ -92,5 +92,27 @@
       ],
       "normal": 1.1
     }
-  ]
+  ],
+  "moss": {
+    "_comment": "D3 2026-09-19: moss on rock where the ground is flat (normal.y in flat) below maxHeight m, patchy by the macro noise, amount = max mix. Test: scripts/checks/d3-look.mjs Cinder Steps ledges read green-tinged, cliffs stay rock. #4f6b33 at 0.7 read as lawn on the Cinder ledges; toned to #46592d at 0.5.",
+    "color": "#46592d",
+    "flat": [
+      0.8,
+      0.93
+    ],
+    "maxHeight": 30,
+    "amount": 0.5
+  },
+  "snow": {
+    "_comment": "D3 2026-09-19: snow above height m (fade m, edge jittered by noise m x macro noise) on ground flatter than flat (normal.y). The shrine summit (50 m) and high rim catch it. Test: d3-look shrine/rim views show white caps, cliffs stay rock.",
+    "color": "#e9eef4",
+    "height": 44,
+    "fade": 6,
+    "noise": 5,
+    "flat": [
+      0.6,
+      0.82
+    ],
+    "roughness": 0.55
+  }
 }

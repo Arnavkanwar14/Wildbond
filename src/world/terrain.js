@@ -7,7 +7,7 @@
 import * as THREE from 'three/webgpu';
 import {
   attribute, texture, positionWorld, normalWorld, vec2, vec3, vec4, float, int,
-  transformNormalToView, abs, pow, normalize, mx_noise_float,
+  transformNormalToView, abs, pow, normalize, mx_noise_float, smoothstep, mix, color,
 } from 'three/tsl';
 import { SPLAT } from './heightfield.js';
 import { stylize, brush } from '../render/stylized.js';
@@ -48,7 +48,7 @@ export function buildTerrain(field, surfaces, scene) {
 
   let albedo = vec3(0);
   let rough = float(0);
-  let nrm = vec2(0);
+  let nrm = vec3(0);
 
   surfaces.layers.forEach((layer, i) => {
     const w = weights[i];
@@ -60,26 +60,47 @@ export function buildTerrain(field, surfaces, scene) {
       const sample = top.mul(triW.y).add(sideX.mul(triW.x)).add(sideZ.mul(triW.z));
       albedo = albedo.add(sample.rgb.mul(w));
       rough = rough.add(sample.a.mul(w));
-      const nTop = texture(surfaces.normal, world.xz.mul(scale)).depth(int(i)).xy;
-      nrm = nrm.add(nTop.mul(2).sub(1).mul(w));
+      // Detail normals projected like the albedo. Top-only normals on a cliff were sampled almost
+      // constantly up the face and smeared the light into vertical 'wood grain'.
+      const nTop = texture(surfaces.normal, world.xz.mul(scale)).depth(int(i)).xy.mul(2).sub(1);
+      const nX = texture(surfaces.normal, world.zy.mul(scale)).depth(int(i)).xy.mul(2).sub(1);
+      const nZ = texture(surfaces.normal, world.xy.mul(scale)).depth(int(i)).xy.mul(2).sub(1);
+      const n3 = vec3(nTop.x, 0, nTop.y).mul(triW.y)
+        .add(vec3(0, nX.y, nX.x).mul(triW.x))
+        .add(vec3(nZ.x, nZ.y, 0).mul(triW.z));
+      nrm = nrm.add(n3.mul(w));
     } else {
       const uv = world.xz.mul(scale);
       const sample = texture(surfaces.albedo, uv).depth(int(i));
       albedo = albedo.add(sample.rgb.mul(w));
       rough = rough.add(sample.a.mul(w));
-      nrm = nrm.add(texture(surfaces.normal, uv).depth(int(i)).xy.mul(2).sub(1).mul(w));
+      const n2 = texture(surfaces.normal, uv).depth(int(i)).xy.mul(2).sub(1);
+      nrm = nrm.add(vec3(n2.x, 0, n2.y).mul(w));
     }
   });
 
   // Low-frequency brightness variation breaks up any repeat the eye could still find.
-  const macro = mx_noise_float(world.xz.mul(surfaces.cfg.macroScale)).mul(surfaces.cfg.macroStrength).add(1);
-  material.colorNode = vec4(albedo.mul(macro).mul(brush(world, 'terrain', nW)), 1);
+  const macroN = mx_noise_float(world.xz.mul(surfaces.cfg.macroScale));
+  const macro = macroN.mul(surfaces.cfg.macroStrength).add(1);
+
+  // Moss on flat rock ledges low in the valley, and snow on gentle high ground; the macro noise
+  // breaks both edges so neither reads as a contour line. No extra texture reads.
+  const M = surfaces.cfg.moss;
+  const S = surfaces.cfg.snow;
+  const rockW = weights[ROCK];
+  const moss = rockW.mul(smoothstep(M.flat[0], M.flat[1], nW.y))
+    .mul(float(1).sub(smoothstep(M.maxHeight - 4, M.maxHeight, world.y.add(macroN.mul(4)))))
+    .mul(smoothstep(-0.2, 0.3, macroN)).mul(M.amount);
+  const snow = smoothstep(S.height, S.height + S.fade, world.y.add(macroN.mul(S.noise)))
+    .mul(smoothstep(S.flat[0], S.flat[1], nW.y));
+  const ground = mix(mix(albedo.mul(macro), color(M.color).mul(macro), moss), color(S.color), snow);
+  material.colorNode = vec4(ground.mul(brush(world, 'terrain', nW)), 1);
   stylize(material);
-  material.roughnessNode = rough;
+  material.roughnessNode = mix(rough, float(S.roughness), snow);
 
   // Tangent space for a top-down projection is fixed (+X, +Z), so the detail normal can be
   // added straight onto the geometric world normal.
-  const detailed = normalize(nW.add(vec3(nrm.x, 0, nrm.y)));
+  const detailed = normalize(nW.add(nrm));
   material.normalNode = transformNormalToView(detailed);
 
   const mesh = new THREE.Mesh(geo, material);

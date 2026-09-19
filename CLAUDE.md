@@ -199,8 +199,15 @@ scripts/       headless real-GPU checks (browser.mjs)
   screen. If headless checks go black or read 100+ ms, check free memory and `nvidia-smi` first.
   No GitHub remote yet: this folder is the only copy. Start: `cd C:\dev\Wildbond; npm.cmd run dev`
   (PowerShell blocks npm.ps1; use npm.cmd).
+- **D3 (2026-09-19):** terrain rock detail normals are now triplanar like its albedo - top-only
+  normals smeared cliffs into vertical 'wood grain' (shrine cliff). Moss on flat low rock ledges
+  and snow on gentle ground above 44 m (`data/surfaces.json` moss/snow), no extra texture reads.
+  **Erosion TRIED AND DROPPED:** particle hydraulic erosion on the 1 m heightfield (70k-160k
+  droplets, 0.4-1.1 s boot) flattened the valley floor's small relief into sediment blotches, left
+  a few spike/pit cells, and never cut readable gullies (needs ~10x the droplets = seconds of
+  boot). Judge terrain shape with scripts/checks/d3-hillshade.mjs, not hazy in-game views.
 - **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
-  Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
+  Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 leftovers (optional: Cinder riser lips, far macro colour); D4 rocks; D5 water; E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
 
 ## Parallel workstreams - abandoned 2026-09-14
