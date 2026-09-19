@@ -9,6 +9,7 @@ import {
 import { skin, part, assemble as assembleRig } from './skeleton.js';
 import { tagEllipsoid } from './sdf.js';
 import { sculptBody } from './sculpt.js';
+import { buildFace } from './face.js';
 import { stylize, brush, bindPosition } from '../render/stylized.js';
 import style from '../../data/style.json';
 
@@ -62,6 +63,8 @@ export function paint(geo, colors, { stripes = 0, bellyBias = 0, backAmount = 0.
 
 /** Two big eyes: pale sclera, dark pupil, catch-light. Readable faces make base forms cute. */
 export function addEyes(add, centre, size, spread, bones, { outward = 0 } = {}) {
+  // Where the eyes are, for the face (lids, brows, mouth) built at assemble time.
+  if (add.pieces) add.pieces.face = { centre: centre.clone(), size, spread, bone: bones[0], z: centre.z - Math.abs(outward) * size };
   for (const s of [-1, 1]) {
     const x = centre.x + s * spread;
     const z = centre.z - Math.abs(outward) * size;
@@ -81,9 +84,13 @@ export function aim(geo, dir, at) {
 export const emptyPieces = () => ({ body: [], eye: [], accent: [], sclera: [], wing: [], glow: [], sculpt: [] });
 
 /** Body pieces with a distance description wait for the sculpt; everything else skins now. */
-export const adder = (rig, pieces) => (m, geo, bones, falloff = 4) => {
-  if (m === 'body' && geo.userData.sdf && pieces.sculpt) pieces.sculpt.push({ geo: part(geo), bones, falloff });
-  else pieces[m].push(skin(part(geo), rig, bones, falloff));
+export const adder = (rig, pieces) => {
+  const add = (m, geo, bones, falloff = 4) => {
+    if (m === 'body' && geo.userData.sdf && pieces.sculpt) pieces.sculpt.push({ geo: part(geo), bones, falloff });
+    else pieces[m].push(skin(part(geo), rig, bones, falloff));
+  };
+  add.pieces = pieces;
+  return add;
 };
 
 // Sculpted bodies are cached per species (keyed by its shared material set), so only the first
@@ -92,7 +99,7 @@ const sculpted = new WeakMap();
 
 /** Sculpts the body pieces into one surface, then assembles the rig's skinned meshes. */
 export function assemble(rig, pieces, mats) {
-  const { sculpt, ...rest } = pieces;
+  const { sculpt, face, ...rest } = pieces;
   if (sculpt && sculpt.length) {
     let done = sculpted.get(mats);
     if (!done) {
@@ -104,6 +111,7 @@ export function assemble(rig, pieces, mats) {
   }
   const out = assembleRig(rig, rest, mats);
   out.sculptStats = sculpted.get(mats)?.stats ?? null;
+  if (face && mats.spec) out.group.userData.face = buildFace(rig, face, mats, mats.spec, out.meshes.body?.geometry ?? null);
   return out;
 }
 
@@ -178,7 +186,7 @@ export function creatureMaterials(spec) {
   const glow = new THREE.MeshBasicNodeMaterial();
   glow.colorNode = u.glow.mul(sin(time.mul(2.1)).mul(0.25).add(1.6));
 
-  const set = { body, eye, accent, sclera, wing, glow, rimStrength: u.rimStrength };
+  const set = { body, eye, accent, sclera, wing, glow, rimStrength: u.rimStrength, spec };
   materialSets.set(spec, set);
   return set;
 }

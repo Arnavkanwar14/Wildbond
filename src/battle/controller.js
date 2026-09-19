@@ -306,6 +306,7 @@ export class BattleMode {
         return undefined;
 
       case 'use':
+        arena.sides[ev.side]?.built.face?.express('angry', 1.2);
         ui.setIntent(null);
         ui.message(fill(ev.surge ? T.surge : T.use, { name: nameOf(ev.side), move: ev.name }));
         if (ev.surge) {
@@ -348,6 +349,7 @@ export class BattleMode {
         vfx.burst(at, ev.moveType, P.counts[grade] ?? P.counts.plain);
         vfx.flashAt(at, stage.typeColors[ev.moveType]);
         arena.play(ev.side, 'hit');
+        arena.sides[ev.side]?.built.face?.express('hurt', 0.8);
         sfx.play(ev.crit ? 'crit' : 'hit', { gain: 0.7 + share });
         if (ev.multiplier > 1) sfx.play('strong', { delay: 0.06 });
         else if (ev.multiplier < 1) sfx.play('weak', { delay: 0.06 });
@@ -404,6 +406,7 @@ export class BattleMode {
         return undefined;
 
       case 'faint':
+        arena.sides[ev.side]?.built.face?.express('faint');
         arena.play(ev.side, 'faint', { hold: true });
         sfx.play('faint');
         ui.message(fill(ev.side === 'foe' ? T.calmed : T.faint, { name: nameOf(ev.side) }));
@@ -418,6 +421,7 @@ export class BattleMode {
         return undefined;
 
       case 'level':
+        if (ev.index === b.allyIndex) arena.sides.ally?.built.face?.express('happy', 1.5);
         sfx.play('level');
         if (ev.index === b.allyIndex) vfx.burst(arena.point('ally', 0.3), 'level', P.counts.level);
         ui.refresh(b);

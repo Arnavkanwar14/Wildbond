@@ -1,0 +1,99 @@
+{
+  "_comment": "Creature faces (src/art/face.js). Sizes are multiples of the eye radius. Expressions: lid 0 open .. 1 shut; brow is the roll in radians (positive = inner ends down, angry); browLift in eye radii; curve 1 smile .. -1 frown; mouthOpen 0 closed .. 1 wide (shown as an open mouth from 0.25). Blink every 2-6 s. plans.default is overridden per body plan, then by a species' own `face` block. Starting values; test: a close-up of each plan shows a mouth below the eyes, and a 3 s capture shows a blink. The mouth is seated on the body surface by a ray cast back along -Z from probeReach eye radii in front, at mouthDown below the eyes; mouthLift raises it off the skin; mouthFaceForward blends its facing from the surface normal toward straight ahead. mouthForward is the fallback offset when the ray misses.",
+  "ink": "#1c1411",
+  "easeSeconds": 0.09,
+  "blink": {
+    "every": [
+      2.0,
+      6.0
+    ],
+    "seconds": 0.16
+  },
+  "expressions": {
+    "idle": {
+      "lid": 0.0,
+      "brow": 0.0,
+      "browLift": 0.0,
+      "curve": 0.6,
+      "mouthOpen": 0.0
+    },
+    "alert": {
+      "lid": 0.0,
+      "brow": -0.12,
+      "browLift": 0.25,
+      "curve": 0.1,
+      "mouthOpen": 0.0
+    },
+    "angry": {
+      "lid": 0.32,
+      "brow": 0.5,
+      "browLift": -0.18,
+      "curve": -0.5,
+      "mouthOpen": 0.45
+    },
+    "hurt": {
+      "lid": 0.62,
+      "brow": -0.45,
+      "browLift": 0.12,
+      "curve": -0.8,
+      "mouthOpen": 0.55
+    },
+    "happy": {
+      "lid": 0.3,
+      "brow": -0.15,
+      "browLift": 0.3,
+      "curve": 1.0,
+      "mouthOpen": 0.6
+    },
+    "faint": {
+      "lid": 1.0,
+      "brow": -0.3,
+      "browLift": 0.0,
+      "curve": -0.3,
+      "mouthOpen": 0.3
+    }
+  },
+  "plans": {
+    "default": {
+      "lidTop": 1.15,
+      "lidWide": 1.1,
+      "lidDeep": 0.95,
+      "browThick": 0.13,
+      "browLength": 0.85,
+      "browUp": 1.55,
+      "browForward": 0.3,
+      "mouthDown": 1.5,
+      "mouthForward": 0.9,
+      "mouthWidth": 0.5,
+      "mouthThick": 0.09,
+      "mouthArc": 0.75,
+      "mouthLift": 0.05
+    },
+    "quadruped": {
+      "mouthDown": 2.0,
+      "mouthWidth": 0.55
+    },
+    "serpent": {
+      "mouthDown": 1.5,
+      "mouthWidth": 0.75
+    },
+    "lowbody": {
+      "mouthDown": 1.2,
+      "mouthWidth": 0.7
+    },
+    "moth": {
+      "mouthDown": 1.1,
+      "mouthWidth": 0.45
+    },
+    "puff": {
+      "mouthDown": 1.5,
+      "mouthWidth": 0.45
+    },
+    "mushroom": {
+      "mouthDown": 1.5,
+      "mouthWidth": 0.5
+    }
+  },
+  "probeReach": 12,
+  "mouthFaceForward": 0.35
+}

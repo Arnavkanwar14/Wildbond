@@ -120,6 +120,13 @@ scripts/       headless real-GPU checks (browser.mjs)
   species. Thin pieces (ears, speckles) stay separate. 8-32k triangles per creature. Check:
   `scripts/checks/c1-bodies.mjs`. Next: C2 faces.
 
+- **2026-09-19 Phase C2 (faces) committed.** `src/art/face.js` + `data/faces.json`: eyelids that blink
+  every 2-6 s, brows, and a smile/open mouth, all small meshes parented to the head bone (no extra
+  skinning). The mouth is seated on the sculpted skin by a ray cast from in front of the face, so
+  one number per plan (how far below the eyes) places it. Expressions idle / alert / angry / hurt /
+  happy / faint; battles drive them on use, hit, faint and level-up. Outlines now on bodies only.
+  Check: `scripts/checks/c2-faces.mjs`. Next: C3 skin patterns, C5 motion.
+
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
 limit, one stalled. That work is done inline, in stage order; their reserved paths are free.

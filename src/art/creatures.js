@@ -330,11 +330,16 @@ export function buildCreature(id) {
   const plan = PLANS[spec.plan];
   if (!plan) throw new Error(`no body plan "${spec.plan}" for ${id}`);
   const built = plan(spec);
-  // Outlines on the body and its hard parts; eyes, wings and glow stay clean.
+  // Outlines on the body only: on thin accent parts (filaments, quills, whiskers) they read as
+  // scribbles. Eyes, wings and glow stay clean.
   const outlined = [];
-  built.group.traverse((o) => { if (o.isSkinnedMesh && (o.material === built.mats.body || o.material === built.mats.accent)) outlined.push(o); });
+  built.group.traverse((o) => { if (o.isSkinnedMesh && o.material === built.mats.body) outlined.push(o); });
   addOutlines(built.group, outlined, 'creature');
-  return { id, spec, ...built };
+  // The face rides along with the secondary motion every caller already runs each frame.
+  const face = built.group.userData.face || null;
+  const secondary = built.secondary;
+  built.secondary = (t, speed) => { secondary(t, speed); face?.update(t); };
+  return { id, spec, ...built, face };
 }
 
 export const SPECIES_IDS = Object.keys(ALL);
