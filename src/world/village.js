@@ -3,7 +3,7 @@
 import * as THREE from 'three/webgpu';
 import {
   attribute, vertexColor, positionWorld, float, vec3, vec4, mix, sin, abs, step, fract,
-  mx_noise_float, uniform, color, smoothstep, time, clamp,
+  mx_noise_float, uniform, color, smoothstep, time, clamp, normalWorld,
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cfg from '../../data/emberwick.json';
@@ -39,7 +39,7 @@ function villageMaterial(glow) {
     .add(is(SURFACE.tile).mul(tile))
     .add(is(SURFACE.window).add(is(SURFACE.door)).add(is(SURFACE.iron)).add(is(SURFACE.seal)));
 
-  mat.colorNode = vec4(vertexColor().rgb.mul(pattern).mul(brush(p, 'village')), 1);
+  mat.colorNode = vec4(vertexColor().rgb.mul(pattern).mul(brush(p, 'village', normalWorld)), 1);
   stylize(mat);
   mat.roughnessNode = float(0.9)
     .sub(is(SURFACE.window).mul(0.75))

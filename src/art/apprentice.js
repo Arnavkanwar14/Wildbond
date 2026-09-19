@@ -5,7 +5,7 @@
 // so they swing from the character's actual movement instead of repeating a loop.
 import * as THREE from 'three/webgpu';
 import { uniform, color, float, materialColor, vec4 } from 'three/tsl';
-import { stylize, brush, bindPosition, addOutlines } from '../render/stylized.js';
+import { stylize, brush, bindPosition, bindNormal, addOutlines } from '../render/stylized.js';
 import { defineSkeleton, skin, part, assemble, rot, pos, clip, swing } from './skeleton.js';
 import look from '../../data/apprentice.json';
 
@@ -116,7 +116,7 @@ function materials() {
   const glow = new THREE.MeshStandardNodeMaterial({ color: '#1a1408', roughness: 0.4 });
   glow.emissiveNode = color(look.lanternGlow.color).mul(bond);
   for (const m of [cloak, tunic, skinMat, leather, scarf]) {
-    m.colorNode = vec4(materialColor.rgb.mul(brush(bindPosition, 'apprentice')), 1);
+    m.colorNode = vec4(materialColor.rgb.mul(brush(bindPosition, 'apprentice', bindNormal)), 1);
     stylize(m);
   }
   stylize(metal);

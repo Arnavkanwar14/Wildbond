@@ -13,12 +13,14 @@
 // and drawn back-faces-only in a darkened body colour, so characters read as drawn and the
 // world reads as painted.
 //
-// Brush: a low-frequency Worley pattern on bind-pose position, multiplied into albedo, so
-// surfaces carry painted strokes that stay put on an animated body.
+// Brush: a low-frequency warped Worley pattern on bind-pose position, multiplied into albedo, so
+// surfaces carry painted strokes that stay put on an animated body. The pattern is baked once
+// into a tileable texture and sampled triplanar (3 reads): evaluating a 3D Worley per pixel
+// (27 cells) cost ~4 ms on the terrain and ~3.5 ms on forest canopies (measured 2026-09-19).
 import * as THREE from 'three/webgpu';
 import {
   uniform, float, vec3, smoothstep, normalView, diffuseColor, positionGeometry, positionLocal, normalLocal,
-  vertexColor, mx_worley_noise_float, mx_noise_float, vec4, color,
+  vertexColor, mx_worley_noise_float, mx_noise_float, vec4, color, texture, pow, abs, normalGeometry,
 } from 'three/tsl';
 import cfg from '../../data/style.json';
 
@@ -65,15 +67,73 @@ export function stylize(material) {
   return material;
 }
 
-/** A painted-stroke multiplier near 1, from bind-pose (or any) position. */
-export function brush(position, which) {
+// The baked brush: `cells` Worley cells per tile side, each point jittered, the lookup domain
+// warped by a tileable sum of sines (the per-pixel version warped by mx_noise). Values are the
+// F1 distance, as mx_worley_noise_float returns.
+const BRUSH = cfg.brushTexture;
+let brushTex = null;
+function bakeBrush() {
+  const n = BRUSH.size;
+  const T = BRUSH.cells;
+  const rand = (i, j, k) => {
+    const s = Math.sin(((i % T + T) % T) * 127.1 + ((j % T + T) % T) * 311.7 + k * 74.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const warp = (u, v) => {
+    const w = (a, b, ph) => Math.sin((2 * Math.PI / T) * (a * u + b * v) + ph);
+    return [
+      (w(1, 2, 0.3) + w(3, -1, 1.7) * 0.5 + w(-2, 3, 4.1) * 0.25) / 1.75,
+      (w(2, -1, 2.2) + w(-1, 3, 0.9) * 0.5 + w(3, 2, 5.3) * 0.25) / 1.75,
+    ];
+  };
+  const data = new Uint8Array(n * n);
+  for (let y = 0; y < n; y += 1) {
+    for (let x = 0; x < n; x += 1) {
+      const u = (x / n) * T;
+      const v = (y / n) * T;
+      const [wx, wy] = warp(u, v);
+      const qx = u + wx * BRUSH.warp;
+      const qy = v + wy * BRUSH.warp;
+      const cx = Math.floor(qx);
+      const cy = Math.floor(qy);
+      let best = 9;
+      for (let j = -1; j <= 1; j += 1) {
+        for (let i = -1; i <= 1; i += 1) {
+          const px = cx + i + rand(cx + i, cy + j, 0);
+          const py = cy + j + rand(cx + i, cy + j, 1);
+          best = Math.min(best, Math.hypot(px - qx, py - qy));
+        }
+      }
+      data[y * n + x] = Math.round(Math.min(1, best) * 255);
+    }
+  }
+  const tex = new THREE.DataTexture(data, n, n, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * A painted-stroke multiplier near 1, from bind-pose (or any) position. `normal` must be in the
+ * same space as `position`; it picks the triplanar projection so walls do not streak.
+ */
+export function brush(position, which, normal = normalLocal) {
+  if (!brushTex) brushTex = bakeBrush();
   const b = cfg.brush[which];
-  const p = position.mul(b.scale);
-  const cells = mx_worley_noise_float(p.add(mx_noise_float(p.mul(0.5)).mul(b.warp)));
+  const p = position.mul(b.scale / BRUSH.cells);
+  const w = pow(abs(normal), vec3(4));
+  const wn = w.div(w.x.add(w.y).add(w.z));
+  const cells = texture(brushTex, p.yz).r.mul(wn.x)
+    .add(texture(brushTex, p.xz).r.mul(wn.y))
+    .add(texture(brushTex, p.xy).r.mul(wn.z));
   return float(1 - b.amount / 2).add(cells.mul(b.amount));
 }
 
 export const bindPosition = positionGeometry;
+export const bindNormal = normalGeometry;
 
 // --- outlines --------------------------------------------------------------------------------
 

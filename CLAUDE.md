@@ -173,6 +173,12 @@ scripts/       headless real-GPU checks (browser.mjs)
   crown's far side (backCull) and beyond 70-95 m. MEASURED: the B1 `brush()` Worley is expensive
   per fragment - on alpha-cut cards it cost ~2 ms of a +2.7 ms total; without it cards cost +0.7 ms.
   Do not put brush() on high-overdraw surfaces; it is a suspect for terrain fragment cost too.
+- **Brush baked (2026-09-19):** `brush(position, which, normal)` now samples a 256px tileable
+  warped-Worley texture triplanar (3 reads) instead of a per-pixel 3D mx_worley (27 cells). A/B in
+  one session: terrain brush cost 3.5-4 ms (Sunmeadow), canopy brush 3.5 ms (Mossglen). After:
+  Mossglen 15.2 -> 10.4 ms, forest close-up 15.4 -> 10.5 ms, look unchanged in screenshots. Pass
+  the normal in the SAME space as the position (bindNormal with bindPosition, normalWorld with
+  world positions, default normalLocal). Checks c1/c2/c5 now wait for `timings.warm`.
 - **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
   Remaining in order: D2 rest (pine needle cards, trunks, bushes/ferns/logs/mushrooms, far LOD); D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.

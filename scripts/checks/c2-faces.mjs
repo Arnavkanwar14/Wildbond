@@ -7,7 +7,7 @@ const CLOSE = { x: 500, y: 120, width: 600, height: 480, scale: 0.6 };
 const SHOTS = [['cinderlet', 'idle'], ['tuskit', 'idle'], ['zephling', 'idle'], ['zephling', 'happy'], ['zephling', 'hurt'], ['zephling', 'angry'], ['emberfly', 'idle'], ['thistlewisp', 'idle'], ['glowcap', 'idle'], ['rillfin', 'idle'], ['mirebloom', 'idle']];
 
 export default async function (page) {
-  await page.waitFor('window.wildbond && window.wildbond.loop', 120000);
+  await page.waitFor('window.wildbond && window.wildbond.loop && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 180000);
   const out = { faces: {} };
   await page.eval(`(async () => {
     const g = window.wildbond; g.loop.stop(); g.debug.toggle(false); if (g.prologue.active) g.prologue.choose(2);

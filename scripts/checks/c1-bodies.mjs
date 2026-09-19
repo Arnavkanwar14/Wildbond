@@ -7,7 +7,7 @@ const CLOSE = { x: 450, y: 97, width: 700, height: 560, scale: 0.6 };
 const FOCUS = (process.env.FOCUS || '0,1,2,5,7,9,12,14,17').split(',').map(Number);
 
 export default async function (page) {
-  await page.waitFor('window.wildbond && window.wildbond.loop', 120000);
+  await page.waitFor('window.wildbond && window.wildbond.loop && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 180000);
   const out = {};
   out.species = await page.eval(`(async () => {
     const { buildCreature, SPECIES_IDS } = await import('/src/art/creatures.js');

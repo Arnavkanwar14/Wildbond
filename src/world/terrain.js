@@ -73,7 +73,7 @@ export function buildTerrain(field, surfaces, scene) {
 
   // Low-frequency brightness variation breaks up any repeat the eye could still find.
   const macro = mx_noise_float(world.xz.mul(surfaces.cfg.macroScale)).mul(surfaces.cfg.macroStrength).add(1);
-  material.colorNode = vec4(albedo.mul(macro).mul(brush(world, 'terrain')), 1);
+  material.colorNode = vec4(albedo.mul(macro).mul(brush(world, 'terrain', nW)), 1);
   stylize(material);
   material.roughnessNode = rough;
 
