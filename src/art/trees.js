@@ -12,6 +12,7 @@ import veg from '../../data/vegetation.json';
 
 /** How far leaf normals bend toward a clump's centre (data/vegetation.json, trees.canopyRound). */
 const ROUND = veg.trees.canopyRound;
+const CARDS = veg.trees.cards;
 
 const range = (r, [a, b]) => a + r() * (b - a);
 
@@ -101,6 +102,97 @@ function clump(r, centre, radius, squash, colorHex, detail) {
   return sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, ROUND);
 }
 
+/**
+ * A leaf-cluster sprite: `leaves` pointed leaves fanned out from the middle, alpha-cut, with a
+ * darker midrib and brighter tips in RGB (multiplied onto the vertex colour).
+ */
+export function leafTexture(seed = 7) {
+  const r = mulberry32(seed);
+  const n = CARDS.texSize;
+  const data = new Uint8Array(n * n * 4);
+  const leaves = Array.from({ length: CARDS.leaves }, (_, i) => {
+    const a = (i / CARDS.leaves) * Math.PI * 2 + (r() - 0.5) * 0.7;
+    const from = 0.04 + r() * 0.1;
+    return { a, cx: 0.5 + Math.cos(a) * from, cy: 0.5 + Math.sin(a) * from, len: 0.3 + r() * 0.12, w: 0.09 + r() * 0.04 };
+  });
+  for (let y = 0; y < n; y += 1) {
+    for (let x = 0; x < n; x += 1) {
+      const px = (x + 0.5) / n;
+      const py = (y + 0.5) / n;
+      let alpha = 0;
+      let shade = 0;
+      for (const L of leaves) {
+        const dx = px - L.cx;
+        const dy = py - L.cy;
+        const u = (dx * Math.cos(L.a) + dy * Math.sin(L.a)) / L.len;
+        const v = -dx * Math.sin(L.a) + dy * Math.cos(L.a);
+        if (u <= 0 || u >= 1) continue;
+        const half = L.w * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.9);
+        if (Math.abs(v) >= half) continue;
+        alpha = 1;
+        const rib = Math.abs(v) / half;
+        shade = Math.max(shade, (0.72 + 0.28 * u) * (0.86 + 0.14 * Math.min(1, rib * 3)));
+      }
+      const k = (y * n + x) * 4;
+      data[k] = data[k + 1] = data[k + 2] = Math.round(shade * 255);
+      data[k + 3] = alpha * 255;
+    }
+  }
+  const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Camera-facing leaf cards over a clump's surface. Every vertex of a card carries the card's
+ * centre as its position and the corner offset (rolled) in `corner`; the vertex shader spreads
+ * the corners along the camera's axes, so the crown's silhouette breaks into leaves from every
+ * side. The normal is the card's direction from the clump centre: the crown lights as one volume.
+ */
+function leafCards(r, centre, radius, squash, colorHex) {
+  const count = Math.max(3, Math.round(CARDS.perArea * radius * radius));
+  const base = new THREE.Color(colorHex).multiplyScalar(CARDS.lighten);
+  const position = [], normal = [], uv = [], corner = [], color = [], index = [];
+  const d = new THREE.Vector3();
+  const c = new THREE.Color();
+  for (let i = 0; i < count; i += 1) {
+    // Uniform on the sphere, pushed toward the top where a crown catches the eye.
+    const y = THREE.MathUtils.clamp(r() * 2 - 1 + CARDS.upBias, -1, 1);
+    const a = r() * Math.PI * 2;
+    const ring = Math.sqrt(1 - y * y);
+    d.set(Math.cos(a) * ring, y, Math.sin(a) * ring);
+    const p = d.clone().multiplyScalar(radius * CARDS.out);
+    p.y *= squash;
+    p.add(centre);
+    const size = range(r, CARDS.size) * radius / CARDS.sizeRef / 2;
+    const roll = r() * Math.PI * 2;
+    const cr = Math.cos(roll), sr = Math.sin(roll);
+    c.copy(base).multiplyScalar(0.62 + 0.38 * (y * 0.5 + 0.5));
+    const first = position.length / 3;
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+      const ox = (u * 2 - 1) * size;
+      const oy = (v * 2 - 1) * size;
+      position.push(p.x, p.y, p.z);
+      normal.push(d.x, d.y, d.z);
+      uv.push(u, v);
+      corner.push(ox * cr - oy * sr, ox * sr + oy * cr);
+      color.push(c.r, c.g, c.b);
+    }
+    index.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('corner', new THREE.Float32BufferAttribute(corner, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+  geo.setIndex(index);
+  return geo;
+}
+
 export function buildOak(seed, cfg) {
   const r = mulberry32(seed);
   const height = range(r, cfg.height);
@@ -109,6 +201,7 @@ export function buildOak(seed, cfg) {
   const barkColor = new THREE.Color(cfg.bark);
   const bark = [trunk(height * 0.7, radius, lean, barkColor)];
   const leaves = [];
+  const cards = [];
 
   const top = height * 0.62;
   const crown = new THREE.Vector3(lean.x * height * 0.08, top + 1.6, lean.z * height * 0.08);
@@ -122,13 +215,16 @@ export function buildOak(seed, cfg) {
       top + range(r, [-0.4, 2.4]) + (i === 0 ? 1.8 : 0),
       crown.z + Math.sin(a) * spread,
     );
-    leaves.push(clump(r, centre, cr, range(r, [0.74, 0.9]), cfg.canopy[Math.floor(r() * cfg.canopy.length)], 2));
+    const squash = range(r, [0.74, 0.9]);
+    const hex = cfg.canopy[Math.floor(r() * cfg.canopy.length)];
+    leaves.push(clump(r, centre, cr * CARDS.shell, squash, hex, 2));
+    cards.push(leafCards(r, centre, cr, squash, hex));
     if (i > 0) {
       const from = new THREE.Vector3(lean.x * top * 0.1, top * 0.72, lean.z * top * 0.1);
       bark.push(branch(from, centre.clone().lerp(from, 0.25), radius * 0.45, barkColor));
     }
   }
-  return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), height };
+  return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), cards: mergeGeometries(cards), height };
 }
 
 export function buildPine(seed, cfg) {
@@ -174,6 +270,7 @@ export function buildBirch(seed, cfg) {
   const barkColor = new THREE.Color(cfg.bark);
   const bark = [trunk(height * 0.85, radius, lean, barkColor)];
   const leaves = [];
+  const cards = [];
   const count = Math.round(range(r, cfg.clumps));
   for (let i = 0; i < count; i += 1) {
     const cr = range(r, cfg.clumpRadius);
@@ -182,9 +279,11 @@ export function buildBirch(seed, cfg) {
       height * range(r, [0.5, 0.92]),
       (r() - 0.5) * 1.8 + lean.z * height * 0.1,
     );
-    leaves.push(clump(r, centre, cr, 1.15, cfg.canopy[Math.floor(r() * cfg.canopy.length)], 2));
+    const hex = cfg.canopy[Math.floor(r() * cfg.canopy.length)];
+    leaves.push(clump(r, centre, cr * CARDS.shell, 1.15, hex, 2));
+    cards.push(leafCards(r, centre, cr, 1.15, hex));
   }
-  return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), height };
+  return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), cards: mergeGeometries(cards), height };
 }
 
 export const TREE_BUILDERS = { oak: buildOak, pine: buildPine, birch: buildBirch };

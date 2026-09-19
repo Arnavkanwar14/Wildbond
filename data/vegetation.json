@@ -150,7 +150,26 @@
     },
     "_comment": "Trees are instanced by hand (position, scale, yaw attributes) so every chunk shares one shader and normals cost nothing. boundsPadding: metres added to a chunk's bounding sphere for the tallest tree. Test: forest <= 4 ms at the village vista, p95 within budget. canopyRound: how far leaf-clump normals bend toward the clump centre (0.55 showed every facet; 0.88 lights a clump as one soft painted volume under the cel ramp).",
     "boundsPadding": 22,
-    "canopyRound": 0.88
+    "canopyRound": 0.88,
+    "cards": {
+      "_comment": "D2 leaf cards 2026-09-19: camera-facing leaf-cluster sprites on each oak/birch clump. perArea: cards per m^2 of clump radius^2; size: card width in m for a clump of sizeRef radius; shell: the solid clump shrinks to this share of its radius under the cards; out: cards sit at this share of the radius; upBias shifts cards toward the top; backCull: dot(card direction, toward camera) range over which far-side cards collapse (they hide behind the clump; perArea 2.2 without it cost +3.5-4 ms in Mossglen); farFade: metres over which cards shrink to nothing (the clump alone reads the same far away); lighten: card colour vs clump colour; hueJitter: per-tree hue nudge; translucency: sun seen through leaves. Test: scripts/checks/d2-trees.mjs (Mossglen and village vista screenshots, frame time A/B in one session).",
+      "perArea": 1.8,
+      "size": [1.6, 2.6],
+      "sizeRef": 2.4,
+      "shell": 0.78,
+      "out": 0.9,
+      "farFade": [70, 95],
+      "backCull": [-0.45, -0.15],
+      "upBias": 0.3,
+      "lighten": 1.0,
+      "hueJitter": 0.12,
+      "alphaTest": 0.45,
+      "translucency": 0.35,
+      "flutter": 0.05,
+      "flutterSpeed": 2.2,
+      "leaves": 8,
+      "texSize": 64
+    }
   },
   "grass": {
     "radius": 32,

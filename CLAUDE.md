@@ -167,9 +167,14 @@ scripts/       headless real-GPU checks (browser.mjs)
   15 ms in the next. Always compare A/B inside ONE page session (scripts/checks/meadow-repeat.mjs
   alternates 5x), never across runs. Canvas readback returns zeros while the loop runs; judge
   colour from page.shot screenshots (scripts/checks/tone.mjs).
-- **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1; battle re-verified.
-  Remaining in order: D2 leaf
-  cards; D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
+- **D2 part 1 - leaf cards (2026-09-19):** oak/birch crowns = solid clump shrunk to 0.78 + camera-
+  facing leaf-cluster billboards (procedural 64px sprite, alphaTest, corner offsets spread along
+  cameraWorldMatrix columns 0/1 in the vertex shader). Cards cast no shadow, collapse on the
+  crown's far side (backCull) and beyond 70-95 m. MEASURED: the B1 `brush()` Worley is expensive
+  per fragment - on alpha-cut cards it cost ~2 ms of a +2.7 ms total; without it cards cost +0.7 ms.
+  Do not put brush() on high-overdraw surfaces; it is a suspect for terrain fragment cost too.
+- **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
+  Remaining in order: D2 rest (pine needle cards, trunks, bushes/ferns/logs/mushrooms, far LOD); D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
 
 ## Parallel workstreams - abandoned 2026-09-14

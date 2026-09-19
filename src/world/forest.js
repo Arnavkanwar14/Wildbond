@@ -10,11 +10,12 @@
 import * as THREE from 'three/webgpu';
 import {
   Fn, attribute, positionLocal, normalLocal, time, sin, cos, vec3, float, smoothstep, vertexColor, transformNormalToView,
+  texture, uv, cameraWorldMatrix, cameraPosition, positionWorld, normalize, pow, max, dot, clamp, fract,
 } from 'three/tsl';
 import veg from '../../data/vegetation.json';
 import { createNoise, mulberry32 } from './noise.js';
-import { TREE_BUILDERS } from '../art/trees.js';
-import { stylize, brush } from '../render/stylized.js';
+import { TREE_BUILDERS, leafTexture } from '../art/trees.js';
+import { stylize, brush, style } from '../render/stylized.js';
 
 const cfg = veg.trees;
 
@@ -49,14 +50,41 @@ function makeMaterials() {
   stylize(leaves);
   // Sway grows with height up the tree; each instance has its own phase so a forest does not
   // move as one block.
-  leaves.positionNode = Fn(() => {
+  const sway = () => {
     const h = smoothstep(float(2), float(14), positionLocal.y);
     const t = time.mul(cfg.wind.speed).add(phase);
-    const sway = vec3(sin(t).mul(0.7).add(sin(t.mul(2.3)).mul(0.3)), 0, cos(t.mul(0.8)).mul(0.5));
-    return placed(positionLocal).add(sway.mul(h).mul(cfg.wind.amplitude));
-  })();
+    return vec3(sin(t).mul(0.7).add(sin(t.mul(2.3)).mul(0.3)), 0, cos(t.mul(0.8)).mul(0.5)).mul(h).mul(cfg.wind.amplitude);
+  };
+  leaves.positionNode = Fn(() => placed(positionLocal).add(sway()))();
   leaves.normalNode = transformNormalToView(rotY(normalLocal, yaw));
-  return { bark, leaves };
+
+  // Leaf cards: billboards spread along the camera's right and up axes, a leaf-cluster sprite
+  // alpha-cut, a per-tree hue nudge, a flutter, and sun shining through when looked into.
+  const c = cfg.cards;
+  const sprite = texture(leafTexture(), uv());
+  const cards = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, metalness: 0, side: THREE.DoubleSide, alphaTest: c.alphaTest });
+  const hue = fract(phase.mul(7.31)).sub(0.5).mul(c.hueJitter);
+  const tint = vec3(float(1).add(hue), float(1).add(hue.mul(0.35)), float(1).sub(hue));
+  // No brush here: the sprite is the texture, and a per-fragment Worley under overdraw cost ~1 ms.
+  cards.colorNode = vertexColor().rgb.mul(sprite.rgb).mul(tint);
+  cards.opacityNode = sprite.a;
+  stylize(cards);
+  cards.positionNode = Fn(() => {
+    const toCam = cameraPosition.sub(inst.xyz);
+    const far = float(1).sub(smoothstep(c.farFade[0], c.farFade[1], toCam.length()));
+    // Cards on the crown's far side hide behind its clump; collapsing them saves the overdraw.
+    const facing = smoothstep(c.backCull[0], c.backCull[1], dot(rotY(normalLocal, yaw), normalize(toCam)));
+    const corner = attribute('corner', 'vec2').mul(inst.w).mul(far).mul(facing);
+    const right = cameraWorldMatrix.element(0).xyz;
+    const up = cameraWorldMatrix.element(1).xyz;
+    const flutter = sin(time.mul(c.flutterSpeed).add(positionLocal.x.mul(3.1)).add(positionLocal.z.mul(2.3)).add(phase)).mul(c.flutter);
+    return placed(positionLocal).add(sway()).add(right.mul(corner.x)).add(up.mul(corner.y.add(flutter)));
+  })();
+  cards.normalNode = transformNormalToView(rotY(normalLocal, yaw));
+  const view = normalize(positionWorld.sub(cameraPosition));
+  const through = pow(max(dot(view, style.sunDir), 0), 4).mul(c.translucency).mul(clamp(style.sunDir.y.mul(4), 0, 1));
+  cards.emissiveNode = vertexColor().rgb.mul(sprite.rgb).mul(through);
+  return { bark, leaves, cards };
 }
 
 /** A shape geometry as an instanced geometry carrying one chunk's placements. */
@@ -158,9 +186,11 @@ export function buildForest(field, scene, physics) {
     const shape = shapes[variant][Number(shapeIndex)];
     const phases = new Float32Array(list.length);
     list.forEach((p, i) => { phases[i] = (p.x * 0.13 + p.z * 0.07) % (Math.PI * 2); });
-    for (const [part, material] of [['bark', materials.bark], ['leaves', materials.leaves]]) {
+    for (const [part, material] of [['bark', materials.bark], ['leaves', materials.leaves], ['cards', materials.cards]]) {
+      if (!shape[part]) continue;
       const mesh = new THREE.Mesh(instanced(shape[part], list, phases), material);
-      mesh.castShadow = true;
+      // Cards cast no shadow: the clump inside them already does, and alpha-cut shadows cost.
+      mesh.castShadow = part !== 'cards';
       mesh.receiveShadow = true;
       mesh.name = `${part}-${key}`;
       group.add(mesh);

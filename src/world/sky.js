@@ -181,6 +181,7 @@ export class Sky {
     this.sunDir.setFromSphericalCoords(1, phi, theta);
     this.dome.sunPosition.value.copy(this.sunDir);
     this.uSunDir.value.copy(this.sunDir);
+    style.sunDir.value.copy(this.sunDir);
 
     const night = elevation < -1;
     // At night the light swings to the moon, opposite the sun and a little higher.

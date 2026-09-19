@@ -29,6 +29,8 @@ export const style = {
   mid: uniform(cfg.ramp.mid),
   coolTint: uniform(new THREE.Color(cfg.cool.tint)),
   coolAmount: uniform(cfg.cool.amount),
+  // World direction toward the sun, kept current by the sky; foliage uses it for back-light.
+  sunDir: uniform(new THREE.Vector3(0, 1, 0)),
 };
 
 /** Lit 1, mid-tone `mid`, shade 0, with soft steps at `lo` and `hi` on dot(N, L). */
