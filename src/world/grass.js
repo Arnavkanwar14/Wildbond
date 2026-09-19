@@ -97,8 +97,10 @@ export function buildGrass(fieldTex, scene, trample = null) {
     const gx = i.mod(N);
     const gz = floor(i.div(N));
     const cell = vec2(gx, gz).sub(N.mul(0.5)).add(uOrigin);
-    // World-cell id: stable while the camera moves, so each blade keeps its identity.
-    const id = cell.x.add(4096).mul(8192).add(cell.y.add(4096));
+    // World-cell id: stable while the camera moves, so each blade keeps its identity. Kept under
+    // 2^24 so a float holds it exactly: (x+4096)*8192 reached 67M, where floats step by 4, so four
+    // neighbouring cells shared one seed and the meadow grew in ploughed-looking rows.
+    const id = cell.x.add(4096).mod(2048).mul(2048).add(cell.y.add(4096).mod(2048));
     const r1 = hash(id);
     const r2 = hash(id.add(1000003));
     const r3 = hash(id.add(2000003));

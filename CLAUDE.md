@@ -189,6 +189,10 @@ scripts/       headless real-GPU checks (browser.mjs)
   together ~1.5-2 ms; frames 11-12 ms in forest views. MEASURED: with Arnav's own game tab open
   and the battery at 7%, the GPU sat in P5 at 922 MHz and headless frames read 100+ ms - check
   `nvidia-smi` (pstate, utilization) before trusting any timing. `d2-look.mjs` = screenshots only.
+- **Grass rows fixed (2026-09-19, seen from the follow camera):** blade seeds used a float cell
+  id up to 67M; above 2^24 floats step by 4, so neighbouring cells shared a seed and the meadow
+  grew in ploughed rows. Ids now wrap at 2048 per axis (< 2^24). Any TSL `hash()` seed must stay
+  under 16.7M. Judge grass from scripts/checks/grass-look.mjs (player camera), not the fly camera.
 - **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
   Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
