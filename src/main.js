@@ -17,6 +17,7 @@ import { FlyCam } from './core/flycam.js';
 import { buildFieldTextures } from './world/fieldTextures.js';
 import { buildForest } from './world/forest.js';
 import { buildGrass } from './world/grass.js';
+import { createTrample } from './world/trample.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
@@ -71,7 +72,8 @@ async function boot() {
   const village = await step('Building Emberwick', 'village', () => buildVillage(field, gfx.scene, physics));
   const fieldTex = await step('Reading the land', 'fieldTextures', () => buildFieldTextures(field, village.footprints));
   const forest = await step('Growing the forests', 'forest', () => buildForest(field, gfx.scene, physics));
-  const grass = await step('Sowing the meadows', 'grass', () => buildGrass(fieldTex, gfx.scene));
+  const trample = createTrample();
+  const grass = await step('Sowing the meadows', 'grass', () => buildGrass(fieldTex, gfx.scene, trample));
   const river = await step('Filling Silverrun', 'river', () => buildRiver(field, gfx.scene));
   const sky = await step('Raising the sky', 'sky', () => new Sky(gfx));
 
@@ -99,7 +101,7 @@ async function boot() {
   const modes = new Modes();
 
   const game = {
-    gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, river, player, village, lineup, companion, wild,
+    gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, river, player, village, lineup, companion, wild,
     sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, weather: 'clear',
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},
@@ -230,6 +232,13 @@ async function boot() {
       modes.render(alpha, frameDt);
       sky.update(game.flying ? gfx.camera.position : player.position);
       grass.update(gfx.camera.position, sky.sunDir, gfx.camera.getWorldDirection(new THREE.Vector3()));
+      if (modes.name === 'explore') {
+        if (!game.flying) trample.stamp(player.position.x, player.position.z, trample.radius.apprentice, frameDt);
+        const cp = companion.built && companion.built.group.visible ? companion.built.group.position : null;
+        if (cp) trample.stamp(cp.x, cp.z, trample.radius.creature, frameDt);
+        for (const c of wild.creatures) if (c.group) trample.stamp(c.group.position.x, c.group.position.z, trample.radius.creature, frameDt);
+      }
+      trample.update(frameDt);
       const gp = game.flying ? gfx.camera.position : player.position;
       gfx.grade.update(frameDt, field.zoneAt(gp.x, gp.z)?.id ?? null);
       gfx.render();

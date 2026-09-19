@@ -41,7 +41,7 @@ function bladeGeometry(segments) {
   return geo;
 }
 
-export function buildGrass(fieldTex, scene) {
+export function buildGrass(fieldTex, scene, trample = null) {
   const perSide = Math.round((cfg.radius * 2) / cfg.spacing);
   const geo = bladeGeometry(cfg.segments);
   geo.instanceCount = perSide * perSide;
@@ -113,7 +113,25 @@ export function buildGrass(fieldTex, scene) {
     // Wildflowers: a share of blades, more in the meadow, carry a coloured head.
     const flowerOdds = mix(float(cfg.flowers.chance), float(cfg.flowers.meadowChance), growth.g);
     const flower = step(hash(id.add(4000037)), flowerOdds);
-    const h = mix(lawn, meadow, smoothstep(0.15, 0.7, growth.g)).mul(alive).mul(trodden).mul(clumpH).mul(mix(float(1), float(cfg.flowers.height), flower));
+    // Trample: pressed blades lose height and lean away from the press, down the slope of the
+    // trample field (sampled a texel either side), so a trail parts rather than just shrinks.
+    let press = float(0);
+    let awayX = float(0);
+    let awayZ = float(0);
+    if (trample) {
+      const tuv = xz.div(trample.worldSize);
+      const e = 1 / trample.texture.image.width;
+      press = texture(trample.texture, tuv).level(0).r;
+      const gx = texture(trample.texture, tuv.add(vec2(e, 0))).level(0).r.sub(texture(trample.texture, tuv.sub(vec2(e, 0))).level(0).r);
+      const gz = texture(trample.texture, tuv.add(vec2(0, e))).level(0).r.sub(texture(trample.texture, tuv.sub(vec2(0, e))).level(0).r);
+      const gl = max(length(vec2(gx, gz)), 1e-4);
+      // Flat ground at the heart of a press has no slope; lean along the blade's own yaw there.
+      const edge = smoothstep(0.0, 0.08, gl);
+      awayX = mix(sin(r1.mul(6.2831)), gx.negate().div(gl), edge);
+      awayZ = mix(cos(r1.mul(6.2831)), gz.negate().div(gl), edge);
+    }
+    const flat = float(1).sub(press.mul(cfg.trample.flatten));
+    const h = mix(lawn, meadow, smoothstep(0.15, 0.7, growth.g)).mul(alive).mul(trodden).mul(clumpH).mul(mix(float(1), float(cfg.flowers.height), flower)).mul(flat);
     const t = positionLocal.y;
     const yaw = r1.mul(6.2831);
 
@@ -130,8 +148,9 @@ export function buildGrass(fieldTex, scene) {
     const cy = cos(yaw);
     const sy = sin(yaw);
     // Blade faces along its yaw; wind pushes every blade along the same world direction.
-    const offX = side.mul(cy).add(lean.mul(0.35).mul(sy)).add(wind.mul(t).mul(t).mul(h).mul(0.9));
-    const offZ = float(0).sub(side.mul(sy)).add(lean.mul(0.35).mul(cy)).add(wind.mul(t).mul(t).mul(h).mul(0.35));
+    const pushed = press.mul(cfg.trample.lean).mul(t).mul(h);
+    const offX = side.mul(cy).add(lean.mul(0.35).mul(sy)).add(wind.mul(t).mul(t).mul(h).mul(0.9)).add(awayX.mul(pushed));
+    const offZ = float(0).sub(side.mul(sy)).add(lean.mul(0.35).mul(cy)).add(wind.mul(t).mul(t).mul(h).mul(0.35)).add(awayZ.mul(pushed));
 
     vT.assign(t);
     vMeadow.assign(growth.g);
@@ -142,7 +161,7 @@ export function buildGrass(fieldTex, scene) {
     // A soft normal: mostly up, leaning toward the blade's face, so fields light like a fur.
     vNormal.assign(normalize(vec3(sy.mul(0.45), 1, cy.mul(0.45))));
 
-    return vec3(xz.x.add(offX), ground.add(t.mul(h)), xz.y.add(offZ));
+    return vec3(xz.x.add(offX), ground.add(t.mul(h).mul(float(1).sub(press.mul(t).mul(0.35)))), xz.y.add(offZ));
   })();
 
   const rootColor = mix(mix(tRoot, mRoot, vMeadow), fRoot, vForest);

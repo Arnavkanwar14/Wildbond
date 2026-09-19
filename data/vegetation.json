@@ -181,6 +181,16 @@
     },
     "translucency": 0.12,
     "greenInMeadow": 0.72,
+    "trample": {
+      "_comment": "D1 trample trails. size x size R8 texels over worldSize metres, wrapping. rise/decay per second (decay 0.15 = a full press springs back in ~7 s; 0.3 faded before the camera saw it). flatten: share of height lost at full press; lean: tip push away from the press, in blade heights. Radii in metres. Test: scripts/checks/d1-trample.mjs.",
+      "size": 128,
+      "worldSize": 64,
+      "rise": 5,
+      "decay": 0.15,
+      "flatten": 0.75,
+      "lean": 1.0,
+      "radius": { "apprentice": 0.55, "creature": 0.5 }
+    },
     "lawnHeight": [
       0.1,
       0.28
