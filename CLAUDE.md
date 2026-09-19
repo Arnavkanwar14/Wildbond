@@ -157,8 +157,18 @@ scripts/       headless real-GPU checks (browser.mjs)
   15 ms, zero shader builds in play. Cost: warm-up takes ~28 s on a COLD shader cache (fresh
   profile), far less once the browser has cached pipelines. Unverified after this change: a full
   battle run (`scripts/checks/c5-motion.mjs` must wait for `timings.warm`).
-- **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1 (partly).
-  Remaining in order: verify battle; Sunmeadow noon still too yellow; D1 trample trails; D2 leaf
+- **D1 finished (2026-09-19, Opus):** Sunmeadow meadow blades moved to yellow-green (#3f5424/#a9c45a,
+  greenInMeadow 0.72) and its grade softened - noon read as straw. Trample (`src/world/trample.js`):
+  world-anchored WRAPPING 128x128 R8 texture over 64 m (no data shifting as the player moves), CPU
+  stamp+decay per frame, blades flatten and lean down its gradient; decay 0.15/s (0.3 faded before
+  a camera saw it). Grass LOD: dense layer within 14 m + a 0.34 m-spacing wider-blade ring out to
+  32 m, crossfaded; `grass.mesh` is now a Group of both. Sunmeadow noon 15.4 -> 12.0 ms median.
+  MEASURED: the laptop GPU sometimes runs throttled - the same view read 27 ms in one run and
+  15 ms in the next. Always compare A/B inside ONE page session (scripts/checks/meadow-repeat.mjs
+  alternates 5x), never across runs. Canvas readback returns zeros while the loop runs; judge
+  colour from page.shot screenshots (scripts/checks/tone.mjs).
+- **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1; battle re-verified.
+  Remaining in order: D2 leaf
   cards; D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
 

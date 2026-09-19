@@ -42,21 +42,12 @@ function bladeGeometry(segments) {
 }
 
 export function buildGrass(fieldTex, scene, trample = null) {
-  const perSide = Math.round((cfg.radius * 2) / cfg.spacing);
-  const geo = bladeGeometry(cfg.segments);
-  geo.instanceCount = perSide * perSide;
-  // The mesh sits at the origin and blades carry world positions; bounds are meaningless.
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
-
-  const uOrigin = uniform(new THREE.Vector2());       // camera cell, in whole grid steps
   const uCamera = uniform(new THREE.Vector3());
   const uSun = uniform(new THREE.Vector3(0, 1, 0));
   // A trodden clearing (x, z, radius) where blades stand at uClearHeight of their height: a battle
   // in a meadow would otherwise hide a knee-high creature completely. Radius 0 means none.
   const uClear = uniform(new THREE.Vector3(0, 0, 0));
   const uClearHeight = uniform(1);
-  const N = float(perSide);
-  const spacing = float(cfg.spacing);
   const half = float(fieldTex.half);
   const size = float(fieldTex.size);
 
@@ -80,6 +71,25 @@ export function buildGrass(fieldTex, scene, trample = null) {
   const flowerB = uniform(color(cfg.flowers.colors[1]));
   const flowerC = uniform(color(cfg.flowers.colors[2]));
 
+  // Two layers: dense blades near the camera, and a sparser ring of wider blades beyond, which
+  // crossfade over the last 20% of the near radius. Same look, about half the blades.
+  const lod = cfg.lod;
+  const layers = [
+    { name: 'grass', radius: lod.nearRadius, spacing: cfg.spacing, width: 1, inner: 0, fadeStart: lod.band, ahead: lod.nearAhead },
+    { name: 'grass-far', radius: cfg.radius, spacing: lod.farSpacing, width: lod.farWidth, inner: lod.nearRadius, fadeStart: cfg.fadeStart, ahead: cfg.aheadFraction },
+  ].map((L) => layer(L));
+  const blades = layers.reduce((n, l) => n + l.count, 0);
+
+  function layer(L) {
+  const perSide = Math.round((L.radius * 2) / L.spacing);
+  const geo = bladeGeometry(cfg.segments);
+  geo.instanceCount = perSide * perSide;
+  // The mesh sits at the origin and blades carry world positions; bounds are meaningless.
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  const uOrigin = uniform(new THREE.Vector2());       // camera cell, in whole grid steps
+  const N = float(perSide);
+  const spacing = float(L.spacing);
+
   const material = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
 
   material.positionNode = Fn(() => {
@@ -99,8 +109,10 @@ export function buildGrass(fieldTex, scene, trample = null) {
     const ground = texture(fieldTex.height, uv).level(0).r;
     const growth = texture(fieldTex.growth, uv).level(0);
 
-    const dist = length(xz.sub(uCamera.xz)).div(cfg.radius);
-    const fade = float(1).sub(smoothstep(cfg.fadeStart, 1.0, dist));
+    const metres = length(xz.sub(uCamera.xz));
+    const dist = metres.div(L.radius);
+    let fade = float(1).sub(smoothstep(L.fadeStart, 1.0, dist));
+    if (L.inner > 0) fade = fade.mul(smoothstep(L.inner * lod.band, L.inner, metres));
     const alive = smoothstep(cfg.densityCut, cfg.densityCut + 0.2, growth.r.sub(r3.mul(0.35))).mul(fade);
 
     const lawn = mix(float(cfg.lawnHeight[0]), float(cfg.lawnHeight[1]), r4);
@@ -142,7 +154,7 @@ export function buildGrass(fieldTex, scene, trample = null) {
     const lean = float(cfg.bend).add(wind).mul(t).mul(t).mul(h);
 
     // A rounded leaf, not a spike: an elliptical width profile, and a wider head on flowers.
-    const width = float(cfg.bladeWidth).mul(pow(float(1).sub(t.mul(t)), 0.5)).mul(alive)
+    const width = float(cfg.bladeWidth * L.width).mul(pow(float(1).sub(t.mul(t)), 0.5)).mul(alive)
       .mul(mix(float(1), float(cfg.flowers.headWidth), flower.mul(smoothstep(0.55, 0.85, t))));
     const side = positionLocal.x.mul(width);
     const cy = cos(yaw);
@@ -186,17 +198,32 @@ export function buildGrass(fieldTex, scene, trample = null) {
   mesh.frustumCulled = false;
   mesh.castShadow = false;
   mesh.receiveShadow = true;
-  mesh.name = 'grass';
+  mesh.name = L.name;
   scene.add(mesh);
-
   return {
     mesh,
-    blades: geo.instanceCount,
-    /** The blade square sits ahead of the camera, so the same blade count covers what is seen. */
+    count: geo.instanceCount,
+    place(cameraPos, forward) {
+      const ox = cameraPos.x + (forward ? forward.x * L.radius * L.ahead : 0);
+      const oz = cameraPos.z + (forward ? forward.z * L.radius * L.ahead : 0);
+      uOrigin.value.set(Math.round(ox / L.spacing), Math.round(oz / L.spacing));
+    },
+  };
+  }
+
+  // One handle for both layers: `mesh` stands for the pair so callers can hide grass as a whole.
+  const group = new THREE.Group();
+  group.name = 'grass';
+  for (const l of layers) { scene.remove(l.mesh); group.add(l.mesh); }
+  scene.add(group);
+
+  return {
+    mesh: group,
+    layers,
+    blades,
+    /** The blade squares sit ahead of the camera, so the same blade count covers what is seen. */
     update(cameraPos, sunDir, forward = null) {
-      const ox = cameraPos.x + (forward ? forward.x * cfg.radius * cfg.aheadFraction : 0);
-      const oz = cameraPos.z + (forward ? forward.z * cfg.radius * cfg.aheadFraction : 0);
-      uOrigin.value.set(Math.round(ox / cfg.spacing), Math.round(oz / cfg.spacing));
+      for (const l of layers) l.place(cameraPos, forward);
       uCamera.value.copy(cameraPos);
       if (sunDir) uSun.value.copy(sunDir);
     },

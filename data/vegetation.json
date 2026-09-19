@@ -181,6 +181,14 @@
     },
     "translucency": 0.12,
     "greenInMeadow": 0.72,
+    "lod": {
+      "_comment": "D1 LOD 2026-09-19: dense blades within nearRadius (m), a ring of farSpacing blades farWidth x wider out to radius; the two crossfade from band x nearRadius. Full-density grass cost ~4.4 ms in the Sunmeadow noon view and scaled with blade count. Test: scripts/checks/meadow-repeat.mjs median <= 14 ms, d1-trample screenshots still read as a full meadow.",
+      "nearRadius": 14,
+      "nearAhead": 0.35,
+      "band": 0.8,
+      "farSpacing": 0.34,
+      "farWidth": 1.7
+    },
     "trample": {
       "_comment": "D1 trample trails. size x size R8 texels over worldSize metres, wrapping. rise/decay per second (decay 0.15 = a full press springs back in ~7 s; 0.3 faded before the camera saw it). flatten: share of height lost at full press; lean: tip push away from the press, in blade heights. Radii in metres. Test: scripts/checks/d1-trample.mjs.",
       "size": 128,
