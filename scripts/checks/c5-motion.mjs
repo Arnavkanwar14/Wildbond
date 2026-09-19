@@ -24,6 +24,8 @@ export default async function (page) {
     g.battle.autoChoose = (o) => ({ kind: 'move', moveId: o.moves[0].id });
     g.debugBattle('thistlewisp', 2);
     const t0 = performance.now();
+    // Wait for the battle to begin (entering is async), then for it to end.
+    while (g.modes.name !== 'battle' && performance.now() - t0 < 15000) await new Promise((r) => setTimeout(r, 100));
     while (g.modes.name !== 'explore' && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 250));
     out.battle = { result: g.battle.outcome && g.battle.outcome.result, log: g.battle.log.join(' ') };
     return out;

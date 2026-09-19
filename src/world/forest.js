@@ -15,9 +15,12 @@ import {
 import veg from '../../data/vegetation.json';
 import { createNoise, mulberry32 } from './noise.js';
 import { TREE_BUILDERS, spriteAtlas } from '../art/trees.js';
+import { polylineDistance } from './heightfield.js';
 import { stylize, brush, style } from '../render/stylized.js';
 
 const cfg = veg.trees;
+
+const range2 = (r, [a, b]) => a + r() * (b - a);
 
 function pickVariant(weights, r) {
   const entries = Object.entries(weights);
@@ -138,10 +141,16 @@ export function buildForest(field, scene, physics) {
         const zone = field.zoneAt(x, z);
         if (zone && avoid.zones.includes(zone.id)) continue;
         const sp = field.splatAt(x, z);
-        if (sp.road > avoid.road || sp.sand > avoid.sand) continue;
+        if (sp.road > avoid.road || (!biome.allowSand && sp.sand > avoid.sand)) continue;
         const n = field.normalAt(x, z);
         const slope = Math.sqrt(1 - n.y * n.y) / Math.max(n.y, 0.01);
-        if (slope > avoid.maxSlope) continue;
+        if (slope > (biome.maxSlope ?? avoid.maxSlope)) continue;
+        if (biome.slope && (slope < biome.slope[0] || slope > biome.slope[1])) continue;
+        // River banks: a band of distance from the river's centre line.
+        if (biome.river) {
+          const d = polylineDistance(x, z, hv.river.points).d;
+          if (d < biome.river[0] || d > biome.river[1]) continue;
+        }
         const y = field.heightAt(x, z);
 
         if (biome.wilds) {
@@ -162,6 +171,33 @@ export function buildForest(field, scene, physics) {
           scale: 0.8 + r() * 0.45,
         });
       }
+    }
+  }
+
+  // Set pieces: a wall of big rocks across the road at a gate (the Boulder Gate; G3's Smash
+  // clears the placements tagged with its id).
+  for (const wall of cfg.walls || []) {
+    const gate = hv.gates.find((g) => g.id === wall.gate);
+    if (!gate) continue;
+    const [gx, gz] = gate.position;
+    // Wall runs across the nearest road segment's direction.
+    let best = { d: Infinity, tx: 1, tz: 0 };
+    for (const road of hv.roads) {
+      for (let k = 0; k < road.points.length - 1; k += 1) {
+        const [ax, az] = road.points[k];
+        const [bx, bz] = road.points[k + 1];
+        const d = polylineDistance(gx, gz, [road.points[k], road.points[k + 1]]).d;
+        if (d < best.d) { const len = Math.hypot(bx - ax, bz - az); best = { d, tx: (bx - ax) / len, tz: (bz - az) / len }; }
+      }
+    }
+    for (let k = 0; k < wall.count; k += 1) {
+      const t = (k - (wall.count - 1) / 2) * wall.spacing;
+      const x = gx - best.tz * t + (r() - 0.5) * 0.6;
+      const z = gz + best.tx * t + (r() - 0.5) * 0.6;
+      placements.push({
+        variant: wall.variant, shape: Math.floor(r() * shapes[wall.variant].length),
+        x, y: field.heightAt(x, z) - 0.25, z, rot: r() * Math.PI * 2, scale: range2(r, wall.scale), gate: wall.gate,
+      });
     }
   }
 
@@ -203,7 +239,8 @@ export function buildForest(field, scene, physics) {
   if (physics) {
     for (const p of placements) {
       if (!cfg.variants[p.variant].collider) continue;
-      const radius = cfg.variants[p.variant].collider * p.scale;
+      // Rocks size their collider from the shape itself; trees from the variant.
+      const radius = (shapes[p.variant][p.shape].collider ?? cfg.variants[p.variant].collider) * p.scale;
       physics.addCylinder({ x: p.x, y: p.y + 2, z: p.z }, 2, radius);
     }
   }

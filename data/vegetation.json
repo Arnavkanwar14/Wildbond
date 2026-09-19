@@ -101,6 +101,133 @@
         "cardDensity": 8,
         "cardGrow": 1.15,
         "_comment": "cardDensity/cardGrow: multipliers on trees.cards perArea and size - a bush clump (0.55-1 m) got only 3 tiny cards at the tree rate and read as a bare blob. Tuned same day: grow 1.8 read as giant leaves up close; 8 x density at 1.15 x size."
+      },
+      "rockSmall": {
+        "detail": 1,
+        "cuts": [
+          7,
+          11
+        ],
+        "cutDepth": [
+          0.3,
+          0.62
+        ],
+        "stretch": [
+          [
+            1.0,
+            1.4
+          ],
+          [
+            0.55,
+            0.85
+          ],
+          [
+            0.85,
+            1.2
+          ]
+        ],
+        "base": 0.35,
+        "bury": 0.08,
+        "colors": [
+          "#6a655c",
+          "#736b5f",
+          "#5f5c57",
+          "#6e6356"
+        ],
+        "moss": "#3f5229",
+        "mossUp": 0.72,
+        "shapes": 4,
+        "size": [
+          0.3,
+          0.55
+        ],
+        "collider": 0,
+        "_comment": "D4 rocks 2026-09-19 (src/art/rocks.js): icosahedron cut by `cuts` random planes at cutDepth, squashed by stretch x/y/z ranges, flat base, flat-shaded; colors per shape, moss tint on up-facing facets. size in m. collider: 0 = walk-through; otherwise the shape's own radius is used. Test: scripts/checks/d4-rocks.mjs (>= 300 rocks, frame A/B). Tuned same day: 4-7 shallow cuts at detail 1-2 read as pale geodesic domes; 7-11 cuts at 0.3-0.62, detail 1, darker warm greys, moss as a cap on up-facing facets (random-per-face moss read as a patchwork).",
+        "mossAmount": 0.7
+      },
+      "rockMedium": {
+        "detail": 1,
+        "cuts": [
+          7,
+          11
+        ],
+        "cutDepth": [
+          0.3,
+          0.62
+        ],
+        "stretch": [
+          [
+            1.0,
+            1.4
+          ],
+          [
+            0.55,
+            0.85
+          ],
+          [
+            0.85,
+            1.2
+          ]
+        ],
+        "base": 0.35,
+        "bury": 0.08,
+        "colors": [
+          "#6a655c",
+          "#736b5f",
+          "#5f5c57",
+          "#6e6356"
+        ],
+        "moss": "#3f5229",
+        "mossUp": 0.72,
+        "shapes": 4,
+        "size": [
+          0.8,
+          1.3
+        ],
+        "collider": 1,
+        "mossAmount": 0.7
+      },
+      "rockLarge": {
+        "detail": 1,
+        "cuts": [
+          7,
+          11
+        ],
+        "cutDepth": [
+          0.3,
+          0.62
+        ],
+        "stretch": [
+          [
+            1.0,
+            1.4
+          ],
+          [
+            0.55,
+            0.85
+          ],
+          [
+            0.85,
+            1.2
+          ]
+        ],
+        "base": 0.35,
+        "bury": 0.08,
+        "colors": [
+          "#6a655c",
+          "#736b5f",
+          "#5f5c57",
+          "#6e6356"
+        ],
+        "moss": "#3f5229",
+        "mossUp": 0.72,
+        "shapes": 3,
+        "size": [
+          1.8,
+          2.8
+        ],
+        "collider": 1,
+        "mossAmount": 0.7
       }
     },
     "biomes": [
@@ -174,6 +301,62 @@
         "minWeight": 0.5,
         "clearingScale": 0.02,
         "clearingCut": 0.25
+      },
+      {
+        "id": "rock-slopes",
+        "splat": "rock",
+        "variants": {
+          "rockSmall": 0.5,
+          "rockMedium": 0.35,
+          "rockLarge": 0.15
+        },
+        "spacing": 8,
+        "minWeight": 0.35,
+        "maxSlope": 2.5,
+        "clearingScale": 0.03,
+        "clearingCut": -0.35
+      },
+      {
+        "id": "slope-stones",
+        "variants": {
+          "rockSmall": 0.65,
+          "rockMedium": 0.35
+        },
+        "slope": [
+          0.3,
+          0.9
+        ],
+        "spacing": 12,
+        "clearingScale": 0.04,
+        "clearingCut": 0.0
+      },
+      {
+        "id": "river-stones",
+        "variants": {
+          "rockSmall": 0.6,
+          "rockMedium": 0.4
+        },
+        "river": [
+          7.2,
+          11
+        ],
+        "allowSand": true,
+        "spacing": 4,
+        "clearingScale": 0.05,
+        "clearingCut": -0.1
+      },
+      {
+        "id": "meadow-stones",
+        "splat": "grass",
+        "variants": {
+          "rockSmall": 0.6,
+          "rockMedium": 0.3,
+          "rockLarge": 0.1
+        },
+        "spacing": 28,
+        "minWeight": 0.4,
+        "clearingScale": 0.02,
+        "clearingCut": 0.1
       }
     ],
     "avoid": {
@@ -234,7 +417,20 @@
       ],
       "normalUp": 0.35,
       "lighten": 1.12
-    }
+    },
+    "walls": [
+      {
+        "_comment": "Set-piece rock walls across a gate's road; placements carry `gate` so G3 Smash can clear them.",
+        "gate": "boulders",
+        "variant": "rockLarge",
+        "count": 5,
+        "spacing": 3.4,
+        "scale": [
+          1.45,
+          1.7
+        ]
+      }
+    ]
   },
   "grass": {
     "radius": 32,
