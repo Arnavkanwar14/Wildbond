@@ -105,6 +105,14 @@ scripts/       headless real-GPU checks (browser.mjs)
   (557 -> 48 vertex programs). Check: `node scripts/browser.mjs scripts/checks/a-image.mjs`.
   Open: p95 at 1584x755 is 18-26 ms (noisy), 1080p budget needs Phase D grass LOD; CSM parked.
 
+- **2026-09-19 Phase B (stylized surface) committed.** `src/render/stylized.js` + `data/style.json`:
+  `stylize(material)` wraps the material's own lighting model so direct light follows a feathered
+  two-step ramp with a sky-tinted cool fill (specular, sheen, shadows kept; one shared set of
+  uniforms, so no new shaders); `brush()` paints Worley strokes on bind-pose position; inverted-hull
+  ink outlines on creatures and the apprentice only. Applied to creatures, apprentice, trees,
+  village and terrain. Lineup moved to the south half of the square (18 species, 3 rows).
+  Check: `node scripts/browser.mjs scripts/checks/b-style.mjs`. Next: Phase C (creatures v3).
+
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
 limit, one stalled. That work is done inline, in stage order; their reserved paths are free.
@@ -156,6 +164,12 @@ limit, one stalled. That work is done inline, in stage order; their reserved pat
 - A full-screen additive dome costs ~2 ms even when its colour is zero: toggle `visible`.
 - TSL colours from JSON must go through `color(hex)`; `vec3('#hex')` emits invalid WGSL.
 - Bench noise between headless runs is +-30%; compare A/B inside one run (`cost-probe.mjs` style).
+- Tube and lathe pieces came out wound inward. Invisible with normal lighting, but a back-face
+  outline hull then painted over the whole body. `part()` now flips any piece with negative
+  signed volume and any piece whose normals point at its centroid (`orientOutward`).
+- To restyle lighting without a custom material, wrap `material.setupLightingModel` and rescale
+  `lightColor` inside the model's `direct()`; add a `customProgramCacheKey` suffix so the wrapped
+  and unwrapped variants never share a cached program.
 - The dev server does not survive a session: check `http://localhost:5180/src/main.js` before a
   headless check, and start `npx vite` in the background if it fails (a dead server looks like a
   boot that never finishes).

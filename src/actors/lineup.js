@@ -5,9 +5,10 @@ import * as THREE from 'three/webgpu';
 import { buildCreature, SPECIES_IDS } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 
-// Between the lodge and the hearth, viewed from the lodge side: from the south the hearth stood
-// between the camera and the creatures. Rows run away from the camera.
-const SPOT = { x: 18, z: 140, spacing: 2.2, rowGap: 2.6, perRow: 4, camBack: 5, camHeight: 5.5 };
+// On the open south half of the square, rows stepping back toward the hearth (z = 150), the
+// camera south of them looking north. North of the hearth the camera ended up in the lodge
+// porch once 18 species needed three rows. dir is the row direction along z.
+const SPOT = { x: 18, z: 162, dir: -1, spacing: 1.9, rowGap: 2.3, perRow: 6, camBack: 5.5, camHeight: 4.5 };
 
 export class Lineup {
   constructor({ scene, field, fly, ui }) {
@@ -40,9 +41,10 @@ export class Lineup {
       const inRow = Math.min(SPOT.perRow, count - row * SPOT.perRow);
       const col = i - row * SPOT.perRow;
       const x = SPOT.x + (col - (inRow - 1) / 2) * SPOT.spacing;
-      const z = SPOT.z + row * SPOT.rowGap;
+      const z = SPOT.z + SPOT.dir * row * SPOT.rowGap;
       c.group.position.set(x, this.field.heightAt(x, z), z);
-      c.group.rotation.y = Math.PI - 0.65;   // toward the camera, three-quarter: head-on hides a quadruped's body
+      // Toward the camera, three-quarter: head-on hides a quadruped's body.
+      c.group.rotation.y = (SPOT.dir > 0 ? Math.PI : 0) - 0.65;
       this.scene.add(c.group);
       const anim = new Animator(c.group, c.clips, 0.2);
       anim.set('idle');
@@ -54,8 +56,8 @@ export class Lineup {
     });
 
     const depth = (rows - 1) * SPOT.rowGap;
-    const mid = new THREE.Vector3(SPOT.x, y + 0.3, SPOT.z + depth / 2);
-    this.fly.lookFrom(new THREE.Vector3(SPOT.x, y + SPOT.camHeight, SPOT.z - SPOT.camBack), mid);
+    const mid = new THREE.Vector3(SPOT.x, y + 0.3, SPOT.z + SPOT.dir * depth / 2);
+    this.fly.lookFrom(new THREE.Vector3(SPOT.x, y + SPOT.camHeight, SPOT.z - SPOT.dir * SPOT.camBack), mid);
   }
 
   /** Frames one creature closely, for judging detail. */
@@ -64,7 +66,7 @@ export class Lineup {
     if (!e) return;
     const y = e.c.group.position.y;
     const h = e.c.height;
-    this.fly.lookFrom(new THREE.Vector3(e.x + 0.35, y + h * 0.75, e.z - Math.max(1.1, h * 1.9)), new THREE.Vector3(e.x, y + h * 0.42, e.z));
+    this.fly.lookFrom(new THREE.Vector3(e.x + 0.35, y + h * 0.75, e.z - SPOT.dir * Math.max(1.1, h * 1.9)), new THREE.Vector3(e.x, y + h * 0.42, e.z));
   }
 
   close() {

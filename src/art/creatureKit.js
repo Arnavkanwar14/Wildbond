@@ -7,6 +7,8 @@ import {
   time, sin,
 } from 'three/tsl';
 import { skin, part } from './skeleton.js';
+import { stylize, brush, bindPosition } from '../render/stylized.js';
+import style from '../../data/style.json';
 
 export { defineSkeleton, skin, part, assemble, rot, pos, clip } from './skeleton.js';
 export { tube } from './tube.js';
@@ -116,8 +118,10 @@ export function creatureMaterials(spec) {
     sheenColor: new THREE.Color(spec.colors.body),
     clearcoat: fur ? 0 : 0.12,
     clearcoatRoughness: 0.45,
+    specularIntensity: style.creatureSpecular,
   });
-  body.colorNode = vec4(vertexColor().rgb, 1);
+  body.colorNode = vec4(vertexColor().rgb.mul(brush(bindPosition, 'creature')), 1);
+  stylize(body);
   const viewDir = normalize(vec3(0).sub(positionView));
   const fresnel = pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), 3);
   body.emissiveNode = u.rim.mul(fresnel).mul(u.rimStrength);
@@ -129,8 +133,9 @@ export function creatureMaterials(spec) {
   const sclera = new THREE.MeshStandardNodeMaterial({ roughness: 0.22 });
   sclera.colorNode = vec4(vertexColor().rgb, 1);
 
-  const accent = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.58, clearcoat: 0.08, clearcoatRoughness: 0.5 });
-  accent.colorNode = vec4(vertexColor().rgb, 1);
+  const accent = new THREE.MeshPhysicalNodeMaterial({ roughness: 0.58, clearcoat: 0.08, clearcoatRoughness: 0.5, specularIntensity: style.creatureSpecular });
+  accent.colorNode = vec4(vertexColor().rgb.mul(brush(bindPosition, 'creature')), 1);
+  stylize(accent);
   const pulse = sin(time.mul(u.pulseRate)).mul(u.pulseDepth).add(u.pulseBase);
   accent.emissiveNode = u.accent.mul(u.accentGlow).mul(pulse);
 
@@ -139,6 +144,7 @@ export function creatureMaterials(spec) {
     sheen: 0.6, sheenColor: new THREE.Color(spec.colors.wingSpot || spec.colors.accent),
   });
   wing.colorNode = vec4(vertexColor().rgb, 1);
+  stylize(wing);
   wing.opacityNode = u.wingOpacity;
   wing.emissiveNode = vertexColor().rgb.mul(u.wingGlow);
 

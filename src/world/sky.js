@@ -16,6 +16,7 @@ import {
 import render from '../../data/render.json';
 import cfg from '../../data/daynight.json';
 import { smoothstep as sstep, mulberry32 } from './noise.js';
+import { style } from '../render/stylized.js';
 
 /** Samples a [[elevation, value], ...] ramp; values are hex colours or numbers. */
 function ramp(stops, elevation) {
@@ -192,6 +193,8 @@ export class Sky {
     this.light.target.updateMatrixWorld();
 
     this.ambient.color.set(ramp(cfg.skyAmbient, elevation));
+    // The shade side of every stylized surface takes the sky's colour.
+    style.coolTint.value.set(ramp(cfg.skyAmbient, elevation));
     this.ambient.groundColor.set(ramp(cfg.groundAmbient, elevation));
     this.ambient.intensity = ramp(cfg.ambientIntensity, elevation);
 

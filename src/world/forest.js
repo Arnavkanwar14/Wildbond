@@ -14,6 +14,7 @@ import {
 import veg from '../../data/vegetation.json';
 import { createNoise, mulberry32 } from './noise.js';
 import { TREE_BUILDERS } from '../art/trees.js';
+import { stylize, brush } from '../render/stylized.js';
 
 const cfg = veg.trees;
 
@@ -38,12 +39,14 @@ function makeMaterials() {
   const placed = (local) => rotY(local.mul(inst.w), yaw).add(inst.xyz);
 
   const bark = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
-  bark.colorNode = vertexColor();
+  bark.colorNode = vertexColor().rgb.mul(brush(positionLocal, 'tree'));
+  stylize(bark);
   bark.positionNode = placed(positionLocal);
   bark.normalNode = transformNormalToView(rotY(normalLocal, yaw));
 
   const leaves = new THREE.MeshStandardNodeMaterial({ roughness: 0.78, metalness: 0 });
-  leaves.colorNode = vertexColor();
+  leaves.colorNode = vertexColor().rgb.mul(brush(positionLocal, 'tree'));
+  stylize(leaves);
   // Sway grows with height up the tree; each instance has its own phase so a forest does not
   // move as one block.
   leaves.positionNode = Fn(() => {

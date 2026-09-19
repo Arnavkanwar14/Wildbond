@@ -4,7 +4,8 @@
 // bones are left out of every clip on purpose - Player drives them with secondary motion,
 // so they swing from the character's actual movement instead of repeating a loop.
 import * as THREE from 'three/webgpu';
-import { uniform, color, float } from 'three/tsl';
+import { uniform, color, float, materialColor, vec4 } from 'three/tsl';
+import { stylize, brush, bindPosition, addOutlines } from '../render/stylized.js';
 import { defineSkeleton, skin, part, assemble, rot, pos, clip, swing } from './skeleton.js';
 import look from '../../data/apprentice.json';
 
@@ -114,6 +115,11 @@ function materials() {
   const metal = new THREE.MeshStandardNodeMaterial({ color: look.metal, roughness: 0.35, metalness: 0.9 });
   const glow = new THREE.MeshStandardNodeMaterial({ color: '#1a1408', roughness: 0.4 });
   glow.emissiveNode = color(look.lanternGlow.color).mul(bond);
+  for (const m of [cloak, tunic, skinMat, leather, scarf]) {
+    m.colorNode = vec4(materialColor.rgb.mul(brush(bindPosition, 'apprentice')), 1);
+    stylize(m);
+  }
+  stylize(metal);
   return { mats: { cloak, tunic, skin: skinMat, leather, scarf, metal, glow }, bond };
 }
 
@@ -243,6 +249,7 @@ export function buildApprentice() {
   const pieces = buildGeometry(rig);
   const { mats, bond } = materials();
   const { group, meshes } = assemble(rig, pieces, mats);
+  addOutlines(group, [meshes.cloak, meshes.tunic, meshes.skin, meshes.leather, meshes.scarf], 'apprentice');
 
   // A small warm light in the lantern: at night it is the only light the apprentice carries.
   const light = new THREE.PointLight(new THREE.Color(look.lanternGlow.color), 0, look.lanternGlow.lightDistance, 2);

@@ -83,16 +83,53 @@ export function skin(geo, rig, boneNames, falloff = 4) {
   return geo;
 }
 
-/** Normalises attributes so parts from different primitives merge. */
+/**
+ * Normalises attributes so parts from different primitives merge, and makes every closed piece
+ * wind outward with outward normals. Tubes and lathes came out inside-out, which is invisible
+ * with double-sided lighting but made back-face outline hulls paint over the whole body.
+ */
 export function part(geo) {
-  const g = geo.index ? geo : geo;
+  const g = geo;
   if (g.attributes.uv) g.deleteAttribute('uv');
   if (!g.index) {
     const count = g.attributes.position.count;
     g.setIndex(Array.from({ length: count }, (_, i) => i));
   }
   if (!g.attributes.normal) g.computeVertexNormals();
+  orientOutward(g);
   return g;
+}
+
+function orientOutward(g) {
+  const pos = g.attributes.position;
+  const nrm = g.attributes.normal;
+  const idx = g.index.array;
+  const c = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 1) c.x += pos.getX(i), c.y += pos.getY(i), c.z += pos.getZ(i);
+  c.divideScalar(pos.count || 1);
+  // Signed volume about the centroid: negative means the triangles wind inward.
+  const a = new THREE.Vector3(); const b = new THREE.Vector3(); const d = new THREE.Vector3();
+  let volume = 0;
+  for (let t = 0; t < idx.length; t += 3) {
+    a.fromBufferAttribute(pos, idx[t]).sub(c);
+    b.fromBufferAttribute(pos, idx[t + 1]).sub(c);
+    d.fromBufferAttribute(pos, idx[t + 2]).sub(c);
+    volume += a.dot(b.cross(d));
+  }
+  if (volume < 0) {
+    for (let t = 0; t < idx.length; t += 3) { const k = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = k; }
+    g.index.needsUpdate = true;
+  }
+  // Normals: most should point away from the centroid.
+  let facing = 0;
+  for (let i = 0; i < pos.count; i += 1) {
+    a.fromBufferAttribute(pos, i).sub(c);
+    facing += a.x * nrm.getX(i) + a.y * nrm.getY(i) + a.z * nrm.getZ(i);
+  }
+  if (facing < 0) {
+    for (let i = 0; i < nrm.count; i += 1) nrm.setXYZ(i, -nrm.getX(i), -nrm.getY(i), -nrm.getZ(i));
+    nrm.needsUpdate = true;
+  }
 }
 
 /** Merges skinned parts per material into SkinnedMeshes that share one skeleton. */

@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cfg from '../../data/emberwick.json';
 import { buildHouse, buildWheel, buildHearth, buildWaystone, buildLamp, buildFence, SURFACE } from '../art/buildings.js';
 import { mulberry32 } from './noise.js';
+import { stylize, brush } from '../render/stylized.js';
 
 /** One material for every village surface: vertex colour, plus a pattern chosen by id. */
 function villageMaterial(glow) {
@@ -38,7 +39,8 @@ function villageMaterial(glow) {
     .add(is(SURFACE.tile).mul(tile))
     .add(is(SURFACE.window).add(is(SURFACE.door)).add(is(SURFACE.iron)).add(is(SURFACE.seal)));
 
-  mat.colorNode = vec4(vertexColor().rgb.mul(pattern), 1);
+  mat.colorNode = vec4(vertexColor().rgb.mul(pattern).mul(brush(p, 'village')), 1);
+  stylize(mat);
   mat.roughnessNode = float(0.9)
     .sub(is(SURFACE.window).mul(0.75))
     .sub(is(SURFACE.iron).mul(0.45))

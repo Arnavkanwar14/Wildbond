@@ -1,0 +1,48 @@
+{
+  "_comment": "The stylized surface (src/render/stylized.js). ramp: light steps on dot(N,L) - shade below lo, a mid tone between lo and hi, full light above hi, each step feathered. lo - feather must stay above 0. minDot guards the rescale near the terminator. cool: the shade side's fill, tinted by the sky's ambient colour each frame. outline: hull width in metres (creatures, apprentice), darken is the creature outline's share of its body colour. brush: painted strokes as a multiplier around 1 (amount = contrast), scale in cycles per metre. Starting values; test: one golden-hour shot of the lineup with a cottage behind reads as one art style, no creature body pixel is specular-white. creatureSpecular: F0 scale on creature bodies (1.0 read as plastic toys under the noon sky).",
+  "ramp": {
+    "lo": 0.16,
+    "hi": 0.52,
+    "feather": 0.09,
+    "mid": 0.6,
+    "minDot": 0.05
+  },
+  "cool": {
+    "tint": "#6f86b8",
+    "amount": 0.22
+  },
+  "outline": {
+    "creature": 0.014,
+    "apprentice": 0.012,
+    "darken": 0.22,
+    "color": "#17120f"
+  },
+  "brush": {
+    "creature": {
+      "scale": 11,
+      "amount": 0.14,
+      "warp": 0.8
+    },
+    "apprentice": {
+      "scale": 9,
+      "amount": 0.12,
+      "warp": 0.8
+    },
+    "village": {
+      "scale": 1.3,
+      "amount": 0.14,
+      "warp": 1.2
+    },
+    "tree": {
+      "scale": 0.8,
+      "amount": 0.18,
+      "warp": 1.0
+    },
+    "terrain": {
+      "scale": 0.35,
+      "amount": 0.12,
+      "warp": 1.5
+    }
+  },
+  "creatureSpecular": 0.3
+}

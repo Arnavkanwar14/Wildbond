@@ -10,6 +10,7 @@ import {
   transformNormalToView, abs, pow, normalize, mx_noise_float,
 } from 'three/tsl';
 import { SPLAT } from './heightfield.js';
+import { stylize, brush } from '../render/stylized.js';
 
 export function buildTerrain(field, surfaces, scene) {
   const geo = new THREE.PlaneGeometry(field.size, field.size, field.segments, field.segments);
@@ -72,7 +73,8 @@ export function buildTerrain(field, surfaces, scene) {
 
   // Low-frequency brightness variation breaks up any repeat the eye could still find.
   const macro = mx_noise_float(world.xz.mul(surfaces.cfg.macroScale)).mul(surfaces.cfg.macroStrength).add(1);
-  material.colorNode = vec4(albedo.mul(macro), 1);
+  material.colorNode = vec4(albedo.mul(macro).mul(brush(world, 'terrain')), 1);
+  stylize(material);
   material.roughnessNode = rough;
 
   // Tangent space for a top-down projection is fixed (+X, +Z), so the detail normal can be
