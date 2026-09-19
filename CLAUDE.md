@@ -214,8 +214,16 @@ scripts/       headless real-GPU checks (browser.mjs)
   `trees.walls` places set pieces: the Boulder Gate = 5 large rocks across the road, tagged
   `gate: 'boulders'` for G3 Smash. 1109 rocks, +1-3 ms. c5 check now waits for battle entry
   (it raced and passed/failed by luck).
+- **D5 water (2026-09-19):** river depth is now per PIXEL from the field height texture - the
+  ribbon has only two vertices across, both on the banks, so the old per-vertex depth was negative
+  everywhere (the river rendered as one flat shore colour). Refraction via viewportSharedTexture
+  (bed shown through shallows, as emissive), caustic lines from the two ripple noises, foam edge
+  and a churned pool, stylize(). Waterfall = a streaked ribbon laid over the slope above the
+  source; river point [-93.9,-223.8] added so the channel is carved up to the fall. MEASURED:
+  pow(1-|n1-n2|, k) went NaN (|n1-n2| reaches 2) = black blobs - clamp before pow. SSR skipped:
+  the river is always seen at a glance angle under trees, and the env map + refraction read well.
 - **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
-  Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 leftovers (optional: Cinder riser lips, far macro colour); D5 water; E world life; F weather +
+  Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 leftovers (optional: Cinder riser lips, far macro colour); E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
 
 ## Parallel workstreams - abandoned 2026-09-14

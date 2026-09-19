@@ -75,7 +75,7 @@ async function boot() {
   const forest = await step('Growing the forests', 'forest', () => buildForest(field, gfx.scene, physics));
   const trample = createTrample();
   const grass = await step('Sowing the meadows', 'grass', () => buildGrass(fieldTex, gfx.scene, trample));
-  const river = await step('Filling Silverrun', 'river', () => buildRiver(field, gfx.scene));
+  const river = await step('Filling Silverrun', 'river', () => buildRiver(field, gfx.scene, fieldTex));
   const sky = await step('Raising the sky', 'sky', () => new Sky(gfx));
 
   const input = new Input(gfx.renderer.domElement);

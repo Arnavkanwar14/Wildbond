@@ -158,6 +158,10 @@
     "id": "silverrun",
     "points": [
       [
+        -93.9,
+        -223.8
+      ],
+      [
         -92,
         -214
       ],
@@ -202,7 +206,8 @@
     "bank": 10.0,
     "depth": 3.4,
     "waterDepth": 2.0,
-    "sandWidth": 4.0
+    "sandWidth": 4.0,
+    "_comment": " First point [-93.9,-223.8] added 2026-09-19 (D5): the channel now starts 10 m up the slope under the waterfall, so the source has carved banks instead of a water slab over flat grass."
   },
   "roads": [
     {
