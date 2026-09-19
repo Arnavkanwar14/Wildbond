@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import {
   vertexColor, positionView, normalView, vec3, vec4, float, pow, clamp, dot, normalize, color, uniform,
-  time, sin,
+  time, sin, mx_worley_noise_vec2, mx_noise_float, smoothstep, mix, positionGeometry,
 } from 'three/tsl';
 import { skin, part, assemble as assembleRig } from './skeleton.js';
 import { tagEllipsoid } from './sdf.js';
@@ -144,6 +144,23 @@ export function creatureMaterials(spec) {
     glow: uniform(new THREE.Color(spec.colors.glow || spec.colors.accent)),
   };
   const fur = spec.skin !== 'smooth';
+  // Skin pattern: every species runs the same four masks, weighted by its own uniforms, so a
+  // pattern never adds a shader. Scales are Worley cell borders, fur is streaked noise, spots and
+  // stripes are thresholded noise; all on bind-pose position so they ride the body.
+  const pat = { ...style.patterns.default, ...(style.patterns[spec.id] || {}) };
+  const pu = {
+    scales: uniform(pat.scales ?? 0), fur: uniform(pat.fur ?? (fur ? style.patterns.furDefault : 0)),
+    spots: uniform(pat.spots ?? 0), stripes: uniform(pat.stripes ?? 0),
+    scale: uniform(pat.scale), color: uniform(new THREE.Color(spec.colors[pat.color] || pat.color || spec.colors.back)),
+  };
+  const bp = positionGeometry.mul(pu.scale);
+  const cells = mx_worley_noise_vec2(bp);
+  const scaleMask = float(1).sub(smoothstep(0.0, 0.14, cells.y.sub(cells.x)));
+  const furMask = mx_noise_float(vec3(bp.x.mul(0.35), bp.y.mul(2.5), bp.z.mul(0.35))).mul(0.5).add(0.5);
+  const spotMask = smoothstep(0.42, 0.5, mx_noise_float(bp.mul(0.3)));
+  const stripeMask = smoothstep(0.55, 0.8, sin(bp.z.mul(0.9).add(mx_noise_float(bp.mul(0.2)).mul(2.2))));
+  const patternMask = scaleMask.mul(pu.scales).add(furMask.mul(pu.fur)).add(spotMask.mul(pu.spots)).add(stripeMask.mul(pu.stripes)).clamp(0, 1);
+  const skinColor = mix(vertexColor().rgb, pu.color, patternMask);
   // Clearcoat stays faint: at 0.4 a dark smooth head mirrored the noon sky and read as white.
   const body = new THREE.MeshPhysicalNodeMaterial({
     roughness: fur ? 0.8 : 0.52,
@@ -155,7 +172,7 @@ export function creatureMaterials(spec) {
     clearcoatRoughness: 0.45,
     specularIntensity: style.creatureSpecular,
   });
-  body.colorNode = vec4(vertexColor().rgb.mul(brush(bindPosition, 'creature')), 1);
+  body.colorNode = vec4(skinColor.mul(brush(bindPosition, 'creature')), 1);
   stylize(body);
   const viewDir = normalize(vec3(0).sub(positionView));
   const fresnel = pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), 3);

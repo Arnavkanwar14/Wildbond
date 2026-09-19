@@ -51,5 +51,94 @@
     "minRadiusCells": 1.6,
     "margin": 2,
     "colorSoftness": 0.35
+  },
+  "patterns": {
+    "_comment": "Skin pattern weights per species (0..1, how strongly each mask pulls toward `color`, a key in the species' colours or a hex). scale: cycles per metre on bind-pose position. furDefault applies to fur-skinned species with no fur weight of their own.",
+    "default": {
+      "scale": 26,
+      "color": "back"
+    },
+    "furDefault": 0.22,
+    "cinderlet": {
+      "scales": 0.45,
+      "scale": 34
+    },
+    "embercoil": {
+      "scales": 0.5,
+      "scale": 26
+    },
+    "scaldrin": {
+      "scales": 0.45,
+      "scale": 26,
+      "color": "belly"
+    },
+    "cragmaw": {
+      "scales": 0.55,
+      "scale": 22
+    },
+    "rillfin": {
+      "spots": 0.55,
+      "scale": 24,
+      "color": "speckle"
+    },
+    "mirebloom": {
+      "spots": 0.45,
+      "scale": 22,
+      "color": "speckle"
+    },
+    "tuskit": {
+      "fur": 0.3,
+      "scale": 30
+    },
+    "boulderhide": {
+      "fur": 0.25,
+      "scales": 0.25,
+      "scale": 16
+    },
+    "mosstusk": {
+      "spots": 0.4,
+      "scale": 10,
+      "color": "accent"
+    },
+    "zephling": {
+      "fur": 0.28,
+      "stripes": 0.25,
+      "scale": 24
+    },
+    "galefang": {
+      "fur": 0.3,
+      "stripes": 0.35,
+      "scale": 16
+    },
+    "duskmaw": {
+      "fur": 0.3,
+      "stripes": 0.3,
+      "scale": 16,
+      "color": "accent"
+    },
+    "bramblehog": {
+      "fur": 0.35,
+      "scale": 34
+    },
+    "pebblehorn": {
+      "scales": 0.35,
+      "scale": 18
+    },
+    "emberfly": {
+      "fur": 0.35,
+      "scale": 60
+    },
+    "hollowmoth": {
+      "fur": 0.3,
+      "scale": 50
+    },
+    "thistlewisp": {
+      "fur": 0.0
+    },
+    "glowcap": {
+      "spots": 0.2,
+      "scale": 20,
+      "color": "belly"
+    }
   }
 }

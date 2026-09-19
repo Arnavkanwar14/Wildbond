@@ -134,6 +134,12 @@ scripts/       headless real-GPU checks (browser.mjs)
   look-at restores the clip pose first when a clip does not key the head (else it accumulates).
   Check: `scripts/checks/c5-motion.mjs`.
 
+- **2026-09-19 Phase C3 (skin patterns) committed.** Scales (Worley cell borders), fur streaks, spots
+  and stripes, all computed in the one creature body shader and weighted by per-species uniforms
+  (`style.patterns` in `data/style.json`), on bind-pose position. Spec objects get `id` stamped once
+  in `creatures.js` - never spread a spec into a new object: the spec object keys the per-species
+  material and sculpt caches. Phase C remaining: C4 proportions pass, C6 Vaelgrim (moved to G3).
+
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
 limit, one stalled. That work is done inline, in stage order; their reserved paths are free.

@@ -323,6 +323,9 @@ const PLANS = { serpent, quadruped, moth, puff, mushroom, lowbody };
 
 // Starter lines and the wild roster live in separate files; the builder sees one roster.
 const ALL = { ...data.species, ...wildData.species };
+// Each spec knows its own id (skin patterns look it up); stamped once so the objects - which key
+// the per-species material and sculpt caches - stay the same objects.
+for (const [id, s] of Object.entries(ALL)) s.id = id;
 
 /**
  * Breathing, squash-and-stretch and a look-at on top of the clips. The spring lives on the root
