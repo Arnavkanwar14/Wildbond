@@ -193,6 +193,12 @@ scripts/       headless real-GPU checks (browser.mjs)
   id up to 67M; above 2^24 floats step by 4, so neighbouring cells shared a seed and the meadow
   grew in ploughed rows. Ids now wrap at 2048 per axis (< 2^24). Any TSL `hash()` seed must stay
   under 16.7M. Judge grass from scripts/checks/grass-look.mjs (player camera), not the fly camera.
+- **Project moved to `C:\dev\Wildbond` (2026-09-19, Arnav: "dont keep project in onedrive").** The
+  Desktop is OneDrive-synced; OneDrive had grown to 21 GB committed memory, leaving 1.6 GB free, and
+  WebGPU pipeline creation failed (`DXC compile failed with E_OUTOFMEMORY`) -> device lost, black
+  screen. If headless checks go black or read 100+ ms, check free memory and `nvidia-smi` first.
+  No GitHub remote yet: this folder is the only copy. Start: `cd C:\dev\Wildbond; npm.cmd run dev`
+  (PowerShell blocks npm.ps1; use npm.cmd).
 - **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
   Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
