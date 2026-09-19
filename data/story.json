@@ -12,6 +12,12 @@
     ],
     "hatched": "{name} hatched! It will follow you everywhere. Press J for your journal."
   },
+  "rest": {
+    "prompt": "E · Rest by the {place}",
+    "places": { "hearth": "hearth", "waystone": "waystone" },
+    "done": "Your party is rested and healed. Game saved.",
+    "already": "Your party is already rested. Game saved."
+  },
   "journal": {
     "tabs": { "party": "Party", "storage": "Storage", "creatures": "Creatures" },
     "evolvesAt": "Changes from level {level}, by the first path it earns",

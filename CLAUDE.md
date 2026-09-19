@@ -179,6 +179,9 @@ scripts/       headless real-GPU checks (browser.mjs)
   Mossglen 15.2 -> 10.4 ms, forest close-up 15.4 -> 10.5 ms, look unchanged in screenshots. Pass
   the normal in the SAME space as the position (bindNormal with bindPosition, normalWorld with
   world positions, default normalLocal). Checks c1/c2/c5 now wait for `timings.warm`.
+- **Resting (2026-09-19, user bug "cant heal on campfire"):** it was never built. Now within
+  `emberwick.rest.radius` of the hearth or a waystone, a prompt shows and E (`interact`) heals the
+  whole party and saves (`game.rest()`). Waystone travel is still G3. Check: scripts/checks/rest.mjs.
 - **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
   Remaining in order: D2 rest (pine needle cards, trunks, bushes/ferns/logs/mushrooms, far LOD); D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.

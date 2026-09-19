@@ -32,6 +32,7 @@ import { Prologue } from './ui/prologue.js';
 import { Journal } from './ui/journal.js';
 import { fill } from './ui/icons.js';
 import story from '../data/story.json';
+import emberwick from '../data/emberwick.json';
 
 const bootEl = document.getElementById('boot');
 const statusEl = document.getElementById('boot-status');
@@ -127,6 +128,24 @@ async function boot() {
     noticeTimer = setTimeout(() => { notice.hidden = true; }, seconds * 1000);
   };
   game.save = () => writeSave(game);
+
+  // Resting: the Emberwick hearth and waystones heal the whole party and save.
+  const restSpots = emberwick.props.filter((p) => emberwick.rest.kinds.includes(p.kind)).map((p) => ({ kind: p.kind, x: p.at[0], z: p.at[1] }));
+  const prompt = document.createElement('div');
+  prompt.className = 'prompt';
+  prompt.hidden = true;
+  ui.appendChild(prompt);
+  let restNear = null;
+  const restSpotNear = (pos) => restSpots.find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < emberwick.rest.radius) || null;
+  game.rest = () => {
+    const tired = party.some((m) => m.hp < roster.stats(m).hp || m.status);
+    for (const m of party) roster.heal(m);
+    writeSave(game);
+    game.notify(tired ? story.rest.done : story.rest.already, 4);
+    sfx.play('level');
+    battle.vfx.burst(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 'heal', emberwick.rest.burst);
+    return tired;
+  };
   game.newGame = () => { clearSave(); window.location.reload(); };
 
   /** The chosen egg hatches beside the apprentice, and the valley opens up. */
@@ -150,6 +169,7 @@ async function boot() {
   modes.register('explore', {
     update(dt) {
       battle.vfx.update(dt, dt);
+      restNear = null;
       if (prologue.active) {
         prologue.handleInput(input);
         player.update(dt);
@@ -170,6 +190,11 @@ async function boot() {
         sinceSave = 0;
         writeSave(game);
       }
+      restNear = party.length && !game.flying && !lineup.active ? restSpotNear(player.position) : null;
+      if (restNear && input.pressed('interact')) {
+        sinceSave = 0;
+        game.rest();
+      }
       if (dev && input.pressed('flycam')) {
         game.flying = !game.flying;
         if (game.flying) fly.lookFrom(gfx.camera.position.clone(), player.position.clone().add(new THREE.Vector3(0, 1.5, 0)));
@@ -185,7 +210,11 @@ async function boot() {
     render(alpha, frameDt) {
       if (!game.flying) player.render(alpha, frameDt, sky.isNight);
       lineup.update(frameDt, gfx.camera);
+      const text = restNear ? fill(story.rest.prompt, { place: story.rest.places[restNear.kind] }) : '';
+      if (prompt.textContent !== text) prompt.textContent = text;
+      prompt.hidden = !restNear || modes.name !== 'explore';
     },
+    exit() { prompt.hidden = true; },
   });
   modes.register('battle', {
     enter: (payload) => battle.enter(payload),

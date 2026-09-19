@@ -112,6 +112,12 @@
       "wheel": "west"
     }
   ],
+  "rest": {
+    "_comment": "Resting: within radius (m) of a prop of one of these kinds, E heals the whole party and saves (docs/GAME-PLAN.md: waystones and the Emberwick hearth heal and save). Test: scripts/checks/rest.mjs.",
+    "radius": 3.6,
+    "kinds": ["hearth", "waystone"],
+    "burst": 26
+  },
   "props": [
     {
       "kind": "hearth",
