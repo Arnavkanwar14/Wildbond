@@ -8,6 +8,10 @@
 import * as THREE from 'three/webgpu';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../world/noise.js';
+import veg from '../../data/vegetation.json';
+
+/** How far leaf normals bend toward a clump's centre (data/vegetation.json, trees.canopyRound). */
+const ROUND = veg.trees.canopyRound;
 
 const range = (r, [a, b]) => a + r() * (b - a);
 
@@ -94,7 +98,7 @@ function clump(r, centre, radius, squash, colorHex, detail) {
     const out = Math.hypot(x - centre.x, z - centre.z) / radius;
     return 0.5 + 0.32 * THREE.MathUtils.clamp(up * 0.5 + 0.5, 0, 1) + 0.22 * Math.min(1, out);
   };
-  return sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, 0.55);
+  return sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, ROUND);
 }
 
 export function buildOak(seed, cfg) {
@@ -157,7 +161,7 @@ export function buildPine(seed, cfg) {
     const centre = new THREE.Vector3(lean.x * t * height * 0.1, y - th * 0.15, lean.z * t * height * 0.1);
     const colorHex = cfg.canopy[Math.floor(r() * cfg.canopy.length)];
     const shade = (x, yy) => 0.45 + 0.55 * THREE.MathUtils.clamp((yy - (y - th / 2)) / th, 0, 1);
-    leaves.push(sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, 0.55));
+    leaves.push(sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, ROUND));
   }
   return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), height };
 }

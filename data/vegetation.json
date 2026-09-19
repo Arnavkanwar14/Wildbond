@@ -148,18 +148,19 @@
       "amplitude": 0.28,
       "speed": 0.9
     },
-    "_comment": "Trees are instanced by hand (position, scale, yaw attributes) so every chunk shares one shader and normals cost nothing. boundsPadding: metres added to a chunk's bounding sphere for the tallest tree. Test: forest <= 4 ms at the village vista, p95 within budget.",
-    "boundsPadding": 22
+    "_comment": "Trees are instanced by hand (position, scale, yaw attributes) so every chunk shares one shader and normals cost nothing. boundsPadding: metres added to a chunk's bounding sphere for the tallest tree. Test: forest <= 4 ms at the village vista, p95 within budget. canopyRound: how far leaf-clump normals bend toward the clump centre (0.55 showed every facet; 0.88 lights a clump as one soft painted volume under the cel ramp).",
+    "boundsPadding": 22,
+    "canopyRound": 0.88
   },
   "grass": {
     "radius": 32,
-    "spacing": 0.17,
+    "spacing": 0.19,
     "fadeStart": 0.72,
     "bladeHeight": [
       0.26,
       0.66
     ],
-    "bladeWidth": 0.042,
+    "bladeWidth": 0.058,
     "segments": 4,
     "bend": 0.28,
     "densityCut": 0.22,
@@ -167,7 +168,7 @@
       "root": "#2a3c1b",
       "tip": "#8fb14f",
       "meadowRoot": "#55592a",
-      "meadowTip": "#c1b35e",
+      "meadowTip": "#b7b85e",
       "forestRoot": "#1e2a16",
       "forestTip": "#5f7a3a"
     },
@@ -179,12 +180,30 @@
       "gustStrength": 0.6
     },
     "translucency": 0.12,
-    "greenInMeadow": 0.38,
+    "greenInMeadow": 0.58,
     "lawnHeight": [
       0.1,
       0.28
     ],
     "aheadFraction": 0.55,
-    "_comment": "radius 46 -> 32 and the square offset ahead of the camera (aheadFraction of the radius) on 2026-09-19: 293k blades -> 142k for the same density in view. Test: Sunmeadow reads as a full meadow from the follow camera and p95 fits the budget."
+    "_comment": "radius 46 -> 32 and the square offset ahead of the camera (aheadFraction of the radius) on 2026-09-19: 293k blades -> 142k for the same density in view. Test: Sunmeadow reads as a full meadow from the follow camera and p95 fits the budget. 2026-09-19 v2: rounded elliptical blades 0.058 m wide at 0.19 m spacing (spikes read as wheat), Worley clumps scale blade height 0.6-1.2x, wildflowers on chance (grass) to meadowChance (meadow) of blades with a wider coloured head.",
+    "clumps": {
+      "scale": 0.55,
+      "height": [
+        0.6,
+        1.2
+      ]
+    },
+    "flowers": {
+      "chance": 0.012,
+      "meadowChance": 0.045,
+      "height": 0.8,
+      "headWidth": 2.6,
+      "colors": [
+        "#f6f2e4",
+        "#f4cf45",
+        "#e994c2"
+      ]
+    }
   }
 }

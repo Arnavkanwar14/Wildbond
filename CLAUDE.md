@@ -140,6 +140,12 @@ scripts/       headless real-GPU checks (browser.mjs)
   in `creatures.js` - never spread a spec into a new object: the spec object keys the per-species
   material and sculpt caches. Phase C remaining: C4 proportions pass, C6 Vaelgrim (moved to G3).
 
+- **2026-09-19 Phase D1/D2 start committed.** Grass v2: rounded elliptical blades, Worley clumps,
+  wildflowers (white/yellow/pink, more in the meadow), stylized light; more green in meadow tips.
+  Trees: canopy normals bent further toward clump centres (`trees.canopyRound` 0.88) so a clump
+  lights as one soft volume under the cel ramp. Measured: 17.8 ms median / 20.4 p95 at 1584x755.
+  Remaining in D: trample trails, leaf cards, terrain erosion + terraces, rocks, water v2.
+
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
 limit, one stalled. That work is done inline, in stage order; their reserved paths are free.

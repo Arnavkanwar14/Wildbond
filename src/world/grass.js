@@ -8,8 +8,9 @@ import * as THREE from 'three/webgpu';
 import {
   Fn, uniform, instanceIndex, positionLocal, float, vec2, vec3, vec4, texture, hash, time,
   mx_noise_float, smoothstep, mix, sin, cos, floor, normalize, length, max, pow, dot,
-  varyingProperty, positionWorld, cameraPosition, transformNormalToView, clamp, color,
+  varyingProperty, positionWorld, cameraPosition, transformNormalToView, clamp, color, mx_worley_noise_float, step,
 } from 'three/tsl';
+import { stylize } from '../render/stylized.js';
 import veg from '../../data/vegetation.json';
 
 const cfg = veg.grass;
@@ -74,6 +75,10 @@ export function buildGrass(fieldTex, scene) {
   const vShade = varyingProperty('float', 'vShade');
   const vHue = varyingProperty('float', 'vHue');
   const vNormal = varyingProperty('vec3', 'vBladeNormal');
+  const vFlower = varyingProperty('float', 'vFlower');
+  const flowerA = uniform(color(cfg.flowers.colors[0]));
+  const flowerB = uniform(color(cfg.flowers.colors[1]));
+  const flowerC = uniform(color(cfg.flowers.colors[2]));
 
   const material = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
 
@@ -102,7 +107,13 @@ export function buildGrass(fieldTex, scene) {
     const meadow = mix(float(cfg.bladeHeight[0]), float(cfg.bladeHeight[1]), r4);
     const clearDist = length(xz.sub(uClear.xy));
     const trodden = mix(uClearHeight, float(1), smoothstep(uClear.z.mul(0.6), uClear.z.add(0.001), clearDist));
-    const h = mix(lawn, meadow, smoothstep(0.15, 0.7, growth.g)).mul(alive).mul(trodden);
+    // Clumps: blades near a clump's heart stand taller, so a field reads as tufts, not a carpet.
+    const clump = float(1).sub(smoothstep(0.0, 0.85, mx_worley_noise_float(xz.mul(cfg.clumps.scale))));
+    const clumpH = mix(float(cfg.clumps.height[0]), float(cfg.clumps.height[1]), clump);
+    // Wildflowers: a share of blades, more in the meadow, carry a coloured head.
+    const flowerOdds = mix(float(cfg.flowers.chance), float(cfg.flowers.meadowChance), growth.g);
+    const flower = step(hash(id.add(4000037)), flowerOdds);
+    const h = mix(lawn, meadow, smoothstep(0.15, 0.7, growth.g)).mul(alive).mul(trodden).mul(clumpH).mul(mix(float(1), float(cfg.flowers.height), flower));
     const t = positionLocal.y;
     const yaw = r1.mul(6.2831);
 
@@ -112,7 +123,9 @@ export function buildGrass(fieldTex, scene) {
     const wind = mx_noise_float(windUV).mul(cfg.wind.strength).mul(gust.mul(cfg.wind.gustStrength).add(0.6));
     const lean = float(cfg.bend).add(wind).mul(t).mul(t).mul(h);
 
-    const width = float(cfg.bladeWidth).mul(pow(float(1).sub(t), 0.75)).mul(alive);
+    // A rounded leaf, not a spike: an elliptical width profile, and a wider head on flowers.
+    const width = float(cfg.bladeWidth).mul(pow(float(1).sub(t.mul(t)), 0.5)).mul(alive)
+      .mul(mix(float(1), float(cfg.flowers.headWidth), flower.mul(smoothstep(0.55, 0.85, t))));
     const side = positionLocal.x.mul(width);
     const cy = cos(yaw);
     const sy = sin(yaw);
@@ -125,6 +138,7 @@ export function buildGrass(fieldTex, scene) {
     vForest.assign(growth.b);
     vShade.assign(r2.mul(0.25).add(0.85));
     vHue.assign(r3);
+    vFlower.assign(flower.mul(r4.mul(2.999).add(1)));
     // A soft normal: mostly up, leaning toward the blade's face, so fields light like a fur.
     vNormal.assign(normalize(vec3(sy.mul(0.45), 1, cy.mul(0.45))));
 
@@ -135,7 +149,9 @@ export function buildGrass(fieldTex, scene) {
   // Not every meadow blade is gold: a share stay green, which is what stops a field reading as wheat.
   const meadowTip = mix(mTip, tTip, smoothstep(1 - cfg.greenInMeadow, 1.0, vHue));
   const tipColor = mix(mix(tTip, meadowTip, vMeadow), fTip, vForest);
-  const base = mix(rootColor, tipColor, pow(vT, 0.9)).mul(vShade);
+  const flowerColor = mix(mix(flowerA, flowerB, step(1.5, vFlower)), flowerC, step(2.5, vFlower));
+  const bladeColor = mix(rootColor, tipColor, pow(vT, 0.9));
+  const base = mix(bladeColor, flowerColor, step(0.5, vFlower).mul(smoothstep(0.62, 0.8, vT))).mul(vShade);
   // Root occlusion: the bottom of a dense field never sees the sky.
   const occlusion = smoothstep(0.0, 0.45, vT).mul(0.55).add(0.45);
   material.colorNode = vec4(base.mul(occlusion), 1);
@@ -146,6 +162,7 @@ export function buildGrass(fieldTex, scene) {
   const backlit = pow(max(dot(view, uSun), 0), 5).mul(vT).mul(cfg.translucency);
   material.emissiveNode = tipColor.mul(backlit).mul(clamp(uSun.y.mul(4), 0, 1));
 
+  stylize(material);
   const mesh = new THREE.Mesh(geo, material);
   mesh.frustumCulled = false;
   mesh.castShadow = false;
