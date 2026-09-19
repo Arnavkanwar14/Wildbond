@@ -1,6 +1,7 @@
 // A smooth tube along a curve with a varying radius: serpent bodies, trunks, tails, whiskers
 // and legs. Frames are parallel-transported, so the tube never twists at a bend.
 import * as THREE from 'three/webgpu';
+import { tagTube } from './sdf.js';
 
 /**
  * @param {THREE.Vector3[]} points centre line, at least 2
@@ -27,6 +28,7 @@ export function tube(points, radius, opts = {}) {
   const normals = [];
   const ts = [];
   const indices = [];
+  const centre = [];
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
 
@@ -36,6 +38,7 @@ export function tube(points, radius, opts = {}) {
     const r = Math.max(0.0005, radiusAt(t));
     const N = frames.normals[s];
     const B = frames.binormals[s];
+    centre.push({ p: p.clone(), r, b: B.clone() });
     for (let k = 0; k < radial; k += 1) {
       const a = (k / radial) * Math.PI * 2;
       const c = Math.cos(a);
@@ -77,5 +80,5 @@ export function tube(points, radius, opts = {}) {
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geo.setAttribute('along', new THREE.Float32BufferAttribute(ts, 1));
   geo.setIndex(indices);
-  return geo;
+  return tagTube(geo, centre, flatten);
 }

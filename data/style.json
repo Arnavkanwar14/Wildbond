@@ -1,5 +1,5 @@
 {
-  "_comment": "The stylized surface (src/render/stylized.js). ramp: light steps on dot(N,L) - shade below lo, a mid tone between lo and hi, full light above hi, each step feathered. lo - feather must stay above 0. minDot guards the rescale near the terminator. cool: the shade side's fill, tinted by the sky's ambient colour each frame. outline: hull width in metres (creatures, apprentice), darken is the creature outline's share of its body colour. brush: painted strokes as a multiplier around 1 (amount = contrast), scale in cycles per metre. Starting values; test: one golden-hour shot of the lineup with a cottage behind reads as one art style, no creature body pixel is specular-white. creatureSpecular: F0 scale on creature bodies (1.0 read as plastic toys under the noon sky).",
+  "_comment": "The stylized surface (src/render/stylized.js). ramp: light steps on dot(N,L) - shade below lo, a mid tone between lo and hi, full light above hi, each step feathered. lo - feather must stay above 0. minDot guards the rescale near the terminator. cool: the shade side's fill, tinted by the sky's ambient colour each frame. outline: hull width in metres (creatures, apprentice), darken is the creature outline's share of its body colour. brush: painted strokes as a multiplier around 1 (amount = contrast), scale in cycles per metre. Starting values; test: one golden-hour shot of the lineup with a cottage behind reads as one art style, no creature body pixel is specular-white. creatureSpecular: F0 scale on creature bodies (1.0 read as plastic toys under the noon sky). sculpt: creature bodies re-meshed as one smooth surface - grid cells across the body's longest side, blend radius in cells, pieces thinner than minRadiusCells cells stay separate, colorSoftness scales how far colours bleed across a blend.",
   "ramp": {
     "lo": 0.16,
     "hi": 0.52,
@@ -44,5 +44,12 @@
       "warp": 1.5
     }
   },
-  "creatureSpecular": 0.3
+  "creatureSpecular": 0.3,
+  "sculpt": {
+    "cellsAcross": 72,
+    "blendCells": 3.0,
+    "minRadiusCells": 1.6,
+    "margin": 2,
+    "colorSoftness": 0.35
+  }
 }

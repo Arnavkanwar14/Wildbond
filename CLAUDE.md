@@ -113,6 +113,13 @@ scripts/       headless real-GPU checks (browser.mjs)
   village and terrain. Lineup moved to the south half of the square (18 species, 3 rows).
   Check: `node scripts/browser.mjs scripts/checks/b-style.mjs`. Next: Phase C (creatures v3).
 
+- **2026-09-19 Phase C1 (sculpted bodies) committed.** Body ellipsoids and tubes carry a distance
+  description (`src/art/sdf.js`, kept in sync by a patched `BufferGeometry.applyMatrix4`); the kit's
+  `assemble` blends them with a smooth minimum and re-meshes one surface with naive surface nets
+  (`src/art/sculpt.js`), colours and skin weights taken from the nearest original pieces, cached per
+  species. Thin pieces (ears, speckles) stay separate. 8-32k triangles per creature. Check:
+  `scripts/checks/c1-bodies.mjs`. Next: C2 faces.
+
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
 limit, one stalled. That work is done inline, in stage order; their reserved paths are free.

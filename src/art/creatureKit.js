@@ -6,11 +6,13 @@ import {
   vertexColor, positionView, normalView, vec3, vec4, float, pow, clamp, dot, normalize, color, uniform,
   time, sin,
 } from 'three/tsl';
-import { skin, part } from './skeleton.js';
+import { skin, part, assemble as assembleRig } from './skeleton.js';
+import { tagEllipsoid } from './sdf.js';
+import { sculptBody } from './sculpt.js';
 import { stylize, brush, bindPosition } from '../render/stylized.js';
 import style from '../../data/style.json';
 
-export { defineSkeleton, skin, part, assemble, rot, pos, clip } from './skeleton.js';
+export { defineSkeleton, skin, part, rot, pos, clip } from './skeleton.js';
 export { tube } from './tube.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -19,7 +21,7 @@ export function ellipsoid(rx, ry, rz, x, y, z, seg = 18) {
   const g = new THREE.SphereGeometry(1, seg, Math.round(seg * 0.75));
   g.scale(rx, ry, rz);
   g.translate(x, y, z);
-  return g;
+  return tagEllipsoid(g, [x, y, z], [rx, ry, rz]);
 }
 
 export function solid(geo, hex, jitter = 0, rng = Math.random) {
@@ -76,9 +78,34 @@ export function aim(geo, dir, at) {
   return geo;
 }
 
-export const emptyPieces = () => ({ body: [], eye: [], accent: [], sclera: [], wing: [], glow: [] });
+export const emptyPieces = () => ({ body: [], eye: [], accent: [], sclera: [], wing: [], glow: [], sculpt: [] });
 
-export const adder = (rig, pieces) => (m, geo, bones, falloff = 4) => pieces[m].push(skin(part(geo), rig, bones, falloff));
+/** Body pieces with a distance description wait for the sculpt; everything else skins now. */
+export const adder = (rig, pieces) => (m, geo, bones, falloff = 4) => {
+  if (m === 'body' && geo.userData.sdf && pieces.sculpt) pieces.sculpt.push({ geo: part(geo), bones, falloff });
+  else pieces[m].push(skin(part(geo), rig, bones, falloff));
+};
+
+// Sculpted bodies are cached per species (keyed by its shared material set), so only the first
+// creature of a species pays for the sculpt.
+const sculpted = new WeakMap();
+
+/** Sculpts the body pieces into one surface, then assembles the rig's skinned meshes. */
+export function assemble(rig, pieces, mats) {
+  const { sculpt, ...rest } = pieces;
+  if (sculpt && sculpt.length) {
+    let done = sculpted.get(mats);
+    if (!done) {
+      done = sculptBody(sculpt, rig, style.sculpt);
+      sculpted.set(mats, done);
+    }
+    const loose = done.geo ? done.small : sculpt.map((_, i) => i);
+    rest.body = [...(done.geo ? [done.geo] : []), ...loose.map((i) => skin(sculpt[i].geo, rig, sculpt[i].bones, sculpt[i].falloff)), ...rest.body];
+  }
+  const out = assembleRig(rig, rest, mats);
+  out.sculptStats = sculpted.get(mats)?.stats ?? null;
+  return out;
+}
 
 // One material set per species, shared by every creature of that species. Every per-species
 // value is a uniform, so all species compile to the same few shaders: colours baked into shader
