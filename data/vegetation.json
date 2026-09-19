@@ -167,8 +167,8 @@
     "colors": {
       "root": "#2a3c1b",
       "tip": "#8fb14f",
-      "meadowRoot": "#55592a",
-      "meadowTip": "#b7b85e",
+      "meadowRoot": "#3f5424",
+      "meadowTip": "#a9c45a",
       "forestRoot": "#1e2a16",
       "forestTip": "#5f7a3a"
     },
@@ -180,13 +180,13 @@
       "gustStrength": 0.6
     },
     "translucency": 0.12,
-    "greenInMeadow": 0.58,
+    "greenInMeadow": 0.72,
     "lawnHeight": [
       0.1,
       0.28
     ],
     "aheadFraction": 0.55,
-    "_comment": "radius 46 -> 32 and the square offset ahead of the camera (aheadFraction of the radius) on 2026-09-19: 293k blades -> 142k for the same density in view. Test: Sunmeadow reads as a full meadow from the follow camera and p95 fits the budget. 2026-09-19 v2: rounded elliptical blades 0.058 m wide at 0.19 m spacing (spikes read as wheat), Worley clumps scale blade height 0.6-1.2x, wildflowers on chance (grass) to meadowChance (meadow) of blades with a wider coloured head.",
+    "_comment": "radius 46 -> 32 and the square offset ahead of the camera (aheadFraction of the radius) on 2026-09-19: 293k blades -> 142k for the same density in view. Test: Sunmeadow reads as a full meadow from the follow camera and p95 fits the budget. 2026-09-19 v2: rounded elliptical blades 0.058 m wide at 0.19 m spacing (spikes read as wheat), Worley clumps scale blade height 0.6-1.2x, wildflowers on chance (grass) to meadowChance (meadow) of blades with a wider coloured head. Meadow colours #55592a/#b7b85e -> #3f5424/#a9c45a and greenInMeadow 0.58 -> 0.72 (read as straw at noon; test: scripts/checks/tone.mjs Sunmeadow screenshot reads yellow-green, not olive).",
     "clumps": {
       "scale": 0.55,
       "height": [

@@ -1,5 +1,5 @@
 {
-  "_comment": "Colour grade per zone, blended over blendSeconds as the player crosses a boundary. lift/gamma/gain are per RGB channel in linear light; tints are applied by luma (shadowTint on dark pixels, highlightTint on bright). Starting values; test: noon Sunmeadow and Mossglen screenshots differ in mean saturation by at least 0.08 and neither exceeds mean luma 0.72.",
+  "_comment": "Colour grade per zone, blended over blendSeconds as the player crosses a boundary. lift/gamma/gain are per RGB channel in linear light; tints are applied by luma (shadowTint on dark pixels, highlightTint on bright). Starting values; test: noon Sunmeadow and Mossglen screenshots differ in mean saturation by at least 0.08 and neither exceeds mean luma 0.72. Sunmeadow gain [1.04,1,0.94]/highlight #fff0b8 0.26 -> [1.01,1,0.98]/#fff6dc 0.2 on 2026-09-19: noon read too yellow (scripts/checks/tone.mjs).",
   "blendSeconds": 2.5,
   "default": {
     "lift": [0.0, 0.0, 0.0], "gamma": [1.0, 1.0, 1.0], "gain": [1.0, 1.0, 1.0],
@@ -7,7 +7,7 @@
   },
   "zones": {
     "emberwick": { "saturation": 1.1, "shadowTint": "#9aa4c0", "highlightTint": "#ffdfb0", "tintAmount": 0.22 },
-    "sunmeadow": { "gain": [1.04, 1.0, 0.94], "saturation": 1.14, "shadowTint": "#8c9ac4", "highlightTint": "#fff0b8", "tintAmount": 0.26 },
+    "sunmeadow": { "gain": [1.01, 1.0, 0.98], "saturation": 1.12, "shadowTint": "#8c9ac4", "highlightTint": "#fff6dc", "tintAmount": 0.2 },
     "silverrun": { "gain": [0.96, 1.0, 1.05], "saturation": 1.02, "shadowTint": "#7f96b8", "highlightTint": "#e6f2ff", "tintAmount": 0.2 },
     "mossglen": { "lift": [0.0, 0.004, 0.003], "gain": [0.94, 1.0, 0.96], "saturation": 1.12, "shadowTint": "#4f7a74", "highlightTint": "#e9f7c8", "tintAmount": 0.3, "vignette": 0.34 },
     "cindersteps": { "gain": [1.06, 0.98, 0.9], "saturation": 1.1, "shadowTint": "#7a4e40", "highlightTint": "#ffd6a0", "tintAmount": 0.26 },
