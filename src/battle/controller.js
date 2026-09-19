@@ -6,6 +6,7 @@
 // rings grade presses by the key event's own timestamp, so frame rate never moves a window.
 import * as THREE from 'three/webgpu';
 import beh from '../../data/behaviour.json';
+import motion from '../../data/motion.json';
 import { Battle } from './engine.js';
 import { gradePress } from './formulas.js';
 import { roster, rules, stage, progression } from './data.js';
@@ -307,6 +308,7 @@ export class BattleMode {
 
       case 'use':
         arena.sides[ev.side]?.built.face?.express('angry', 1.2);
+        arena.sides[ev.side]?.built.kick?.(motion.kicks.attack);
         ui.setIntent(null);
         ui.message(fill(ev.surge ? T.surge : T.use, { name: nameOf(ev.side), move: ev.name }));
         if (ev.surge) {
@@ -350,6 +352,7 @@ export class BattleMode {
         vfx.flashAt(at, stage.typeColors[ev.moveType]);
         arena.play(ev.side, 'hit');
         arena.sides[ev.side]?.built.face?.express('hurt', 0.8);
+        arena.sides[ev.side]?.built.kick?.(motion.kicks.hit);
         sfx.play(ev.crit ? 'crit' : 'hit', { gain: 0.7 + share });
         if (ev.multiplier > 1) sfx.play('strong', { delay: 0.06 });
         else if (ev.multiplier < 1) sfx.play('weak', { delay: 0.06 });
@@ -421,7 +424,7 @@ export class BattleMode {
         return undefined;
 
       case 'level':
-        if (ev.index === b.allyIndex) arena.sides.ally?.built.face?.express('happy', 1.5);
+        if (ev.index === b.allyIndex) { arena.sides.ally?.built.face?.express('happy', 1.5); arena.sides.ally?.built.kick?.(motion.kicks.happy); }
         sfx.play('level');
         if (ev.index === b.allyIndex) vfx.burst(arena.point('ally', 0.3), 'level', P.counts.level);
         ui.refresh(b);

@@ -127,6 +127,13 @@ scripts/       headless real-GPU checks (browser.mjs)
   happy / faint; battles drive them on use, hit, faint and level-up. Outlines now on bodies only.
   Check: `scripts/checks/c2-faces.mjs`. Next: C3 skin patterns, C5 motion.
 
+- **2026-09-19 Phase C5 (procedural motion) committed.** `data/motion.json`; in `buildCreature`:
+  breathing, a squash-and-stretch spring on the root bone's scale (no clip animates scale, so it
+  never fights a clip), a fidget hop at rest, and a head look-at layered after the clip. Battles
+  kick attack/hit/level; combatants watch each other; lineup creatures watch the camera. The
+  look-at restores the clip pose first when a clip does not key the head (else it accumulates).
+  Check: `scripts/checks/c5-motion.mjs`.
+
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
 limit, one stalled. That work is done inline, in stage order; their reserved paths are free.

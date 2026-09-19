@@ -1,0 +1,8 @@
+{
+  "_comment": "Procedural motion layered over every creature's clips (src/art/creatures.js). breath: idle chest rise as a root-scale oscillation (amount is the Y scale fraction, rate in rad/s). spring: squash-and-stretch on the root bone - kicks add velocity (+ stretches tall, - squashes flat), volume is kept by scaling X/Z the other way. fidget: a little hop every 6-10 s at rest. look: the head bone turns toward a target by up to maxYaw radians, eased. Battle kicks: attack stretches, hit squashes. Starting values; test: a 12-frame capture of a hit shows the body flatten then overshoot back.",
+  "breath": { "amount": 0.018, "rate": 2.3 },
+  "spring": { "stiffness": 210, "damping": 13, "limit": 0.35 },
+  "fidget": { "every": [6, 10], "kick": 1.4 },
+  "look": { "maxYaw": 0.7, "maxPitch": 0.35, "ease": 5 },
+  "kicks": { "attack": 2.2, "hit": -3.4, "land": -1.6, "happy": 2.6 }
+}

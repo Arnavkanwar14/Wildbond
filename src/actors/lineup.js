@@ -87,6 +87,7 @@ export class Lineup {
     const v = new THREE.Vector3();
     for (const e of this.entries) {
       e.anim.update(dt);
+      e.c.lookAt?.(camera.position);
       e.c.secondary(this.time, 0);
       v.set(e.x, e.c.group.position.y + e.c.height + 0.12, e.z).project(camera);
       e.label.style.transform = `translate(-50%, -100%) translate(${(v.x * 0.5 + 0.5) * window.innerWidth}px, ${(-v.y * 0.5 + 0.5) * window.innerHeight}px)`;

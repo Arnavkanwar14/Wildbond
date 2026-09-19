@@ -15,6 +15,7 @@ import {
   defineSkeleton, assemble, rot, pos, clip, tube,
 } from './creatureKit.js';
 import { addOutlines } from '../render/stylized.js';
+import motion from '../../data/motion.json';
 
 // --- serpent ---------------------------------------------------------------------------------
 
@@ -323,6 +324,69 @@ const PLANS = { serpent, quadruped, moth, puff, mushroom, lowbody };
 // Starter lines and the wild roster live in separate files; the builder sees one roster.
 const ALL = { ...data.species, ...wildData.species };
 
+/**
+ * Breathing, squash-and-stretch and a look-at on top of the clips. The spring lives on the root
+ * bone's scale, which no clip animates, so it never fights the animation.
+ */
+function procedural(built) {
+  const root = built.bones.get('root');
+  const head = built.bones.get('head') || null;
+  const M = motion;
+  let last = null;
+  let x = 0;
+  let v = 0;
+  let fidgetIn = M.fidget.every[0] + Math.random() * (M.fidget.every[1] - M.fidget.every[0]);
+  let target = null;
+  let yaw = 0;
+  let pitch = 0;
+  const hp = new THREE.Vector3();
+  const tp = new THREE.Vector3();
+  const base = new THREE.Quaternion();
+  let applied = null;
+  return {
+    kick(amount) { v += amount; },
+    lookAt(point) { target = point ? point.clone() : null; },
+    update(t, speed) {
+      const dt = last === null ? 0 : Math.max(0, Math.min(0.05, t - last));
+      last = t;
+      // Spring toward rest.
+      v += (-M.spring.stiffness * x - M.spring.damping * v) * dt;
+      x = Math.max(-M.spring.limit, Math.min(M.spring.limit, x + v * dt));
+      if (speed < 0.1) {
+        fidgetIn -= dt;
+        if (fidgetIn <= 0) { v += M.fidget.kick; fidgetIn = M.fidget.every[0] + Math.random() * (M.fidget.every[1] - M.fidget.every[0]); }
+      }
+      const breath = speed < 0.1 ? Math.sin(t * M.breath.rate) * M.breath.amount : 0;
+      const sy = 1 + x + breath;
+      const sxz = 1 / Math.sqrt(Math.max(0.2, sy));
+      root.scale.set(sxz, sy, sxz);
+      // Head look-at, relative to how the clip has already posed the head.
+      if (head) {
+        let wantYaw = 0;
+        let wantPitch = 0;
+        if (target) {
+          head.getWorldPosition(hp);
+          tp.copy(target).sub(hp);
+          const facing = built.group.rotation.y;
+          const a = Math.atan2(tp.x, tp.z) - facing;
+          wantYaw = Math.max(-M.look.maxYaw, Math.min(M.look.maxYaw, Math.atan2(Math.sin(a), Math.cos(a))));
+          wantPitch = Math.max(-M.look.maxPitch, Math.min(M.look.maxPitch, -Math.atan2(tp.y, Math.hypot(tp.x, tp.z))));
+        }
+        const k = 1 - Math.exp(-dt * M.look.ease);
+        yaw += (wantYaw - yaw) * k;
+        pitch += (wantPitch - pitch) * k;
+        // Clips that don't key the head leave last frame's turn in place; start from the clip's
+        // pose (or the last one) so the turn never accumulates.
+        if (applied && head.quaternion.equals(applied)) head.quaternion.copy(base);
+        base.copy(head.quaternion);
+        head.rotateY(yaw);
+        head.rotateX(pitch);
+        (applied ??= new THREE.Quaternion()).copy(head.quaternion);
+      }
+    },
+  };
+}
+
 /** Builds one creature by species id. */
 export function buildCreature(id) {
   const spec = ALL[id];
@@ -335,11 +399,13 @@ export function buildCreature(id) {
   const outlined = [];
   built.group.traverse((o) => { if (o.isSkinnedMesh && o.material === built.mats.body) outlined.push(o); });
   addOutlines(built.group, outlined, 'creature');
-  // The face rides along with the secondary motion every caller already runs each frame.
+  // The face and the procedural motion ride along with the secondary motion every caller already
+  // runs each frame (after the clip has posed the skeleton, so they layer on top of it).
   const face = built.group.userData.face || null;
+  const body = procedural(built);
   const secondary = built.secondary;
-  built.secondary = (t, speed) => { secondary(t, speed); face?.update(t); };
-  return { id, spec, ...built, face };
+  built.secondary = (t, speed) => { secondary(t, speed); body.update(t, speed); face?.update(t); };
+  return { id, spec, ...built, face, kick: body.kick, lookAt: body.lookAt };
 }
 
 export const SPECIES_IDS = Object.keys(ALL);

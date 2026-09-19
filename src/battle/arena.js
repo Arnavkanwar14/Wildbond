@@ -56,6 +56,13 @@ export class Arena {
     if (!s) return;
     s.built.group.position.copy(this.spots[side]);
     s.built.group.rotation.y = this.facing[side];
+    this.aim();
+  }
+
+  /** Each creature watches the other's head. */
+  aim() {
+    if (!this.spots) return;
+    for (const [side, other] of [['ally', 'foe'], ['foe', 'ally']]) this.sides[side]?.built.lookAt?.(this.point(other, 0.8));
   }
 
   despawn(side) {
@@ -101,6 +108,7 @@ export class Arena {
     this.facing = { ally: Math.atan2(axis.x, axis.z), foe: Math.atan2(-axis.x, -axis.z) };
     this.place('ally');
     this.place('foe');
+    this.aim();
     this.time = 0;
     this.camInit = false;
     this.anchor();
