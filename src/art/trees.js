@@ -103,23 +103,34 @@ function clump(r, centre, radius, squash, colorHex, detail) {
 }
 
 /**
- * A leaf-cluster sprite: `leaves` pointed leaves fanned out from the middle, alpha-cut, with a
- * darker midrib and brighter tips in RGB (multiplied onto the vertex colour).
+ * The foliage sprite atlas, two squares side by side. Left (sprite 0): a leaf cluster - pointed
+ * leaves fanned from the middle, darker midribs, brighter tips. Right (sprite 1): a fir sprig -
+ * thin needles bursting from the middle. RGB is a shade multiplied onto the vertex colour; alpha
+ * is cut in the shader.
  */
-export function leafTexture(seed = 7) {
+export function spriteAtlas(seed = 7) {
   const r = mulberry32(seed);
   const n = CARDS.texSize;
-  const data = new Uint8Array(n * n * 4);
+  const w = n * 2;
+  const data = new Uint8Array(w * n * 4);
+  const put = (x, y, shade) => {
+    const k = (y * w + x) * 4;
+    data[k] = data[k + 1] = data[k + 2] = Math.round(shade * 255);
+    data[k + 3] = 255;
+  };
   const leaves = Array.from({ length: CARDS.leaves }, (_, i) => {
     const a = (i / CARDS.leaves) * Math.PI * 2 + (r() - 0.5) * 0.7;
     const from = 0.04 + r() * 0.1;
     return { a, cx: 0.5 + Math.cos(a) * from, cy: 0.5 + Math.sin(a) * from, len: 0.3 + r() * 0.12, w: 0.09 + r() * 0.04 };
   });
+  const needles = Array.from({ length: CARDS.needles }, () => {
+    const a = r() * Math.PI * 2;
+    return { a, from: r() * 0.1, len: 0.2 + r() * 0.22, w: 0.022 + r() * 0.014 };
+  });
   for (let y = 0; y < n; y += 1) {
     for (let x = 0; x < n; x += 1) {
       const px = (x + 0.5) / n;
       const py = (y + 0.5) / n;
-      let alpha = 0;
       let shade = 0;
       for (const L of leaves) {
         const dx = px - L.cx;
@@ -129,16 +140,27 @@ export function leafTexture(seed = 7) {
         if (u <= 0 || u >= 1) continue;
         const half = L.w * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.9);
         if (Math.abs(v) >= half) continue;
-        alpha = 1;
         const rib = Math.abs(v) / half;
         shade = Math.max(shade, (0.72 + 0.28 * u) * (0.86 + 0.14 * Math.min(1, rib * 3)));
       }
-      const k = (y * n + x) * 4;
-      data[k] = data[k + 1] = data[k + 2] = Math.round(shade * 255);
-      data[k + 3] = alpha * 255;
+      if (shade > 0) put(x, y, shade);
+      let needle = 0;
+      for (const N of needles) {
+        const dx = px - 0.5;
+        const dy = py - 0.5;
+        const u = (dx * Math.cos(N.a) + dy * Math.sin(N.a) - N.from) / N.len;
+        const v = -dx * Math.sin(N.a) + dy * Math.cos(N.a);
+        if (u <= 0 || u >= 1) continue;
+        if (Math.abs(v) >= N.w * (1 - u * 0.7)) continue;
+        needle = Math.max(needle, 0.68 + 0.32 * u);
+      }
+      // A dense core so a sprig reads as a tuft, not a starburst.
+      const core = Math.hypot(px - 0.5, py - 0.5);
+      if (core < 0.17 + 0.05 * Math.sin(Math.atan2(py - 0.5, px - 0.5) * 9)) needle = Math.max(needle, 0.6 + core);
+      if (needle > 0) put(n + x, y, needle);
     }
   }
-  const tex = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
+  const tex = new THREE.DataTexture(data, w, n, THREE.RGBAFormat, THREE.UnsignedByteType);
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.magFilter = THREE.LinearFilter;
@@ -147,39 +169,26 @@ export function leafTexture(seed = 7) {
 }
 
 /**
- * Camera-facing leaf cards over a clump's surface. Every vertex of a card carries the card's
- * centre as its position and the corner offset (rolled) in `corner`; the vertex shader spreads
- * the corners along the camera's axes, so the crown's silhouette breaks into leaves from every
- * side. The normal is the card's direction from the clump centre: the crown lights as one volume.
+ * Camera-facing cards. Every vertex of a card carries the card's centre as its position and the
+ * corner offset (rolled) in `corner`; the vertex shader spreads the corners along the camera's
+ * axes, so a crown's silhouette breaks into leaves from every side. The normal is the card's
+ * direction from its crown's centre, so the crown lights as one volume. `sprite` picks the atlas
+ * half. Each card: { p, d, size, color }.
  */
-function leafCards(r, centre, radius, squash, colorHex) {
-  const count = Math.max(3, Math.round(CARDS.perArea * radius * radius));
-  const base = new THREE.Color(colorHex).multiplyScalar(CARDS.lighten);
+function cardGeometry(list, sprite) {
   const position = [], normal = [], uv = [], corner = [], color = [], index = [];
-  const d = new THREE.Vector3();
-  const c = new THREE.Color();
-  for (let i = 0; i < count; i += 1) {
-    // Uniform on the sphere, pushed toward the top where a crown catches the eye.
-    const y = THREE.MathUtils.clamp(r() * 2 - 1 + CARDS.upBias, -1, 1);
-    const a = r() * Math.PI * 2;
-    const ring = Math.sqrt(1 - y * y);
-    d.set(Math.cos(a) * ring, y, Math.sin(a) * ring);
-    const p = d.clone().multiplyScalar(radius * CARDS.out);
-    p.y *= squash;
-    p.add(centre);
-    const size = range(r, CARDS.size) * radius / CARDS.sizeRef / 2;
-    const roll = r() * Math.PI * 2;
+  for (const card of list) {
+    const roll = card.roll;
     const cr = Math.cos(roll), sr = Math.sin(roll);
-    c.copy(base).multiplyScalar(0.62 + 0.38 * (y * 0.5 + 0.5));
     const first = position.length / 3;
     for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-      const ox = (u * 2 - 1) * size;
-      const oy = (v * 2 - 1) * size;
-      position.push(p.x, p.y, p.z);
-      normal.push(d.x, d.y, d.z);
-      uv.push(u, v);
+      const ox = (u * 2 - 1) * card.size;
+      const oy = (v * 2 - 1) * card.size;
+      position.push(card.p.x, card.p.y, card.p.z);
+      normal.push(card.d.x, card.d.y, card.d.z);
+      uv.push((sprite + u) * 0.5, v);
       corner.push(ox * cr - oy * sr, ox * sr + oy * cr);
-      color.push(c.r, c.g, c.b);
+      color.push(card.color.r, card.color.g, card.color.b);
     }
     index.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
@@ -191,6 +200,45 @@ function leafCards(r, centre, radius, squash, colorHex) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
   geo.setIndex(index);
   return geo;
+}
+
+/** Leaf cards over a clump's surface, pushed toward the top where a crown catches the eye. */
+function leafCards(r, centre, radius, squash, colorHex, density = 1, grow = 1) {
+  const count = Math.max(3, Math.round(CARDS.perArea * density * radius * radius));
+  const base = new THREE.Color(colorHex).multiplyScalar(CARDS.lighten);
+  const list = [];
+  for (let i = 0; i < count; i += 1) {
+    const y = THREE.MathUtils.clamp(r() * 2 - 1 + CARDS.upBias, -1, 1);
+    const a = r() * Math.PI * 2;
+    const ring = Math.sqrt(1 - y * y);
+    const d = new THREE.Vector3(Math.cos(a) * ring, y, Math.sin(a) * ring);
+    const p = d.clone().multiplyScalar(radius * CARDS.out);
+    p.y *= squash;
+    p.add(centre);
+    list.push({ p, d, size: range(r, CARDS.size) * grow * radius / CARDS.sizeRef / 2, roll: r() * Math.PI * 2, color: base.clone().multiplyScalar(0.62 + 0.38 * (y * 0.5 + 0.5)) });
+  }
+  return cardGeometry(list, 0);
+}
+
+/**
+ * Needle sprigs around a pine tier: a ring on the drooping rim (which is what breaks the cone
+ * outline) and a sparser ring half-way up the slope.
+ */
+function needleCards(r, centre, tierRadius, tierHeight, rimY, colorHex) {
+  const N = veg.trees.needles;
+  const base = new THREE.Color(colorHex).multiplyScalar(N.lighten);
+  const list = [];
+  for (const [share, at, lift, shade] of [[1, N.rim, 0, 0.8], [N.upperShare, 0.55, 0.45, 1]]) {
+    const count = Math.max(4, Math.round(N.perMetre * tierRadius * share * 2 * Math.PI));
+    for (let i = 0; i < count; i += 1) {
+      const a = (i / count) * Math.PI * 2 + r() * 0.4;
+      const rad = tierRadius * at * range(r, [0.9, 1.05]);
+      const p = new THREE.Vector3(centre.x + Math.cos(a) * rad, rimY + tierHeight * lift + range(r, [-0.15, 0.2]), centre.z + Math.sin(a) * rad);
+      const d = new THREE.Vector3(Math.cos(a), N.normalUp + lift, Math.sin(a)).normalize();
+      list.push({ p, d, size: range(r, N.size) / 2 * (0.6 + 0.4 * tierRadius / 2.5), roll: r() * Math.PI * 2, color: base.clone().multiplyScalar(shade * range(r, [0.9, 1.05])) });
+    }
+  }
+  return cardGeometry(list, 1);
 }
 
 export function buildOak(seed, cfg) {
@@ -234,6 +282,7 @@ export function buildPine(seed, cfg) {
   const lean = { x: (r() - 0.5) * 0.3, z: (r() - 0.5) * 0.3 };
   const bark = [trunk(height * 0.92, radius, lean, new THREE.Color(cfg.bark))];
   const leaves = [];
+  const cards = [];
   const tiers = Math.round(range(r, cfg.tiers));
   for (let i = 0; i < tiers; i += 1) {
     const t = i / (tiers - 1);
@@ -258,8 +307,9 @@ export function buildPine(seed, cfg) {
     const colorHex = cfg.canopy[Math.floor(r() * cfg.canopy.length)];
     const shade = (x, yy) => 0.45 + 0.55 * THREE.MathUtils.clamp((yy - (y - th / 2)) / th, 0, 1);
     leaves.push(sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, ROUND));
+    cards.push(needleCards(r, centre, tr, th, y - th / 2 - tr * 0.1, colorHex));
   }
-  return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), height };
+  return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), cards: mergeGeometries(cards), height };
 }
 
 export function buildBirch(seed, cfg) {
@@ -286,4 +336,22 @@ export function buildBirch(seed, cfg) {
   return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), cards: mergeGeometries(cards), height };
 }
 
-export const TREE_BUILDERS = { oak: buildOak, pine: buildPine, birch: buildBirch };
+/** A bush: two to four low leaf clumps and their cards, no trunk. */
+export function buildBush(seed, cfg) {
+  const r = mulberry32(seed);
+  const leaves = [];
+  const cards = [];
+  const count = Math.round(range(r, cfg.clumps));
+  for (let i = 0; i < count; i += 1) {
+    const cr = range(r, cfg.clumpRadius);
+    const a = r() * Math.PI * 2;
+    const spread = i === 0 ? 0 : range(r, [0.4, 0.9]);
+    const centre = new THREE.Vector3(Math.cos(a) * spread, cr * range(r, [0.55, 0.8]), Math.sin(a) * spread);
+    const hex = cfg.canopy[Math.floor(r() * cfg.canopy.length)];
+    leaves.push(clump(r, centre, cr * CARDS.shell, 0.8, hex, 1));
+    cards.push(leafCards(r, centre, cr, 0.8, hex, cfg.cardDensity, cfg.cardGrow));
+  }
+  return { bark: null, leaves: mergeGeometries(leaves), cards: mergeGeometries(cards), height: 1.5 };
+}
+
+export const TREE_BUILDERS = { oak: buildOak, pine: buildPine, birch: buildBirch, bush: buildBush };

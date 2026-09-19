@@ -14,7 +14,7 @@ import {
 } from 'three/tsl';
 import veg from '../../data/vegetation.json';
 import { createNoise, mulberry32 } from './noise.js';
-import { TREE_BUILDERS, leafTexture } from '../art/trees.js';
+import { TREE_BUILDERS, spriteAtlas } from '../art/trees.js';
 import { stylize, brush, style } from '../render/stylized.js';
 
 const cfg = veg.trees;
@@ -61,7 +61,7 @@ function makeMaterials() {
   // Leaf cards: billboards spread along the camera's right and up axes, a leaf-cluster sprite
   // alpha-cut, a per-tree hue nudge, a flutter, and sun shining through when looked into.
   const c = cfg.cards;
-  const sprite = texture(leafTexture(), uv());
+  const sprite = texture(spriteAtlas(), uv());
   const cards = new THREE.MeshStandardNodeMaterial({ roughness: 0.8, metalness: 0, side: THREE.DoubleSide, alphaTest: c.alphaTest });
   const hue = fract(phase.mul(7.31)).sub(0.5).mul(c.hueJitter);
   const tint = vec3(float(1).add(hue), float(1).add(hue.mul(0.35)), float(1).sub(hue));
@@ -146,7 +146,7 @@ export function buildForest(field, scene, physics) {
 
         if (biome.wilds) {
           if (zone || y < biome.minHeight || y > biome.maxHeight) continue;
-        } else if (sp[biome.splat] < biome.minWeight) {
+        } else if (sp[biome.splat] < biome.minWeight || sp[biome.splat] > (biome.maxWeight ?? Infinity)) {
           continue;
         }
         // Clearings: a noise field punches open glades so forests have shape.
@@ -202,6 +202,7 @@ export function buildForest(field, scene, physics) {
   // Trunk colliders, so trees are solid to walk into.
   if (physics) {
     for (const p of placements) {
+      if (!cfg.variants[p.variant].collider) continue;
       const radius = cfg.variants[p.variant].collider * p.scale;
       physics.addCylinder({ x: p.x, y: p.y + 2, z: p.z }, 2, radius);
     }

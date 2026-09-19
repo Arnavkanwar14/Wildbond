@@ -81,6 +81,26 @@
         ],
         "bark": "#cfc7b5",
         "collider": 0.28
+      },
+      "bush": {
+        "shapes": 4,
+        "clumps": [
+          2,
+          4
+        ],
+        "clumpRadius": [
+          0.55,
+          1.0
+        ],
+        "canopy": [
+          "#3f5a2b",
+          "#48652f",
+          "#374f26"
+        ],
+        "collider": 0,
+        "cardDensity": 8,
+        "cardGrow": 1.15,
+        "_comment": "cardDensity/cardGrow: multipliers on trees.cards perArea and size - a bush clump (0.55-1 m) got only 3 tiny cards at the tree rate and read as a bare blob. Tuned same day: grow 1.8 read as giant leaves up close; 8 x density at 1.15 x size."
       }
     },
     "biomes": [
@@ -131,6 +151,29 @@
         "maxHeight": 52,
         "clearingScale": 0.03,
         "clearingCut": -0.3
+      },
+      {
+        "id": "forest-edge-bushes",
+        "splat": "forest",
+        "variants": {
+          "bush": 1.0
+        },
+        "spacing": 5.5,
+        "minWeight": 0.18,
+        "maxWeight": 0.5,
+        "clearingScale": 0.05,
+        "clearingCut": -0.05
+      },
+      {
+        "id": "meadow-bushes",
+        "splat": "grass",
+        "variants": {
+          "bush": 1.0
+        },
+        "spacing": 22,
+        "minWeight": 0.5,
+        "clearingScale": 0.02,
+        "clearingCut": 0.25
       }
     ],
     "avoid": {
@@ -148,18 +191,27 @@
       "amplitude": 0.28,
       "speed": 0.9
     },
-    "_comment": "Trees are instanced by hand (position, scale, yaw attributes) so every chunk shares one shader and normals cost nothing. boundsPadding: metres added to a chunk's bounding sphere for the tallest tree. Test: forest <= 4 ms at the village vista, p95 within budget. canopyRound: how far leaf-clump normals bend toward the clump centre (0.55 showed every facet; 0.88 lights a clump as one soft painted volume under the cel ramp).",
+    "_comment": "Trees are instanced by hand (position, scale, yaw attributes) so every chunk shares one shader and normals cost nothing. boundsPadding: metres added to a chunk's bounding sphere for the tallest tree. Test: forest <= 4 ms at the village vista, p95 within budget. canopyRound: how far leaf-clump normals bend toward the clump centre (0.55 showed every facet; 0.88 lights a clump as one soft painted volume under the cel ramp). 2026-09-19: bushes (variant bush, collider 0 = walk-through) on the forest edge band (forest splat 0.18-0.5, maxWeight) and sparsely in grass.",
     "boundsPadding": 22,
     "canopyRound": 0.88,
     "cards": {
-      "_comment": "D2 leaf cards 2026-09-19: camera-facing leaf-cluster sprites on each oak/birch clump. perArea: cards per m^2 of clump radius^2; size: card width in m for a clump of sizeRef radius; shell: the solid clump shrinks to this share of its radius under the cards; out: cards sit at this share of the radius; upBias shifts cards toward the top; backCull: dot(card direction, toward camera) range over which far-side cards collapse (they hide behind the clump; perArea 2.2 without it cost +3.5-4 ms in Mossglen); farFade: metres over which cards shrink to nothing (the clump alone reads the same far away); lighten: card colour vs clump colour; hueJitter: per-tree hue nudge; translucency: sun seen through leaves. Test: scripts/checks/d2-trees.mjs (Mossglen and village vista screenshots, frame time A/B in one session).",
+      "_comment": "D2 leaf cards 2026-09-19: camera-facing leaf-cluster sprites on each oak/birch clump. perArea: cards per m^2 of clump radius^2; size: card width in m for a clump of sizeRef radius; shell: the solid clump shrinks to this share of its radius under the cards; out: cards sit at this share of the radius; upBias shifts cards toward the top; backCull: dot(card direction, toward camera) range over which far-side cards collapse (they hide behind the clump; perArea 2.2 without it cost +3.5-4 ms in Mossglen); farFade: metres over which cards shrink to nothing (the clump alone reads the same far away); lighten: card colour vs clump colour; hueJitter: per-tree hue nudge; translucency: sun seen through leaves. Test: scripts/checks/d2-trees.mjs (Mossglen and village vista screenshots, frame time A/B in one session). needles: needle count in the fir-sprig half of the sprite atlas.",
       "perArea": 1.8,
-      "size": [1.6, 2.6],
+      "size": [
+        1.6,
+        2.6
+      ],
       "sizeRef": 2.4,
       "shell": 0.78,
       "out": 0.9,
-      "farFade": [70, 95],
-      "backCull": [-0.45, -0.15],
+      "farFade": [
+        70,
+        95
+      ],
+      "backCull": [
+        -0.45,
+        -0.15
+      ],
       "upBias": 0.3,
       "lighten": 1.0,
       "hueJitter": 0.12,
@@ -168,7 +220,20 @@
       "flutter": 0.05,
       "flutterSpeed": 2.2,
       "leaves": 8,
-      "texSize": 64
+      "texSize": 64,
+      "needles": 60
+    },
+    "needles": {
+      "_comment": "D2 pine needle cards 2026-09-19: sprigs (atlas sprite 1) around each pine tier - a ring on the drooping rim at rim x tier radius, plus upperShare as many half-way up. perMetre: rim cards per metre of circumference; size: sprig width range in m; normalUp: how much the card normal tilts up; lighten: vs tier colour. Test: scripts/checks/d2-trees.mjs (pines stop reading as stacked cones; frame A/B in one session). Sprite v2 same day: 26 thin needles read as hairy spikes; 60 thicker needles and a lobed core read as a fir tuft.",
+      "perMetre": 1.1,
+      "rim": 0.9,
+      "upperShare": 0.45,
+      "size": [
+        1.8,
+        2.6
+      ],
+      "normalUp": 0.35,
+      "lighten": 1.12
     }
   },
   "grass": {
@@ -216,7 +281,10 @@
       "decay": 0.15,
       "flatten": 0.75,
       "lean": 1.0,
-      "radius": { "apprentice": 0.55, "creature": 0.5 }
+      "radius": {
+        "apprentice": 0.55,
+        "creature": 0.5
+      }
     },
     "lawnHeight": [
       0.1,

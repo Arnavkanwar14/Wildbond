@@ -182,8 +182,15 @@ scripts/       headless real-GPU checks (browser.mjs)
 - **Resting (2026-09-19, user bug "cant heal on campfire"):** it was never built. Now within
   `emberwick.rest.radius` of the hearth or a waystone, a prompt shows and E (`interact`) heals the
   whole party and saves (`game.rest()`). Waystone travel is still G3. Check: scripts/checks/rest.mjs.
+- **D2 part 2 (2026-09-19):** sprite atlas (left leaf cluster, right fir tuft); pines get needle
+  cards on each tier's drooping rim + half-way up (read as fluffy firs, not stacked cones); bushes
+  (`variants.bush`, collider 0 = walk-through, cardDensity/cardGrow boosts) on the forest-edge band
+  (forest splat 0.18-0.5 via new biome `maxWeight`) and sparsely in grass. 172 bushes. All cards
+  together ~1.5-2 ms; frames 11-12 ms in forest views. MEASURED: with Arnav's own game tab open
+  and the battery at 7%, the GPU sat in P5 at 922 MHz and headless frames read 100+ ms - check
+  `nvidia-smi` (pstate, utilization) before trusting any timing. `d2-look.mjs` = screenshots only.
 - **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
-  Remaining in order: D2 rest (pine needle cards, trunks, bushes/ferns/logs/mushrooms, far LOD); D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
+  Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 terrain erosion + Cinder Steps ledges; D4 rocks; D5 water; E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
 
 ## Parallel workstreams - abandoned 2026-09-14
