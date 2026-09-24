@@ -281,6 +281,12 @@ scripts/       headless real-GPU checks (browser.mjs)
   roughness read as a mirror), and 7000 camera-box rain streaks in the vertex shader (~0 ms).
   `game.weather` is now the machine's state: a battle won in rain counts winsRain, so Scaldrin
   is reachable (f1-weather.mjs: 0 -> 1). `game.weatherSystem.force(name, instant)` for checks.
+- **Budget watch (2026-09-25):** after E/F the village read 17.6 ms noon / 19.6 ms dusk with Arnav's
+  GPU 43% busy elsewhere. budget-split.mjs (5 alternated pairs, medians) put the forest first
+  (~6 ms in that view), point lights ~2 ms. Solid clumps under the leaf cards dropped to icosa
+  detail 1 (`cards.clumpDetail`): forest 1.13M -> 0.79M tris, drawn twice (shadow pass), same look.
+  Re-measure on a quiet GPU before more cuts; candidates: far billboard LOD for trees (D2), no
+  shadow casting for trees beyond ~60 m.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at F2 sound (F1 weather done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

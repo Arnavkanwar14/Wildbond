@@ -266,7 +266,7 @@ export function buildOak(seed, cfg) {
     );
     const squash = range(r, [0.74, 0.9]);
     const hex = cfg.canopy[Math.floor(r() * cfg.canopy.length)];
-    leaves.push(clump(r, centre, cr * CARDS.shell, squash, hex, 2));
+    leaves.push(clump(r, centre, cr * CARDS.shell, squash, hex, CARDS.clumpDetail));
     cards.push(leafCards(r, centre, cr, squash, hex));
     if (i > 0) {
       const from = new THREE.Vector3(lean.x * top * 0.1, top * 0.72, lean.z * top * 0.1);
@@ -331,7 +331,7 @@ export function buildBirch(seed, cfg) {
       (r() - 0.5) * 1.8 + lean.z * height * 0.1,
     );
     const hex = cfg.canopy[Math.floor(r() * cfg.canopy.length)];
-    leaves.push(clump(r, centre, cr * CARDS.shell, 1.15, hex, 2));
+    leaves.push(clump(r, centre, cr * CARDS.shell, 1.15, hex, CARDS.clumpDetail));
     cards.push(leafCards(r, centre, cr, 1.15, hex));
   }
   return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), cards: mergeGeometries(cards), height };

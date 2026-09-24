@@ -378,7 +378,7 @@
     "boundsPadding": 22,
     "canopyRound": 0.88,
     "cards": {
-      "_comment": "D2 leaf cards 2026-09-19: camera-facing leaf-cluster sprites on each oak/birch clump. perArea: cards per m^2 of clump radius^2; size: card width in m for a clump of sizeRef radius; shell: the solid clump shrinks to this share of its radius under the cards; out: cards sit at this share of the radius; upBias shifts cards toward the top; backCull: dot(card direction, toward camera) range over which far-side cards collapse (they hide behind the clump; perArea 2.2 without it cost +3.5-4 ms in Mossglen); farFade: metres over which cards shrink to nothing (the clump alone reads the same far away); lighten: card colour vs clump colour; hueJitter: per-tree hue nudge; translucency: sun seen through leaves. Test: scripts/checks/d2-trees.mjs (Mossglen and village vista screenshots, frame time A/B in one session). needles: needle count in the fir-sprig half of the sprite atlas.",
+      "_comment": "D2 leaf cards 2026-09-19: camera-facing leaf-cluster sprites on each oak/birch clump. perArea: cards per m^2 of clump radius^2; size: card width in m for a clump of sizeRef radius; shell: the solid clump shrinks to this share of its radius under the cards; out: cards sit at this share of the radius; upBias shifts cards toward the top; backCull: dot(card direction, toward camera) range over which far-side cards collapse (they hide behind the clump; perArea 2.2 without it cost +3.5-4 ms in Mossglen); farFade: metres over which cards shrink to nothing (the clump alone reads the same far away); lighten: card colour vs clump colour; hueJitter: per-tree hue nudge; translucency: sun seen through leaves. Test: scripts/checks/d2-trees.mjs (Mossglen and village vista screenshots, frame time A/B in one session). needles: needle count in the fir-sprig half of the sprite atlas. clumpDetail: icosahedron detail of the solid clump under the cards (2 = 797k forest triangles drawn twice with shadows; the cards hide it, so 1).",
       "perArea": 1.8,
       "size": [
         1.6,
@@ -404,7 +404,8 @@
       "flutterSpeed": 2.2,
       "leaves": 8,
       "texSize": 64,
-      "needles": 60
+      "needles": 60,
+      "clumpDetail": 1
     },
     "needles": {
       "_comment": "D2 pine needle cards 2026-09-19: sprigs (atlas sprite 1) around each pine tier - a ring on the drooping rim at rim x tier radius, plus upperShare as many half-way up. perMetre: rim cards per metre of circumference; size: sprig width range in m; normalUp: how much the card normal tilts up; lighten: vs tier colour. Test: scripts/checks/d2-trees.mjs (pines stop reading as stacked cones; frame A/B in one session). Sprite v2 same day: 26 thin needles read as hairy spikes; 60 thicker needles and a lobed core read as a fir tuft.",
