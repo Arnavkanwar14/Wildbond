@@ -350,8 +350,12 @@ export class BattleMode {
         arena.hitStop(ev.crit ? stage.hitStop.crit : stage.hitStop[grade] ?? stage.hitStop.plain);
         arena.punch((ev.crit ? stage.camera.punchCrit : stage.camera.punch) * (0.6 + share * 2));
         const at = arena.point(ev.side, 0.55);
+        const other = ev.side === 'foe' ? 'ally' : 'foe';
         vfx.burst(at, ev.moveType, P.counts[grade] ?? P.counts.plain);
+        vfx.signature(at, arena.point(ev.side, 0), ev.moveType, arena.point(other, 0.55), grade === 'perfect' || ev.crit ? 1.5 : 1);
         vfx.flashAt(at, stage.typeColors[ev.moveType]);
+        // A Perfect strike cuts the camera in close on the attacker for a beat.
+        if (grade === 'perfect' || ev.crit) arena.cut(other, stage.cut.seconds);
         arena.play(ev.side, 'hit');
         arena.sides[ev.side]?.built.face?.express('hurt', 0.8);
         arena.sides[ev.side]?.built.kick?.(motion.kicks.hit);

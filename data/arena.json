@@ -1,5 +1,5 @@
 {
-  "_comment": "How a Resonance battle is staged. The fight happens where the encounter did: no scene change. Distances in metres, times in seconds, ring sizes in CSS pixels. The ally stands on the left of the screen, the foe on the right, the apprentice behind the ally. P4 2026-09-24: creatures whose bind-pose extent (creatureExtent: largest side of the skinned bounds) is under layout.minHeight are scaled up (max maxScale) for the fight; the arena slides off house footprints (clearRadius, rings of clearStep); the camera sits camera.yawDeg behind the side-on line, on the ally's side. Test: scripts/checks/p4-battle.mjs (foe >= 22% of screen height, no house in the middle of the frame). The spot must also keep trees (not bushes) treeClear m from the centre, the camera and the line between.",
+  "_comment": "How a Resonance battle is staged. The fight happens where the encounter did: no scene change. Distances in metres, times in seconds, ring sizes in CSS pixels. The ally stands on the left of the screen, the foe on the right, the apprentice behind the ally. P4 2026-09-24: creatures whose bind-pose extent (creatureExtent: largest side of the skinned bounds) is under layout.minHeight are scaled up (max maxScale) for the fight; the arena slides off house footprints (clearRadius, rings of clearStep); the camera sits camera.yawDeg behind the side-on line, on the ally's side. Test: scripts/checks/p4-battle.mjs (foe >= 22% of screen height, no house in the middle of the frame). The spot must also keep trees (not bushes) treeClear m from the centre, the camera and the line between. G1: cut = the Perfect/crit close-up (seconds, metres out from the creature toward the camera side, along the axis, up); ring3d = the ground shockwave's time and brightness.",
   "layout": {
     "gapBase": 2.2,
     "gapPerHeight": 0.9,
@@ -343,5 +343,15 @@
       "brace": "Brace",
       "seal": "Seal"
     }
+  },
+  "cut": {
+    "seconds": 0.75,
+    "distance": 1.3,
+    "along": 0.7,
+    "height": 0.25
+  },
+  "ring3d": {
+    "time": 0.5,
+    "intensity": 2.0
   }
 }

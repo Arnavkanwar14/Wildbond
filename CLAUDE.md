@@ -295,7 +295,13 @@ scripts/       headless real-GPU checks (browser.mjs)
   0.012, battle centroid differs, 18 steps / 17.7 m. Headless audio needs
   `--autoplay-policy=no-user-gesture-required` (added to browser.mjs). Levels are untested by
   ear - Arnav should judge the mix.
-- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G1 battle VFX (F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
+- **G1 move VFX (2026-09-25):** `vfx.signature()` + `data/movefx.json`: per-type particle patterns
+  from the shared pool (fire coil, water sweep, grass spiral, wind slashes, earth chunks, origin
+  beams, void implode) plus a ground shockwave ring; Perfect/crit hits x1.5 and `arena.cut()` - a
+  0.75 s close-up on the attacker (camera moved 3.9 m in g1-vfx.mjs), no new pipelines. Not done
+  from the plan: ribbons/decals/sheet meshes, timeScale slow-mo (hit-stop covers it), seal-card
+  follow cam. SEEN: the move-info card (bottom centre) sits over the foe - fix in G2 layout.
+- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G2 screens (G1 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
   mushrooms, far LOD), D3 (Cinder riser lips, far macro colour).

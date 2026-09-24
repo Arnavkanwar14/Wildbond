@@ -186,6 +186,18 @@ export class Arena {
   }
 
   hitStop(seconds) { this.stop = Math.max(this.stop, seconds); }
+
+  /** A short close-up: the camera swings in low beside `side`'s creature, then eases back. */
+  cut(side, seconds) {
+    const p = this.point(side, 0.5);
+    const out = side === 'ally' ? -1 : 1;
+    const S = stage.cut;
+    this.cutShot = {
+      pos: p.clone().addScaledVector(this.cameraOut(), S.distance).addScaledVector(this.axis, out * S.along).add(new THREE.Vector3(0, S.height, 0)),
+      look: p.clone().addScaledVector(this.axis, -out * this.gap * 0.5),
+      t: 0, dur: seconds,
+    };
+  }
   punch(amount) { this.punchAmount = Math.max(this.punchAmount, amount); }
 
   /** A point on a side's creature, `frac` of its height up. */
@@ -238,15 +250,28 @@ export class Arena {
       this.camInit = true;
     }
     this.camPos.lerp(want, 1 - Math.exp(-C.ease * frameDt));
-    const toLook = this.look.clone().sub(this.camPos).normalize();
-    this.camera.position.copy(this.camPos).addScaledVector(toLook, this.punchAmount);
-    this.camera.lookAt(this.look);
+    let pos = this.camPos;
+    let look = this.look;
+    const cs = this.cutShot;
+    if (cs) {
+      cs.t += frameDt;
+      // In fast, hold, out: a bell over the cut's length.
+      const k = Math.min(1, cs.t / cs.dur);
+      const w = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - THREE.MathUtils.smoothstep(k, 0.7, 1));
+      pos = this.camPos.clone().lerp(cs.pos, w);
+      look = this.look.clone().lerp(cs.look, w);
+      if (k >= 1) this.cutShot = null;
+    }
+    const toLook = look.clone().sub(pos).normalize();
+    this.camera.position.copy(pos).addScaledVector(toLook, this.punchAmount);
+    this.camera.lookAt(look);
   }
 
   clear() {
     this.despawn('ally');
     this.despawn('foe');
     this.spots = null;
+    this.cutShot = null;
     this.stop = 0;
     this.punchAmount = 0;
   }

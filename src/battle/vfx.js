@@ -7,6 +7,7 @@ import {
   normalize, dot, clamp, pow,
 } from 'three/tsl';
 import { stage } from './data.js';
+import movefx from '../../data/movefx.json';
 
 const P = stage.particles;
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -53,6 +54,18 @@ export class Vfx {
     const viewDir = normalize(vec3(0).sub(positionView));
     const rim = pow(float(1).sub(clamp(abs(dot(normalView, viewDir)), 0, 1)), 2);
     shieldMat.colorNode = vec4(color(stage.shield.color).mul(rim.add(0.12)).mul(this.shieldLevel), 1);
+    // A ground shockwave: a flat ring that races out from the target's feet, in the move's colour.
+    this.ringColor = uniform(new THREE.Color(1, 1, 1));
+    this.ringLevel = uniform(0);
+    const ringMat = new THREE.MeshBasicNodeMaterial({ ...additive, side: THREE.DoubleSide });
+    const rr = length(uv().sub(0.5)).mul(2);
+    const band = smoothstep(0.62, 0.86, rr).mul(float(1).sub(smoothstep(0.86, 1.0, rr)));
+    ringMat.colorNode = vec4(this.ringColor.mul(band).mul(this.ringLevel), 1);
+    this.ring = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), ringMat);
+    this.ring.visible = false;
+    this.ringT = -1;
+    this.group.add(this.ring);
+
     this.shield = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), shieldMat);
     this.shield.visible = false;
     this.shieldT = -1;
@@ -99,6 +112,76 @@ export class Vfx {
       p.drag = pr.drag;
       p.spin = 4 + Math.random() * 8;
       p.target = toward;
+    }
+  }
+
+  /**
+   * A move's signature shape (data/movefx.json): particles emitted on a pattern around the target
+   * rather than a random sphere - a fire coil, a leaf spiral, wind slashes, earth chunks, beams.
+   * `ground` is the target's feet, for the shockwave ring; `from` is the attacker, for sweeps.
+   */
+  signature(at, ground, type, from, strength = 1) {
+    const fx = movefx[type] || movefx.neutral;
+    const pr = P.presets[type] || P.presets.neutral;
+    const c0 = new THREE.Color(pr.colors[0]);
+    const c1 = new THREE.Color(pr.colors[1]);
+    const n = Math.round(fx.count * strength);
+    const toward = tmp.subVectors(at, from).setY(0).normalize().clone();
+    const side = new THREE.Vector3(-toward.z, 0, toward.x);
+    for (let i = 0; i < n; i += 1) {
+      const p = this.parts[this.cursor];
+      this.cursor = (this.cursor + 1) % this.parts.length;
+      const t = i / n;
+      const a = t * Math.PI * 2 * (fx.turns ?? 1);
+      p.alive = true;
+      p.age = -t * (fx.stagger ?? 0);
+      p.life = fx.life * (0.8 + Math.random() * 0.4);
+      p.color.copy(c0).lerp(c1, Math.random());
+      p.size = fx.size * (0.7 + Math.random() * 0.6);
+      p.gravity = fx.gravity ?? 0;
+      p.drag = fx.drag ?? 1;
+      p.spin = 6 + Math.random() * 6;
+      p.target = null;
+      const r = fx.radius;
+      if (fx.shape === 'coil') {
+        // Rising helix around the target, spinning outward.
+        p.pos.set(Math.cos(a) * r, t * fx.height - fx.height * 0.4, Math.sin(a) * r).add(at);
+        p.vel.set(-Math.sin(a) * fx.speed, fx.rise, Math.cos(a) * fx.speed);
+      } else if (fx.shape === 'slash') {
+        // Arcs across the target: `turns` slashes, each a crescent tilted a different way.
+        const k = i % Math.max(1, fx.slashes);
+        const u = (Math.floor(i / fx.slashes) / Math.ceil(n / fx.slashes)) * 2 - 1;
+        const tilt = (k - (fx.slashes - 1) / 2) * 0.7;
+        p.pos.copy(at).addScaledVector(side, u * r).add(new THREE.Vector3(0, (1 - u * u) * r * 0.5 + tilt * u * r * 0.5, 0)).addScaledVector(toward, -0.1 * k);
+        p.vel.copy(side).multiplyScalar(-u * fx.speed * 0.3).addScaledVector(toward, fx.speed);
+      } else if (fx.shape === 'burst-up') {
+        // Chunks thrown up out of the ground around the target's feet.
+        p.pos.set(Math.cos(a) * r * Math.random(), 0.05, Math.sin(a) * r * Math.random()).add(ground);
+        p.vel.set(Math.cos(a) * fx.speed * 0.4, fx.rise * (0.6 + Math.random() * 0.6), Math.sin(a) * fx.speed * 0.4);
+      } else if (fx.shape === 'beams') {
+        // Columns of light falling onto the target.
+        const k = i % fx.beams;
+        const ba = (k / fx.beams) * Math.PI * 2;
+        p.pos.set(Math.cos(ba) * r, fx.height * (1 - Math.random()), Math.sin(ba) * r).add(ground);
+        p.vel.set(0, -fx.speed, 0);
+      } else if (fx.shape === 'sweep') {
+        // A wave sheet sweeping through the target from the attacker's side.
+        const u = Math.random() * 2 - 1;
+        p.pos.copy(at).addScaledVector(toward, -r).addScaledVector(side, u * r * 0.8).add(new THREE.Vector3(0, (Math.random() - 0.3) * fx.height, 0));
+        p.vel.copy(toward).multiplyScalar(fx.speed * (0.8 + Math.random() * 0.4)).add(new THREE.Vector3(0, fx.rise * Math.random(), 0));
+      } else {
+        // Implode: particles start around the target and are pulled into it.
+        tmp.set(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1).normalize();
+        p.pos.copy(at).addScaledVector(tmp, r);
+        p.vel.copy(tmp).multiplyScalar(-fx.speed);
+      }
+    }
+    if (fx.ring) {
+      this.ring.position.copy(ground).add(new THREE.Vector3(0, 0.06, 0));
+      this.ringColor.value.set(stage.typeColors[type] ?? '#ffffff');
+      this.ringT = 0;
+      this.ringMax = fx.ring * strength;
+      this.ring.visible = true;
     }
   }
 
@@ -155,6 +238,7 @@ export class Vfx {
       const p = this.parts[i];
       if (!p.alive) continue;
       p.age += sdt;
+      if (p.age < 0) { this.mesh.setMatrixAt(i, HIDDEN); continue; }
       if (p.age >= p.life) {
         p.alive = false;
         this.mesh.setMatrixAt(i, HIDDEN);
@@ -179,6 +263,13 @@ export class Vfx {
       this.flash.scale.setScalar(stage.flash.size * (this.flashScale ?? 1) * (0.4 + k));
       this.flashLevel.value = stage.flash.intensity * (1 - k) ** 2;
       if (k >= 1) { this.flashT = -1; this.flash.visible = false; }
+    }
+    if (this.ringT >= 0) {
+      this.ringT += sdt;
+      const k = Math.min(1, this.ringT / stage.ring3d.time);
+      this.ring.scale.setScalar(0.2 + this.ringMax * (1 - (1 - k) ** 3));
+      this.ringLevel.value = stage.ring3d.intensity * (1 - k);
+      if (k >= 1) { this.ringT = -1; this.ring.visible = false; }
     }
     if (this.shieldT >= 0) {
       this.shieldT += dt;
@@ -224,6 +315,9 @@ export class Vfx {
     this.shield.visible = true;
     this.card.position.copy(at);
     this.card.visible = true;
+    this.ring.position.copy(at);
+    this.ring.scale.setScalar(0.1);
+    this.ring.visible = true;
   }
 
   clear() {
@@ -235,6 +329,8 @@ export class Vfx {
     this.flash.visible = false;
     this.shield.visible = false;
     this.card.visible = false;
+    this.ring.visible = false;
+    this.ringT = -1;
     this.flashT = -1;
     this.shieldT = -1;
     this.cardState = null;
