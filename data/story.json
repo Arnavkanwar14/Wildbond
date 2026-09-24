@@ -69,5 +69,13 @@
     "back": "Back",
     "settingsHint": "Changes apply at once",
     "mapHint": "M or Esc to close · gold: gates · teal: places to rest"
+  },
+  "waystones": {
+    "emberwick": "Emberwick",
+    "attuned": "Waystone attuned: {name}. Rest at any waystone to travel here.",
+    "heading": "Travel from {name}",
+    "hint": "Travel to an attuned waystone · Esc to stay",
+    "stay": "Stay here",
+    "arrived": "You step out at {name}."
   }
 }

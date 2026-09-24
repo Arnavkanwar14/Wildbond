@@ -325,6 +325,12 @@ scripts/       headless real-GPU checks (browser.mjs)
   with cards, then the title. `screens.hideBanner()` fixes the zone banner freezing on screen during battles.
   Level 14 is untuned until the balance sim. Check: scripts/checks/g3-guardian.mjs.
   Still open in G3: waystone travel, villager errands, balance sim.
+- **G3 waystones (2026-09-25):** five more waystones (landmarks.json `waystones.list`, one per zone, built with
+  `buildWaystone` onto the landmark mesh, each with a 5 m hearthvale clearing). Walking within 9 m attunes one
+  (`flags.waystones`, Emberwick attuned from the start). Resting at any waystone heals, saves, then opens
+  `screens.travel()`, a list of the other attuned stones; travel places the apprentice 2.5 m off the stone and
+  sets `player.cam.initialised = false` so the camera snaps there instead of sweeping across the map.
+  Check: scripts/checks/g3-waystones.mjs. Still open in G3: villager errands, balance sim.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

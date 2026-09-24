@@ -3,7 +3,7 @@
 // Kit and merged into one mesh on the village material, so they share its shader and stone
 // pattern; the seal ring glows with the village's seal uniform. Layout in data/landmarks.json.
 import * as THREE from 'three/webgpu';
-import { Kit } from '../art/buildings.js';
+import { Kit, buildWaystone } from '../art/buildings.js';
 import { buildFire } from './fire.js';
 import { mulberry32 } from './noise.js';
 import cfg from '../../data/landmarks.json';
@@ -222,6 +222,14 @@ export function buildLandmarks(field, scene, physics, material) {
         for (let i = 0; i < 3; i += 1) kit.push(new THREE.BoxGeometry(G.width, 0.08, 0.34).translate(x, y + 0.02, z - side * (0.4 + i * 0.4)), 'timber');
       }
     }
+  }
+
+  // Waystones, one per zone: the same stone as Emberwick's, on the landmark mesh.
+  for (const w of cfg.waystones.list) {
+    const [x, z] = w.at;
+    const y = ground(x, z);
+    kit.pieces.push(buildWaystone(village.colors).rotateY(r() * Math.PI).translate(x, y - 0.1, z));
+    physics.addCylinder({ x, y: y + 1.4, z }, 1.4, 0.7);
   }
 
   const mesh = new THREE.Mesh(kit.merge(), material);

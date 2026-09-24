@@ -43,6 +43,7 @@ import { Journal } from './ui/journal.js';
 import { fill } from './ui/icons.js';
 import story from '../data/story.json';
 import emberwick from '../data/emberwick.json';
+import landmarkCfg from '../data/landmarks.json';
 
 const bootEl = document.getElementById('boot');
 const statusEl = document.getElementById('boot-status');
@@ -150,7 +151,13 @@ async function boot() {
   game.save = () => writeSave(game);
 
   // Resting: the Emberwick hearth and waystones heal the whole party and save.
-  const restSpots = emberwick.props.filter((p) => emberwick.rest.kinds.includes(p.kind)).map((p) => ({ kind: p.kind, x: p.at[0], z: p.at[1] }));
+  const restSpots = [
+    ...emberwick.props.filter((p) => emberwick.rest.kinds.includes(p.kind))
+      .map((p) => ({ kind: p.kind, x: p.at[0], z: p.at[1], ...(p.kind === 'waystone' ? { id: 'emberwick', name: story.waystones.emberwick } : {}) })),
+    ...landmarkCfg.waystones.list.map((w) => ({ kind: 'waystone', id: w.id, name: w.name, x: w.at[0], z: w.at[1] })),
+  ];
+  const waystones = restSpots.filter((s) => s.kind === 'waystone');
+  const attuned = () => (game.flags.waystones ??= { emberwick: true });
   const prompt = document.createElement('div');
   prompt.className = 'prompt';
   prompt.hidden = true;
@@ -184,6 +191,27 @@ async function boot() {
     return tired;
   };
   game.newGame = () => { clearSave(); window.location.reload(); };
+
+  /** Resting at a waystone offers every other attuned one; the apprentice steps out beside it. */
+  game.travelFrom = async (from) => {
+    const places = waystones.filter((w) => w !== from && attuned()[w.id]);
+    if (!places.length) return null;
+    const id = await screens.travel(fill(story.waystones.heading, { name: from.name }), places);
+    const to = waystones.find((w) => w.id === id);
+    if (!to) return null;
+    // Step out 2.5 m from the stone, on the side facing the valley's centre, facing the stone.
+    const away = new THREE.Vector3(-to.x, 0, -to.z).normalize();
+    const at = new THREE.Vector3(to.x + away.x * 2.5, 0, to.z + away.z * 2.5);
+    at.y = field.heightAt(at.x, at.z);
+    player.placeAt(at, Math.atan2(to.x - at.x, to.z - at.z));
+    player.cam.yaw = player.facing + Math.PI;
+    player.cam.initialised = false;
+    battle.vfx.burst(at.clone().add(new THREE.Vector3(0, 1, 0)), 'seal', emberwick.rest.burst);
+    sfx.play('whoosh');
+    game.notify(fill(story.waystones.arrived, { name: to.name }), 4);
+    writeSave(game);
+    return to.id;
+  };
 
   /** The chosen egg hatches beside the apprentice, and the valley opens up. */
   const hatch = (speciesId) => {
@@ -266,6 +294,17 @@ async function boot() {
       } else if (restNear && input.pressed('interact')) {
         sinceSave = 0;
         game.rest();
+        if (restNear.kind === 'waystone') game.travelFrom(restNear);
+      }
+      // Walking up to a waystone attunes it for travel.
+      if (party.length && !game.flying) {
+        for (const w of waystones) {
+          if (attuned()[w.id] || Math.hypot(player.position.x - w.x, player.position.z - w.z) > landmarkCfg.waystones.attuneRadius) continue;
+          attuned()[w.id] = true;
+          game.notify(fill(story.waystones.attuned, { name: w.name }), 5);
+          sfx.play('bondFull');
+          writeSave(game);
+        }
       }
       if (dev && input.pressed('flycam')) {
         game.flying = !game.flying;

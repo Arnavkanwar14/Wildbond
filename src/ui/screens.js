@@ -119,6 +119,18 @@ export class Screens {
     ]);
   }
 
+  // --- waystone travel -----------------------------------------------------------------------
+
+  /** Lists the other attuned waystones; resolves with the chosen id, or null to stay. */
+  travel(heading, places) {
+    this.show('travel');
+    this.heading.textContent = heading;
+    this.hint.textContent = story.waystones.hint;
+    this.settingsEl.hidden = true;
+    this.menu.set([...places.map((p) => ({ id: p.id, label: p.name })), { id: 'stay', label: story.waystones.stay }]);
+    return new Promise((resolve) => { this.resolveTravel = resolve; });
+  }
+
   // --- pause / settings ----------------------------------------------------------------------
 
   pause() {
@@ -185,6 +197,11 @@ export class Screens {
 
   pick(id) {
     const g = this.game;
+    if (this.mode === 'travel') {
+      this.show(null);
+      this.resolveTravel?.(id === 'stay' ? null : id);
+      return;
+    }
     if (this.mode === 'title') {
       if (id === 'settings') { this.openSettings('title'); return; }
       if (id === 'new' && g.hasSave && !this.confirming) {
@@ -275,6 +292,7 @@ export class Screens {
     }
     if (this.mode === 'pause' && (input.pressed('menu') || input.pressed('cancel'))) { this.show(null); return true; }
     if (this.mode === 'settings' && input.pressed('cancel')) { this.pick('back'); return true; }
+    if (this.mode === 'travel' && input.pressed('cancel')) { this.pick('stay'); return true; }
     if (this.mode) { this.menu.handleInput(input); return true; }
     return false;
   }

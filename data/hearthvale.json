@@ -402,6 +402,46 @@
         -192
       ],
       "radius": 16
+    },
+    {
+      "id": "waystone-sunmeadow",
+      "at": [
+        120,
+        72
+      ],
+      "radius": 5
+    },
+    {
+      "id": "waystone-silverrun",
+      "at": [
+        -36,
+        -14
+      ],
+      "radius": 5
+    },
+    {
+      "id": "waystone-mossglen",
+      "at": [
+        -96,
+        52
+      ],
+      "radius": 5
+    },
+    {
+      "id": "waystone-cindersteps",
+      "at": [
+        70,
+        -58
+      ],
+      "radius": 5
+    },
+    {
+      "id": "waystone-shrine",
+      "at": [
+        116,
+        -170
+      ],
+      "radius": 5
     }
   ]
 }
