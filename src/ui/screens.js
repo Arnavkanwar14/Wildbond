@@ -89,7 +89,13 @@ export class Screens {
     this.el.hidden = !mode;
     this.el.dataset.mode = mode ?? '';
     this.game.input.pointerLock = !mode;
-    if (mode) document.exitPointerLock?.();
+    if (mode) { document.exitPointerLock?.(); this.hideBanner(); }
+  }
+
+  /** Drops the zone banner (its timer only runs in free play, so it would stick on screen). */
+  hideBanner() {
+    this.bannerTimer = 0;
+    this.banner.hidden = true;
   }
 
   // --- title -------------------------------------------------------------------------------

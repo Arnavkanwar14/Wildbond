@@ -23,7 +23,7 @@ function column(kit, height, r, x, y, z, { yaw = 0, lie = 0, broken = 1 } = {}) 
 }
 
 /** A chain of iron links from a to b, sagging by `sag` metres at the middle. */
-function chain(kit, a, b, sag, link) {
+export function chain(kit, a, b, sag, link) {
   const len = a.distanceTo(b);
   const n = Math.max(3, Math.round(len / (link * 1.6)));
   for (let i = 0; i < n; i += 1) {

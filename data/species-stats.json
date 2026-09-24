@@ -1,41 +1,478 @@
 {
   "_comment": "Base stats per species (names and types live with the designs in creatures*.json). Stats grow as floor(2 * base * level / 100) + 5 (data/progression.json). catchRate 0-255 feeds the Godot catch formula; xpYield sets the reward. learnset is [level, move]; a creature knows its latest four. surge is the signature move unlocked at full Bond.",
-  "cinderlet": { "hp": 45, "atk": 62, "def": 42, "spd": 64, "catchRate": 45, "xpYield": 64, "surge": "wyrmfire-coil",
-    "learnset": [[1, "tackle"], [1, "ember"], [5, "quick-jab"], [9, "flame-lash"], [13, "cinder-rain"]] },
-  "tuskit": { "hp": 62, "atk": 56, "def": 64, "spd": 34, "catchRate": 45, "xpYield": 64, "surge": "tusk-rampart",
-    "learnset": [[1, "tackle"], [1, "mud-kick"], [6, "leaf-nip"], [9, "rock-butt"], [13, "quake-stomp"]] },
-  "zephling": { "hp": 50, "atk": 60, "def": 44, "spd": 70, "catchRate": 45, "xpYield": 64, "surge": "chainbreaker-howl",
-    "learnset": [[1, "tackle"], [1, "gust"], [5, "quick-jab"], [8, "razor-draft"], [11, "shade-bite"], [13, "gale-fang"]] },
-
-  "embercoil": { "hp": 68, "atk": 88, "def": 62, "spd": 82, "catchRate": 45, "xpYield": 150, "surge": "wyrmfire-coil",
-    "learnset": [[1, "ember"], [1, "flame-lash"], [14, "cinder-rain"], [18, "rock-butt"]] },
-  "scaldrin": { "hp": 72, "atk": 78, "def": 66, "spd": 80, "catchRate": 45, "xpYield": 150, "surge": "scalding-coil",
-    "learnset": [[1, "splash-jet"], [1, "flame-lash"], [14, "rill-surge"], [18, "undertow"]] },
-  "boulderhide": { "hp": 90, "atk": 78, "def": 92, "spd": 38, "catchRate": 45, "xpYield": 150, "surge": "tusk-rampart",
-    "learnset": [[1, "mud-kick"], [1, "rock-butt"], [14, "quake-stomp"]] },
-  "mosstusk": { "hp": 88, "atk": 76, "def": 84, "spd": 46, "catchRate": 45, "xpYield": 150, "surge": "overgrowth-charge",
-    "learnset": [[1, "leaf-nip"], [1, "rock-butt"], [14, "thorn-snare"], [17, "bramble-burst"]] },
-  "galefang": { "hp": 70, "atk": 86, "def": 60, "spd": 96, "catchRate": 45, "xpYield": 150, "surge": "chainbreaker-howl",
-    "learnset": [[1, "gust"], [1, "razor-draft"], [14, "gale-fang"]] },
-  "duskmaw": { "hp": 72, "atk": 88, "def": 62, "spd": 88, "catchRate": 45, "xpYield": 150, "surge": "night-howl",
-    "learnset": [[1, "shade-bite"], [1, "razor-draft"], [14, "hollow-wail"]] },
-
-  "thistlewisp": { "hp": 38, "atk": 36, "def": 34, "spd": 76, "catchRate": 190, "xpYield": 40,
-    "learnset": [[1, "gust"], [1, "quick-jab"], [6, "leaf-nip"]] },
-  "emberfly": { "hp": 40, "atk": 52, "def": 36, "spd": 70, "catchRate": 150, "xpYield": 52,
-    "learnset": [[1, "ember"], [1, "quick-jab"], [8, "flame-lash"]] },
-  "bramblehog": { "hp": 56, "atk": 54, "def": 60, "spd": 34, "catchRate": 140, "xpYield": 58,
-    "learnset": [[1, "tackle"], [1, "leaf-nip"], [5, "thorn-snare"], [9, "bramble-burst"]] },
-  "rillfin": { "hp": 46, "atk": 50, "def": 44, "spd": 66, "catchRate": 150, "xpYield": 56,
-    "learnset": [[1, "splash-jet"], [1, "quick-jab"], [6, "rill-surge"]] },
-  "mirebloom": { "hp": 60, "atk": 44, "def": 56, "spd": 40, "catchRate": 170, "xpYield": 55,
-    "learnset": [[1, "leaf-nip"], [1, "splash-jet"], [6, "thorn-snare"]] },
-  "pebblehorn": { "hp": 60, "atk": 54, "def": 70, "spd": 30, "catchRate": 150, "xpYield": 62,
-    "learnset": [[1, "tackle"], [1, "mud-kick"], [7, "rock-butt"]] },
-  "hollowmoth": { "hp": 50, "atk": 66, "def": 44, "spd": 70, "catchRate": 90, "xpYield": 72,
-    "learnset": [[1, "shade-bite"], [1, "gust"], [8, "hollow-wail"]] },
-  "glowcap": { "hp": 56, "atk": 54, "def": 56, "spd": 50, "catchRate": 60, "xpYield": 80,
-    "learnset": [[1, "glimmer"], [1, "leaf-nip"], [8, "lumen-pulse"]] },
-  "cragmaw": { "hp": 66, "atk": 76, "def": 70, "spd": 44, "catchRate": 70, "xpYield": 90,
-    "learnset": [[1, "rock-butt"], [1, "ember"], [10, "quake-stomp"]] }
+  "cinderlet": {
+    "hp": 45,
+    "atk": 62,
+    "def": 42,
+    "spd": 64,
+    "catchRate": 45,
+    "xpYield": 64,
+    "surge": "wyrmfire-coil",
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "ember"
+      ],
+      [
+        5,
+        "quick-jab"
+      ],
+      [
+        9,
+        "flame-lash"
+      ],
+      [
+        13,
+        "cinder-rain"
+      ]
+    ]
+  },
+  "tuskit": {
+    "hp": 62,
+    "atk": 56,
+    "def": 64,
+    "spd": 34,
+    "catchRate": 45,
+    "xpYield": 64,
+    "surge": "tusk-rampart",
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "mud-kick"
+      ],
+      [
+        6,
+        "leaf-nip"
+      ],
+      [
+        9,
+        "rock-butt"
+      ],
+      [
+        13,
+        "quake-stomp"
+      ]
+    ]
+  },
+  "zephling": {
+    "hp": 50,
+    "atk": 60,
+    "def": 44,
+    "spd": 70,
+    "catchRate": 45,
+    "xpYield": 64,
+    "surge": "chainbreaker-howl",
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "gust"
+      ],
+      [
+        5,
+        "quick-jab"
+      ],
+      [
+        8,
+        "razor-draft"
+      ],
+      [
+        11,
+        "shade-bite"
+      ],
+      [
+        13,
+        "gale-fang"
+      ]
+    ]
+  },
+  "embercoil": {
+    "hp": 68,
+    "atk": 88,
+    "def": 62,
+    "spd": 82,
+    "catchRate": 45,
+    "xpYield": 150,
+    "surge": "wyrmfire-coil",
+    "learnset": [
+      [
+        1,
+        "ember"
+      ],
+      [
+        1,
+        "flame-lash"
+      ],
+      [
+        14,
+        "cinder-rain"
+      ],
+      [
+        18,
+        "rock-butt"
+      ]
+    ]
+  },
+  "scaldrin": {
+    "hp": 72,
+    "atk": 78,
+    "def": 66,
+    "spd": 80,
+    "catchRate": 45,
+    "xpYield": 150,
+    "surge": "scalding-coil",
+    "learnset": [
+      [
+        1,
+        "splash-jet"
+      ],
+      [
+        1,
+        "flame-lash"
+      ],
+      [
+        14,
+        "rill-surge"
+      ],
+      [
+        18,
+        "undertow"
+      ]
+    ]
+  },
+  "boulderhide": {
+    "hp": 90,
+    "atk": 78,
+    "def": 92,
+    "spd": 38,
+    "catchRate": 45,
+    "xpYield": 150,
+    "surge": "tusk-rampart",
+    "learnset": [
+      [
+        1,
+        "mud-kick"
+      ],
+      [
+        1,
+        "rock-butt"
+      ],
+      [
+        14,
+        "quake-stomp"
+      ]
+    ]
+  },
+  "mosstusk": {
+    "hp": 88,
+    "atk": 76,
+    "def": 84,
+    "spd": 46,
+    "catchRate": 45,
+    "xpYield": 150,
+    "surge": "overgrowth-charge",
+    "learnset": [
+      [
+        1,
+        "leaf-nip"
+      ],
+      [
+        1,
+        "rock-butt"
+      ],
+      [
+        14,
+        "thorn-snare"
+      ],
+      [
+        17,
+        "bramble-burst"
+      ]
+    ]
+  },
+  "galefang": {
+    "hp": 70,
+    "atk": 86,
+    "def": 60,
+    "spd": 96,
+    "catchRate": 45,
+    "xpYield": 150,
+    "surge": "chainbreaker-howl",
+    "learnset": [
+      [
+        1,
+        "gust"
+      ],
+      [
+        1,
+        "razor-draft"
+      ],
+      [
+        14,
+        "gale-fang"
+      ]
+    ]
+  },
+  "duskmaw": {
+    "hp": 72,
+    "atk": 88,
+    "def": 62,
+    "spd": 88,
+    "catchRate": 45,
+    "xpYield": 150,
+    "surge": "night-howl",
+    "learnset": [
+      [
+        1,
+        "shade-bite"
+      ],
+      [
+        1,
+        "razor-draft"
+      ],
+      [
+        14,
+        "hollow-wail"
+      ]
+    ]
+  },
+  "thistlewisp": {
+    "hp": 38,
+    "atk": 36,
+    "def": 34,
+    "spd": 76,
+    "catchRate": 190,
+    "xpYield": 40,
+    "learnset": [
+      [
+        1,
+        "gust"
+      ],
+      [
+        1,
+        "quick-jab"
+      ],
+      [
+        6,
+        "leaf-nip"
+      ]
+    ]
+  },
+  "emberfly": {
+    "hp": 40,
+    "atk": 52,
+    "def": 36,
+    "spd": 70,
+    "catchRate": 150,
+    "xpYield": 52,
+    "learnset": [
+      [
+        1,
+        "ember"
+      ],
+      [
+        1,
+        "quick-jab"
+      ],
+      [
+        8,
+        "flame-lash"
+      ]
+    ]
+  },
+  "bramblehog": {
+    "hp": 56,
+    "atk": 54,
+    "def": 60,
+    "spd": 34,
+    "catchRate": 140,
+    "xpYield": 58,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "leaf-nip"
+      ],
+      [
+        5,
+        "thorn-snare"
+      ],
+      [
+        9,
+        "bramble-burst"
+      ]
+    ]
+  },
+  "rillfin": {
+    "hp": 46,
+    "atk": 50,
+    "def": 44,
+    "spd": 66,
+    "catchRate": 150,
+    "xpYield": 56,
+    "learnset": [
+      [
+        1,
+        "splash-jet"
+      ],
+      [
+        1,
+        "quick-jab"
+      ],
+      [
+        6,
+        "rill-surge"
+      ]
+    ]
+  },
+  "mirebloom": {
+    "hp": 60,
+    "atk": 44,
+    "def": 56,
+    "spd": 40,
+    "catchRate": 170,
+    "xpYield": 55,
+    "learnset": [
+      [
+        1,
+        "leaf-nip"
+      ],
+      [
+        1,
+        "splash-jet"
+      ],
+      [
+        6,
+        "thorn-snare"
+      ]
+    ]
+  },
+  "pebblehorn": {
+    "hp": 60,
+    "atk": 54,
+    "def": 70,
+    "spd": 30,
+    "catchRate": 150,
+    "xpYield": 62,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "mud-kick"
+      ],
+      [
+        7,
+        "rock-butt"
+      ]
+    ]
+  },
+  "hollowmoth": {
+    "hp": 50,
+    "atk": 66,
+    "def": 44,
+    "spd": 70,
+    "catchRate": 90,
+    "xpYield": 72,
+    "learnset": [
+      [
+        1,
+        "shade-bite"
+      ],
+      [
+        1,
+        "gust"
+      ],
+      [
+        8,
+        "hollow-wail"
+      ]
+    ]
+  },
+  "glowcap": {
+    "hp": 56,
+    "atk": 54,
+    "def": 56,
+    "spd": 50,
+    "catchRate": 60,
+    "xpYield": 80,
+    "learnset": [
+      [
+        1,
+        "glimmer"
+      ],
+      [
+        1,
+        "leaf-nip"
+      ],
+      [
+        8,
+        "lumen-pulse"
+      ]
+    ]
+  },
+  "cragmaw": {
+    "hp": 66,
+    "atk": 76,
+    "def": 70,
+    "spd": 44,
+    "catchRate": 70,
+    "xpYield": 90,
+    "learnset": [
+      [
+        1,
+        "rock-butt"
+      ],
+      [
+        1,
+        "ember"
+      ],
+      [
+        10,
+        "quake-stomp"
+      ]
+    ]
+  },
+  "vaelgrim": {
+    "hp": 130,
+    "atk": 78,
+    "def": 80,
+    "spd": 58,
+    "catchRate": 0,
+    "xpYield": 260,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "gust"
+      ],
+      [
+        1,
+        "mud-kick"
+      ],
+      [
+        1,
+        "glimmer"
+      ]
+    ]
+  }
 }

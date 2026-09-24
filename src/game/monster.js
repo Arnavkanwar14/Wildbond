@@ -44,7 +44,9 @@ export class Roster {
   stats(monster) {
     const s = this.species(monster.speciesId);
     const p = this.progression;
-    const stat = (base) => Math.floor((p.stat.scale * base * monster.level) / p.stat.div) + p.stat.add;
+    // `boost` raises a guardian's stats between its phases; HP is left alone.
+    const boost = monster.boost ?? 1;
+    const stat = (base) => Math.floor(((p.stat.scale * base * monster.level) / p.stat.div + p.stat.add) * boost);
     return {
       hp: Math.floor((p.hp.scale * s.hp * monster.level) / p.hp.div) + monster.level * p.hp.levelAdd + p.hp.add,
       atk: stat(s.atk),

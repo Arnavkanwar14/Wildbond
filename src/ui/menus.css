@@ -148,3 +148,9 @@
 .zone-banner b { display: block; font: 400 40px/1.1 var(--display); color: var(--gold); letter-spacing: .14em; text-shadow: 0 2px 18px rgba(0, 0, 0, .7); }
 .zone-banner span { display: block; margin-top: 4px; font: 500 14px/1 var(--body); color: var(--ink-2); letter-spacing: .2em; text-shadow: 0 1px 8px rgba(0, 0, 0, .8); }
 @keyframes zb-in { from { opacity: 0; letter-spacing: .3em; } }
+
+/* The epilogue's text cards over the dawn fly-over (src/world/guardian.js). */
+#ui > .epilogue { position: fixed; left: 50%; bottom: 16vh; transform: translateX(-50%); width: min(720px, 86vw); z-index: 36; text-align: center; pointer-events: none;
+  font: 400 26px/1.45 var(--display); color: var(--gold); letter-spacing: .03em; text-shadow: 0 2px 16px rgba(0, 0, 0, .85); opacity: 0; }
+#ui > .epilogue.in { animation: ep-card 6s ease forwards; }
+@keyframes ep-card { 0% { opacity: 0; transform: translate(-50%, 8px); } 15% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; } }

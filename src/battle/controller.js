@@ -13,6 +13,9 @@ import { roster, rules, stage, progression } from './data.js';
 import { Arena } from './arena.js';
 import { Vfx } from './vfx.js';
 import { BattleUI } from '../ui/battle.js';
+import { Kit } from '../art/buildings.js';
+import { chain } from '../world/landmarks.js';
+import village from '../../data/emberwick.json';
 
 const T = stage.text;
 const P = stage.particles;
@@ -50,8 +53,9 @@ export class BattleMode {
 
   // --- mode lifecycle --------------------------------------------------------------------------
 
-  async enter({ creature, ambush, charged }) {
+  async enter({ creature, ambush, charged, guardian = null }) {
     const g = this.game;
+    this.guardian = guardian;
     this.active = true;
     this.clock = 0;
     this.waits = [];
@@ -70,7 +74,8 @@ export class BattleMode {
     const foe = roster.create(creature.speciesId, creature.level);
     g.seen.add(creature.speciesId);
     this.battle = new Battle({
-      roster, rules, party: g.party, foes: [foe], rng: Math.random, wild: true, canFlee: true,
+      roster, rules, party: g.party, foes: [foe], rng: Math.random, wild: !guardian, canFlee: !guardian,
+      phases: guardian?.phases ?? [],
       cards: g.inventory.sealCards, opening: ambush ? 'ambush' : charged ? 'charged' : null,
       context: {
         period: g.wild.period(),
@@ -86,6 +91,7 @@ export class BattleMode {
     // The fight may have moved off a house; hide wild creatures near the arena's real centre.
     g.grass.setClearing(this.arena.centre.x, this.arena.centre.z, stage.layout.grassRadius, stage.layout.grassHeight);
     g.player.bondLevel = this.battle.ally.bond / rules.bond.max;
+    if (guardian) this.chainGuardian(guardian.chains);
 
     creature.group.visible = false;
     if (g.companion.built) g.companion.built.group.visible = false;
@@ -106,7 +112,12 @@ export class BattleMode {
     for (const m of g.party) g.caught.add(m.speciesId);
 
     const creature = this.creature;
-    if (result === 'win' || result === 'sealed') {
+    for (const c of this.chains ?? []) { c.removeFromParent(); c.geometry.dispose(); }
+    this.chains = null;
+    if (this.guardian) {
+      // The guardian is not a wild creature: it goes back to its dais unless it was calmed.
+      if (result !== 'win') creature.group.visible = true;
+    } else if (result === 'win' || result === 'sealed') {
       g.wild.remove(creature);
     } else {
       creature.group.visible = true;
@@ -174,10 +185,30 @@ export class BattleMode {
     return this.ui.choose(b.options(), b.view('ally'));
   }
 
+  /** Three chains from the guardian's body to the ground behind it; each phase snaps one. */
+  chainGuardian(C) {
+    const a = this.arena;
+    const body = a.point('foe', 0.45);
+    this.chains = [-0.9, 0, 0.9].map((turn) => {
+      const dir = a.axis.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
+      const end = a.ground(a.spots.foe.clone().addScaledVector(dir, C.reach));
+      const kit = new Kit(village.colors);
+      chain(kit, body, end, C.sag, C.link);
+      const mesh = new THREE.Mesh(kit.merge(), this.game.village.material);
+      mesh.userData.mid = body.clone().lerp(end, 0.5);
+      this.game.gfx.scene.add(mesh);
+      return mesh;
+    });
+  }
+
   async finish() {
     const b = this.battle;
     const result = b.result || 'fled';
-    const [title, sub] = T.banner[result];
+    let [title, sub] = T.banner[result];
+    if (this.guardian && result === 'win') {
+      [title, sub] = this.guardian.text.banner;
+      this.game.flags.guardianCalmed = true;
+    }
     this.ui.banner(title, fill(sub, { foe: b.view('foe').name }));
     this.sfx.play(result === 'lose' ? 'lose' : 'win');
     this.outcome = { result, caught: b.caught };
@@ -291,7 +322,7 @@ export class BattleMode {
     switch (ev.type) {
       case 'start':
         ui.show(ev.ally, ev.foe);
-        ui.message(fill(T.appear, { foe: ev.foe.name }));
+        ui.message(this.guardian ? this.guardian.text.appear : fill(T.appear, { foe: ev.foe.name }));
         arena.play('foe', 'attack');
         sfx.play('whoosh', { gain: 0.5 });
         await this.beat(timing.intro);
@@ -535,6 +566,25 @@ export class BattleMode {
         ui.refresh(b);
         ui.message(fill(T.evolved, { from: ev.from.name, to: ev.to.name }));
         await this.beat(timing.sealed);
+        return undefined;
+      }
+
+      case 'phase': {
+        // A chain snaps: the guardian flares, grows stronger and changes its moves.
+        const c = this.chains?.[ev.index];
+        const at = c ? c.userData.mid : arena.point('foe', 0.5);
+        if (c) c.visible = false;
+        vfx.burst(at, 'origin', P.counts.break);
+        vfx.burst(arena.point('foe', 0.5), 'origin', P.counts.level);
+        vfx.flashAt(arena.point('foe', 0.5), stage.typeColors.origin, stage.flash.evolveScale);
+        arena.punch(stage.camera.punchCrit);
+        arena.play('foe', 'attack');
+        arena.sides.foe?.built.face?.express('angry', 2);
+        this.game.sound?.call(arena.sides.foe?.size ?? 1.5, 'cry');
+        sfx.play('break');
+        ui.refresh(b);
+        ui.message(ev.text);
+        await this.beat(timing.message * 1.5);
         return undefined;
       }
 

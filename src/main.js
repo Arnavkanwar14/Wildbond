@@ -25,6 +25,7 @@ import { Soundscape } from './audio/soundscape.js';
 import { polylineDistance } from './world/heightfield.js';
 import { Screens } from './ui/screens.js';
 import { Gates } from './world/gates.js';
+import { Guardian } from './world/guardian.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
@@ -169,6 +170,9 @@ async function boot() {
   game.gates = gates;
   gates.applySaved();
   let gateNear = null;
+  const guardian = new Guardian(game, ui);
+  game.guardian = guardian;
+  let guardNear = null;
   const restSpotNear = (pos) => restSpots.find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < emberwick.rest.radius) || null;
   game.rest = () => {
     const tired = party.some((m) => m.hp < roster.stats(m).hp || m.status);
@@ -213,6 +217,7 @@ async function boot() {
         }
         return;
       }
+      if (guardian.update(dt)) { guardNear = null; return; }
       if (prologue.active) {
         prologue.handleInput(input);
         player.update(dt);
@@ -247,8 +252,13 @@ async function boot() {
       restNear = party.length && !game.flying && !lineup.active ? restSpotNear(player.position) : null;
       talkNear = !restNear && !game.flying && !lineup.active ? villagers.near(player.position) : null;
       gateNear = !restNear && !talkNear && !game.flying && !gates.anim && !gates.riding ? gates.near(player.position) : null;
+      guardNear = party.length && !restNear && !talkNear && !gateNear && !game.flying && !lineup.active ? guardian.near(player.position) : null;
       gates.update(dt);
-      if (gateNear && gateNear.can && input.pressed('interact')) {
+      if (guardNear && input.pressed('interact')) {
+        guardNear = null;
+        guardian.begin();
+        return;
+      } else if (gateNear && gateNear.can && input.pressed('interact')) {
         gates.use(gateNear);
       } else if (talkNear && input.pressed('interact')) {
         player.frozen = true;
@@ -274,7 +284,8 @@ async function boot() {
       lineup.update(frameDt, gfx.camera);
       const text = restNear ? fill(story.rest.prompt, { place: story.rest.places[restNear.kind] })
         : talkNear ? fill(npcCfg.prompt, { name: talkNear.spec.name })
-        : gateNear ? gateNear.text : '';
+        : gateNear ? gateNear.text
+        : guardNear ? guardNear.text : '';
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.hidden = !text || dialogue.active || modes.name !== 'explore';
     },
@@ -298,7 +309,12 @@ async function boot() {
     if (modes.name !== 'explore' || game.flying || lineup.active || journal.active || !party.length) return;
     modes.set('battle', event);
   });
-  modes.onChange((name, previous) => { if (previous === 'battle') writeSave(game); });
+  modes.onChange((name, previous) => {
+    if (name === 'battle') screens.hideBanner();
+    if (previous !== 'battle') return;
+    writeSave(game);
+    guardian.afterBattle();
+  });
   window.addEventListener('pagehide', () => { if (party.length) writeSave(game); });
 
   /** Starts a battle with a creature placed just ahead of the apprentice (checks and debugging). */

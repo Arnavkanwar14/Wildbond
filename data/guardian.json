@@ -1,0 +1,92 @@
+{
+  "_comment": "Vaelgrim, the Guardian of the Sealed Shrine (src/world/guardian.js, HANDOFF G3). It sleeps on the dais until the apprentice presses E within `radius` m of the dais centre. The fight is staged `standOff` m out from the centre toward the apprentice (off the dais), the apprentice `playerAt` m out. Not sealable, no fleeing. phases: when its HP falls to `at` of max, a chain snaps (one of the three battle chains), its atk/def/spd are multiplied by `boost` and its moves become `moves`. Winning sets flags.guardianCalmed and plays the epilogue: `epilogue.seconds` of dawn fly-over along `path` (x, y, z camera points looking at `look`) with the cards, then the title. Test: scripts/checks/g3-guardian.mjs.",
+  "species": "vaelgrim",
+  "level": 14,
+  "radius": 13,
+  "standOff": 11,
+  "playerAt": 17,
+  "chains": {
+    "reach": 4.5,
+    "sag": 0.6,
+    "link": 0.16
+  },
+  "phases": [
+    {
+      "at": 0.66,
+      "boost": 1.15,
+      "moves": [
+        "glimmer",
+        "razor-draft",
+        "rock-butt",
+        "shade-bite"
+      ],
+      "text": "A chain snaps! Vaelgrim's light burns brighter."
+    },
+    {
+      "at": 0.33,
+      "boost": 1.3,
+      "moves": [
+        "lumen-pulse",
+        "gale-fang",
+        "quake-stomp",
+        "hollow-wail"
+      ],
+      "text": "The last chain breaks! Vaelgrim rises to its full height."
+    }
+  ],
+  "text": {
+    "prompt": "E · Wake the Guardian",
+    "sleeping": "Heal your party first: something vast sleeps beneath the seal.",
+    "appear": "Vaelgrim, Guardian of Hearthvale, tears free of the dais!",
+    "banner": [
+      "Calmed",
+      "Vaelgrim remembers the valley it guarded."
+    ]
+  },
+  "epilogue": {
+    "seconds": 20,
+    "hour": 6.8,
+    "look": [
+      40,
+      6,
+      -40
+    ],
+    "path": [
+      [
+        150,
+        40,
+        -230
+      ],
+      [
+        90,
+        55,
+        -120
+      ],
+      [
+        20,
+        60,
+        20
+      ],
+      [
+        -60,
+        50,
+        110
+      ]
+    ],
+    "cards": [
+      {
+        "at": 1,
+        "text": "The chains are gone. For the first time in an age, the Guardian sleeps without a seal."
+      },
+      {
+        "at": 7,
+        "text": "Void things no longer walk Hearthvale at night. Emberwick's hearth burns on."
+      },
+      {
+        "at": 13,
+        "text": "The old way chained creatures. You bonded with them instead."
+      }
+    ],
+    "hourEnd": 8.2
+  }
+}

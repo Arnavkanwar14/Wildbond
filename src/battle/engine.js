@@ -26,8 +26,12 @@ export class Battle {
    * @param {boolean} [o.canFlee]
    * @param {number} [o.cards] Seal Cards in hand
    * @param {('ambush'|'charged'|null)} [o.opening] who struck first in the world
+   * @param {object[]} [o.phases] a guardian's phases, highest `at` first: when the first foe's HP
+   *   share falls to `at`, its stats are multiplied by `boost`, its moves become `moves`, and a
+   *   `phase` event fires
    */
-  constructor({ roster, rules, party, foes, rng, wild = true, canFlee = true, cards = 0, opening = null, context = {} }) {
+  constructor({ roster, rules, party, foes, rng, wild = true, canFlee = true, cards = 0, opening = null, context = {}, phases = [] }) {
+    this.phases = phases.map((p, index) => ({ ...p, index }));
     // Where and when the fight happens: evolution branches count wins by period, weather and zone.
     this.context = { period: 'day', weather: 'clear', zone: null, ...context };
     this.roster = roster;
@@ -143,6 +147,7 @@ export class Battle {
         if (side === 'ally') yield* this.useMove('ally', moveId, surge);
         else yield* this.useMove('foe', foeMove);
         if (this.ally.hp <= 0 || this.foe.hp <= 0) break;
+        yield* this.phaseCheck();
       }
     } else {
       if (action.kind === 'seal') yield* this.seal();
@@ -152,10 +157,24 @@ export class Battle {
       if (!this.over && foeActs) yield* this.useMove('foe', foeMove);
     }
 
+    if (!this.over) yield* this.phaseCheck();
     if (!this.over) yield* this.resolveFaints();
     if (!this.over) yield* this.endOfTurn();
+    if (!this.over) yield* this.phaseCheck();
     if (!this.over) yield* this.resolveFaints();
     if (!this.over) yield* this.chooseIntent();
+  }
+
+  /** A guardian passes each HP threshold once: it grows stronger and changes its moves. */
+  *phaseCheck() {
+    const foe = this.foes[0];
+    if (this.foeIndex !== 0 || foe.hp <= 0) return;
+    while (this.phases.length && foe.hp / this.roster.stats(foe).hp <= this.phases[0].at) {
+      const p = this.phases.shift();
+      foe.boost = p.boost;
+      if (p.moves) foe.moves = [...p.moves];
+      yield { type: 'phase', index: p.index, text: p.text, foe: this.view('foe') };
+    }
   }
 
   /** Why an action is not allowed, or null. */
