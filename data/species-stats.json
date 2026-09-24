@@ -292,7 +292,7 @@
     ]
   },
   "bramblehog": {
-    "hp": 56,
+    "hp": 66,
     "atk": 54,
     "def": 60,
     "spd": 34,
@@ -318,9 +318,9 @@
     ]
   },
   "rillfin": {
-    "hp": 46,
+    "hp": 56,
     "atk": 50,
-    "def": 44,
+    "def": 54,
     "spd": 66,
     "catchRate": 150,
     "xpYield": 56,
@@ -340,9 +340,9 @@
     ]
   },
   "mirebloom": {
-    "hp": 60,
+    "hp": 70,
     "atk": 44,
-    "def": 56,
+    "def": 68,
     "spd": 40,
     "catchRate": 170,
     "xpYield": 55,
@@ -384,8 +384,8 @@
     ]
   },
   "hollowmoth": {
-    "hp": 50,
-    "atk": 66,
+    "hp": 58,
+    "atk": 58,
     "def": 44,
     "spd": 70,
     "catchRate": 90,
@@ -400,7 +400,7 @@
         "gust"
       ],
       [
-        8,
+        9,
         "hollow-wail"
       ]
     ]

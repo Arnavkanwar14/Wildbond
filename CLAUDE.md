@@ -336,6 +336,13 @@ scripts/       headless real-GPU checks (browser.mjs)
   (E by the crate). `errands.talk(spec)` returns the lines to show and advances `flags.errands` (active ->
   carrying -> done); rewards are Seal Cards. Tracker top-right, hidden in battle, refreshed after every battle.
   Check: scripts/checks/g3-errands.mjs. Still open in G3: balance sim (scripts/sim-battles.mjs) + g3-slice.
+- **G3 balance (2026-09-25):** `node scripts/sim-battles.mjs` runs the engine in Node (200 fights per starter x
+  wild matchup at the wild's zone level, 50% Resonant timing, strongest move 80% of the time) plus Vaelgrim vs a
+  party of three at Lv 13. Tuned: bramblehog hp 66, mirebloom hp 70 def 68, rillfin hp 56 def 54, hollowmoth
+  hp 58 atk 58 and Hollow Wail at 9 (was 8). Decision: a 2-turn median is accepted when the starter is super
+  effective (at Lv 5-7 stats barely move HP; that fast KO is the type reward). Result: every matchup in 3-5
+  turns otherwise, no wild over 65% (Hollowmoth 47% was 63%); Vaelgrim Lv 14 stays: 60-71% win for sloppy play,
+  8-10 turns. Still open in G3: scripts/checks/g3-slice.mjs (egg -> guardianCalmed per egg).
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
