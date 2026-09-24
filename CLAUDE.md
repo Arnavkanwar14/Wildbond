@@ -242,7 +242,17 @@ scripts/       headless real-GPU checks (browser.mjs)
   still under the surface (a straight slab edge); now the depth fade + foam draws the shore. P7 -
   `src/world/fire.js`: crossed noise-flame ribbons, instanced sparks and smoke billboarded in the
   vertex shader (cameraWorldMatrix columns), replacing the cone. No new pipelines after warm-up.
-- **NEXT:** first `docs/POLISH-PLAN.md` P8 village dressing (P1-P7 done) (audit 2026-09-24: faceless apprentice, weak battle
+- **Polish P8 done (2026-09-24):** `src/art/props.js` (barrel, crate, stacks, sacks, flower tub,
+  stall, notice board, washing line) built with the buildings' `Kit` and merged into the village
+  mesh - no new pipelines, one draw; `Kit.push(geo, surface, hex)` takes a colour override.
+  Placements in `emberwick.clutter` relative to house footprints. Villagers (`src/actors/npc.js`,
+  `data/npcs.json`): `buildApprentice({ palette, height, villager })`, turn to face you, E opens a
+  dialogue box (player frozen; Esc/E through lines). ~23 draws each; hidden beyond drawDistance.
+  Only jacket/pants/hair/skin/shirt cast shadows on characters now. MEASURED: when Arnav's own
+  game tab is open the GPU sits at 96% and headless timings are useless - count draw calls
+  (`renderer.info.render.drawCalls`) instead, or ask him to close the tab.
+- **NEXT:** POLISH-PLAN done. Continue `docs/HANDOFF-PLAN.md` at E2 (E1 props and E3 villagers
+  done in P8; E1 road signposts/stepping stones and cobble square still open) (audit 2026-09-24: faceless apprentice, weak battle
   framing, recoloured creature bodies, slab river edge, cone fire, dusk 29 ms), then `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
   Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 leftovers (optional: Cinder riser lips, far macro colour); E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
