@@ -42,13 +42,14 @@ export function createGrade() {
     apply,
     uniforms: u,
     /** Moves the grade toward `zoneId`'s values; call once per rendered frame. */
-    update(dt, zoneId) {
+    /** `saturation` scales the zone's target (grey weather drains colour). */
+    update(dt, zoneId, saturation = 1) {
       const want = setOf(zoneId);
       const k = Math.min(1, dt / cfg.blendSeconds);
       lerp3(u.lift.value, want.lift, k);
       lerp3(u.gamma.value, want.gamma, k);
       lerp3(u.gain.value, want.gain, k);
-      u.saturation.value += (want.saturation - u.saturation.value) * k;
+      u.saturation.value += (want.saturation * saturation - u.saturation.value) * k;
       u.tintAmount.value += (want.tintAmount - u.tintAmount.value) * k;
       u.vignette.value += (want.vignette - u.vignette.value) * k;
       lerpC(u.shadowTint.value, want.shadowTint, k);

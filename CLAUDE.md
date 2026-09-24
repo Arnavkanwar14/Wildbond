@@ -273,7 +273,15 @@ scripts/       headless real-GPU checks (browser.mjs)
   before start (long boot frames), giving ~-2 s, so the sim (physics, input, creatures) sat frozen
   ~2 s after every load while rendering continued. Now clamped at 0. Also: Rapier rays see nothing
   new until a `world.step()` - checks that stop the loop must step physics once.
-- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at F1 (Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
+- **F1 weather (2026-09-24):** `src/world/weather.js` + `data/weather.json`: clear/overcast/rain/mist
+  picked per zone every 3-7 min, 20 s blends. Drives sun/ambient/exposure, fog (a per-state FLOOR -
+  the clear-noon density is so light that 7x of it was invisible), sky dome cloud cover, grade
+  saturation (passed INTO grade.update's target - scaling the uniform after the grade eases
+  compounded every frame toward grey), terrain wetness (darker, slightly glossier - x0.45
+  roughness read as a mirror), and 7000 camera-box rain streaks in the vertex shader (~0 ms).
+  `game.weather` is now the machine's state: a battle won in rain counts winsRain, so Scaldrin
+  is reachable (f1-weather.mjs: 0 -> 1). `game.weatherSystem.force(name, instant)` for checks.
+- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at F2 sound (F1 weather done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
   mushrooms, far LOD), D3 (Cinder riser lips, far macro colour).

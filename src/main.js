@@ -20,6 +20,7 @@ import { buildGrass } from './world/grass.js';
 import { createTrample } from './world/trample.js';
 import { buildLife } from './world/life.js';
 import { buildLandmarks } from './world/landmarks.js';
+import { Weather } from './world/weather.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
@@ -83,6 +84,8 @@ async function boot() {
   const grass = await step('Sowing the meadows', 'grass', () => buildGrass(fieldTex, gfx.scene, trample));
   const river = await step('Filling Silverrun', 'river', () => buildRiver(field, gfx.scene, fieldTex));
   const sky = await step('Raising the sky', 'sky', () => new Sky(gfx));
+  const weather = new Weather(gfx.scene);
+  sky.weather = weather;
 
   const input = new Input(gfx.renderer.domElement);
   const fly = new FlyCam(gfx.camera, input, field);
@@ -109,7 +112,7 @@ async function boot() {
 
   const game = {
     gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, life, landmarks, river, player, village, lineup, companion, wild,
-    sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, weather: 'clear',
+    sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false,
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},
   };
@@ -133,6 +136,9 @@ async function boot() {
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { notice.hidden = true; }, seconds * 1000);
   };
+  // Battles read the weather's dominant state (winsRain -> Scaldrin).
+  Object.defineProperty(game, 'weather', { get: () => weather.state, enumerable: true });
+  game.weatherSystem = weather;
   game.save = () => writeSave(game);
 
   // Resting: the Emberwick hearth and waystones heal the whole party and save.
@@ -276,6 +282,7 @@ async function boot() {
       if (input.pressed('debug')) debug.toggle();
       modes.update(dt);
       sky.advance(dt);
+      weather.update(dt, field.zoneAt(player.position.x, player.position.z)?.id ?? null);
       village.update(dt, sky.isNight);
       physics.step(dt);
       player.afterStep();
@@ -294,7 +301,7 @@ async function boot() {
       }
       trample.update(frameDt);
       const gp = game.flying ? gfx.camera.position : player.position;
-      gfx.grade.update(frameDt, field.zoneAt(gp.x, gp.z)?.id ?? null);
+      gfx.grade.update(frameDt, field.zoneAt(gp.x, gp.z)?.id ?? null, weather.mix.saturation);
       gfx.render();
       debug.frame();
     },

@@ -1,0 +1,114 @@
+{
+  "_comment": "Weather (src/world/weather.js, HANDOFF F1). Each spell lasts minutes[0..1] real minutes, then a new state is picked by the current zone's weights (default for the wilds); states blend over transitionSeconds. Per state: sun/ambient/exposure multiply the sky's values, fog multiplies density, grey pulls fog toward fogColor, rain 0..1 drives the streaks and wetness. wetRate/dryRate: per-second approach of ground wetness. rain: count streaks width x length m in a box m cube around the camera, falling speed m/s, wind lean. Test: scripts/checks/f1-weather.mjs (forced rain looks right; a battle in rain counts winsRain; rain occurs within 20 simulated minutes). minutes 6-12 -> 3-7 on 2026-09-24: 20 minutes in Silverrun gave only clear and overcast. clouds 0..1 blends the sky dome to cloudCoverage/cloudDensity; saturation scales the grade. First pass read wrong: blue sky in rain and a mirror-glossy wet ground (roughness x0.45) - now x0.78. fogFloor: minimum FogExp2 density in that weather (mist 0.026 = ~50% fog at 30 m).",
+  "seed": 3131,
+  "minutes": [
+    3,
+    7
+  ],
+  "transitionSeconds": 20,
+  "wetRate": 0.15,
+  "dryRate": 0.02,
+  "fogColor": "#8e98a2",
+  "states": {
+    "clear": {
+      "sun": 1.0,
+      "ambient": 1.0,
+      "exposure": 1.0,
+      "fog": 1.0,
+      "grey": 0.0,
+      "rain": 0.0,
+      "clouds": 0,
+      "saturation": 1,
+      "fogFloor": 0
+    },
+    "overcast": {
+      "sun": 0.45,
+      "ambient": 1.15,
+      "exposure": 0.92,
+      "fog": 1.3,
+      "grey": 0.45,
+      "rain": 0.0,
+      "clouds": 0.7,
+      "saturation": 0.85,
+      "fogFloor": 0.005
+    },
+    "rain": {
+      "sun": 0.3,
+      "ambient": 1.1,
+      "exposure": 0.82,
+      "fog": 1.7,
+      "grey": 0.7,
+      "rain": 1.0,
+      "clouds": 1,
+      "saturation": 0.72,
+      "fogFloor": 0.011
+    },
+    "mist": {
+      "sun": 0.6,
+      "ambient": 1.2,
+      "exposure": 1.0,
+      "fog": 7.0,
+      "grey": 0.8,
+      "rain": 0.0,
+      "clouds": 0.6,
+      "saturation": 0.8,
+      "fogFloor": 0.026
+    }
+  },
+  "zones": {
+    "default": {
+      "clear": 5,
+      "overcast": 2,
+      "rain": 2,
+      "mist": 1
+    },
+    "emberwick": {
+      "clear": 5,
+      "overcast": 2,
+      "rain": 2,
+      "mist": 1
+    },
+    "sunmeadow": {
+      "clear": 7,
+      "overcast": 2,
+      "rain": 1,
+      "mist": 0
+    },
+    "silverrun": {
+      "clear": 3,
+      "overcast": 2,
+      "rain": 5,
+      "mist": 2
+    },
+    "mossglen": {
+      "clear": 3,
+      "overcast": 2,
+      "rain": 2,
+      "mist": 4
+    },
+    "cindersteps": {
+      "clear": 6,
+      "overcast": 3,
+      "rain": 1,
+      "mist": 0
+    },
+    "shrine": {
+      "clear": 3,
+      "overcast": 4,
+      "rain": 2,
+      "mist": 2
+    }
+  },
+  "rain": {
+    "count": 7000,
+    "width": 0.035,
+    "length": 0.9,
+    "box": 36,
+    "speed": 16,
+    "wind": 0.12,
+    "color": "#dfe8f2",
+    "opacity": 0.75
+  },
+  "cloudCoverage": 0.95,
+  "cloudDensity": 0.9
+}

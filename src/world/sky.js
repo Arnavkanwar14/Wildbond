@@ -204,6 +204,7 @@ export class Sky {
     scene.fog.density = ramp(cfg.fogDensity, elevation);
     scene.environmentIntensity = ramp(cfg.envIntensity, elevation);
     this.gfx.renderer.toneMappingExposure = ramp(cfg.exposure, elevation);
+    this.weather?.apply(this);
 
     // Twilight, stars and moon follow the camera so they always sit inside the far plane.
     const cam = this.gfx.camera.position;

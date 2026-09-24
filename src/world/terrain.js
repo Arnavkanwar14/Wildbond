@@ -11,6 +11,7 @@ import {
 } from 'three/tsl';
 import { SPLAT } from './heightfield.js';
 import { stylize, brush } from '../render/stylized.js';
+import { wetness } from './weather.js';
 
 export function buildTerrain(field, surfaces, scene) {
   const geo = new THREE.PlaneGeometry(field.size, field.size, field.segments, field.segments);
@@ -94,9 +95,10 @@ export function buildTerrain(field, surfaces, scene) {
   const snow = smoothstep(S.height, S.height + S.fade, world.y.add(macroN.mul(S.noise)))
     .mul(smoothstep(S.flat[0], S.flat[1], nW.y));
   const ground = mix(mix(albedo.mul(macro), color(M.color).mul(macro), moss), color(S.color), snow);
-  material.colorNode = vec4(ground.mul(brush(world, 'terrain', nW)), 1);
+  // Rain darkens the ground and gives it a sheen (weather.js wetness).
+  material.colorNode = vec4(ground.mul(brush(world, 'terrain', nW)).mul(float(1).sub(wetness.mul(0.3))), 1);
   stylize(material);
-  material.roughnessNode = mix(rough, float(S.roughness), snow);
+  material.roughnessNode = mix(rough, float(S.roughness), snow).mul(float(1).sub(wetness.mul(0.22)));
 
   // Tangent space for a top-down projection is fixed (+X, +Z), so the detail normal can be
   // added straight onto the geometric world normal.
