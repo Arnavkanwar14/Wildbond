@@ -154,3 +154,12 @@
   font: 400 26px/1.45 var(--display); color: var(--gold); letter-spacing: .03em; text-shadow: 0 2px 16px rgba(0, 0, 0, .85); opacity: 0; }
 #ui > .epilogue.in { animation: ep-card 6s ease forwards; }
 @keyframes ep-card { 0% { opacity: 0; transform: translate(-50%, 8px); } 15% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* The errand tracker (src/world/errands.js), top right under the notices. */
+#ui > .errands { position: fixed; top: 76px; right: 22px; z-index: 30; max-width: 300px; padding: 10px 14px; pointer-events: none;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 10px; font: 500 13px/1.35 var(--body); color: var(--ink-2); }
+.errands h3 { margin: 0 0 6px; font: 400 15px/1 var(--display); color: var(--gold); letter-spacing: .12em; text-transform: uppercase; }
+.errands ul { margin: 0; padding: 0; list-style: none; }
+.errands li { margin: 4px 0; }
+.errands li b { color: var(--ink); font-weight: 600; margin-right: 4px; }
+.errands li.ready { color: var(--gold); }

@@ -331,6 +331,11 @@ scripts/       headless real-GPU checks (browser.mjs)
   `screens.travel()`, a list of the other attuned stones; travel places the apprentice 2.5 m off the stone and
   sets `player.cam.initialised = false` so the camera snaps there instead of sweeping across the map.
   Check: scripts/checks/g3-waystones.mjs. Still open in G3: villager errands, balance sim.
+- **G3 errands (2026-09-25):** `src/world/errands.js` + `data/errands.json`. One errand per villager: Tobin =
+  see a Rillfin (game.seen), Marra = seal a Glowcap (game.caught), Ysolde = fetch the ink crate at Cinder Steps
+  (E by the crate). `errands.talk(spec)` returns the lines to show and advances `flags.errands` (active ->
+  carrying -> done); rewards are Seal Cards. Tracker top-right, hidden in battle, refreshed after every battle.
+  Check: scripts/checks/g3-errands.mjs. Still open in G3: balance sim (scripts/sim-battles.mjs) + g3-slice.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

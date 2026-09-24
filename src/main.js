@@ -26,6 +26,7 @@ import { polylineDistance } from './world/heightfield.js';
 import { Screens } from './ui/screens.js';
 import { Gates } from './world/gates.js';
 import { Guardian } from './world/guardian.js';
+import { Errands } from './world/errands.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
@@ -180,6 +181,9 @@ async function boot() {
   const guardian = new Guardian(game, ui);
   game.guardian = guardian;
   let guardNear = null;
+  const errands = new Errands(game, ui);
+  game.errands = errands;
+  let crateNear = null;
   const restSpotNear = (pos) => restSpots.find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < emberwick.rest.radius) || null;
   game.rest = () => {
     const tired = party.some((m) => m.hp < roster.stats(m).hp || m.status);
@@ -281,8 +285,11 @@ async function boot() {
       talkNear = !restNear && !game.flying && !lineup.active ? villagers.near(player.position) : null;
       gateNear = !restNear && !talkNear && !game.flying && !gates.anim && !gates.riding ? gates.near(player.position) : null;
       guardNear = party.length && !restNear && !talkNear && !gateNear && !game.flying && !lineup.active ? guardian.near(player.position) : null;
+      crateNear = !restNear && !talkNear && !gateNear && !guardNear && !game.flying ? errands.near(player.position) : null;
       gates.update(dt);
-      if (guardNear && input.pressed('interact')) {
+      if (crateNear && input.pressed('interact')) {
+        errands.pick();
+      } else if (guardNear && input.pressed('interact')) {
         guardNear = null;
         guardian.begin();
         return;
@@ -290,7 +297,7 @@ async function boot() {
         gates.use(gateNear);
       } else if (talkNear && input.pressed('interact')) {
         player.frozen = true;
-        dialogue.open(talkNear.spec.name, talkNear.spec.lines, npcCfg.hint);
+        dialogue.open(talkNear.spec.name, errands.talk(talkNear.spec), npcCfg.hint);
       } else if (restNear && input.pressed('interact')) {
         sinceSave = 0;
         game.rest();
@@ -324,7 +331,8 @@ async function boot() {
       const text = restNear ? fill(story.rest.prompt, { place: story.rest.places[restNear.kind] })
         : talkNear ? fill(npcCfg.prompt, { name: talkNear.spec.name })
         : gateNear ? gateNear.text
-        : guardNear ? guardNear.text : '';
+        : guardNear ? guardNear.text
+        : crateNear ? crateNear.text : '';
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.hidden = !text || dialogue.active || modes.name !== 'explore';
     },
@@ -349,9 +357,10 @@ async function boot() {
     modes.set('battle', event);
   });
   modes.onChange((name, previous) => {
-    if (name === 'battle') screens.hideBanner();
+    if (name === 'battle') { screens.hideBanner(); errands.el.hidden = true; }
     if (previous !== 'battle') return;
     writeSave(game);
+    errands.refresh();
     guardian.afterBattle();
   });
   window.addEventListener('pagehide', () => { if (party.length) writeSave(game); });

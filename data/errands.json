@@ -1,0 +1,81 @@
+{
+  "_comment": "Villager errands (src/world/errands.js, HANDOFF G3). Talking to the villager offers the errand (flags.errands[id] = 'active'); the tracker in the corner lists active ones. goal.kind: 'see' = the species has been met in battle (game.seen); 'seal' = it is in game.caught; 'fetch' = pick up `item` at `at` (E within pickRadius m), then talk to the giver. Returning with the goal met pays `reward` Seal Cards and marks it 'done'. Test: scripts/checks/g3-errands.mjs.",
+  "pickRadius": 2.4,
+  "text": {
+    "track": "Errands",
+    "offered": "New errand: {title}",
+    "done": "Errand done: {title}. +{reward} Seal Cards.",
+    "pick": "E · Pick up the {item}",
+    "picked": "You shoulder the {item}. Take it back to {name}.",
+    "returnTrack": "return to {name}"
+  },
+  "list": [
+    {
+      "id": "rillfin",
+      "giver": "miller",
+      "title": "The cold river",
+      "track": "Meet a Rillfin at Silverrun",
+      "reward": 3,
+      "goal": {
+        "kind": "see",
+        "species": "rillfin"
+      },
+      "offer": [
+        "Something's chilling Silverrun, and my wheel feels it. The fish-creatures there would know.",
+        "Find a Rillfin by the river and look it in the eye. Then come tell me what you saw."
+      ],
+      "waiting": "Silverrun's south of the village, along the river path. Rillfins stay near the water.",
+      "complete": [
+        "A Rillfin, fighting fit? Then the river's not sick - just the seal, up north, bleeding cold. That's a relief, of a sort.",
+        "Take these. The old warden left a stack with me for mill repairs."
+      ],
+      "after": "Wheel's turning again. Slowly. Thanks to you."
+    },
+    {
+      "id": "glowcap",
+      "giver": "innkeeper",
+      "title": "A light for the Kettle",
+      "track": "Seal a Glowcap (Mossglen, at night)",
+      "reward": 3,
+      "goal": {
+        "kind": "seal",
+        "species": "glowcap"
+      },
+      "offer": [
+        "Our lantern oil's run dry, and the nights are long. The old warden kept a Glowcap by the door.",
+        "They sprout in Mossglen after dark, shy as anything. Seal one and I'll sleep easier."
+      ],
+      "waiting": "Glowcaps only come out at night in Mossglen, past the Bramble Gate. Creep up on them.",
+      "complete": [
+        "Oh, look at it glow! The whole common room will be warm with it.",
+        "Here - Seal Cards, from the warden's old desk. You'll use them better than I would."
+      ],
+      "after": "The Glowcap's light never flickers. Just like the old days."
+    },
+    {
+      "id": "ink",
+      "giver": "trader",
+      "title": "Stuck at the Steps",
+      "track": "Fetch the ink crate from Cinder Steps",
+      "reward": 5,
+      "goal": {
+        "kind": "fetch",
+        "item": "ink crate",
+        "at": [
+          73,
+          -53
+        ]
+      },
+      "offer": [
+        "My ink cart broke an axle on Cinder Steps and the driver ran from the Cragmaws. The crate's still up there.",
+        "Past the Boulder Gate, by the waystone. Bring it back and I'll ink you a stack of Seal Cards."
+      ],
+      "waiting": "The crate's by the Cinder Steps waystone, past the Boulder Gate.",
+      "complete": [
+        "My ink! Not a drop spilled. You're a wonder.",
+        "Five fresh cards, still wet. Mind your fingers."
+      ],
+      "after": "Business is good again. Come back any time."
+    }
+  ]
+}
