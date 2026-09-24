@@ -230,7 +230,15 @@ scripts/       headless real-GPU checks (browser.mjs)
   jacket lined rust-red, cream shirt, belt/pouch/satchel strap. FIXED: `lathe()` gaps were centred
   on the LEFT side (start PI/2 + gap/2; lathe angle 0 is +Z) - the old cloak's opening was never
   at the front. Check: scripts/checks/p3-apprentice.mjs.
-- **NEXT:** first `docs/POLISH-PLAN.md` P4-P8 (P1-P3 done) (audit 2026-09-24: faceless apprentice, weak battle
+- **Polish P4-P5 (2026-09-24):** P4 battle staging - arena slides off house footprints and trees
+  (`layout.clearRadius/treeClear`), small species scaled up to `layout.minHeight`, camera
+  `camera.yawDeg` behind the side-on line. P5 - evolved quadrupeds get signature parts
+  (galefang wind mane, duskmaw swept horns + back blades, mosstusk moss + sapling, boulderhide
+  crag ridge), stage-1 heads x1.22 / eyes x1.12, Cinderlet's whiskers moved below the eyes.
+  MEASURED: `Box3.setFromObject` on a creature reads ~114 m (face parts ride bones; skinned
+  bounds are unposed) - use `creatureExtent(c)` from creatures.js. Checks: p4-battle.mjs,
+  p5-creatures.mjs (side view; parts hide behind ears head-on).
+- **NEXT:** first `docs/POLISH-PLAN.md` P6-P8 (P1-P5 done) (audit 2026-09-24: faceless apprentice, weak battle
   framing, recoloured creature bodies, slab river edge, cone fire, dusk 29 ms), then `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
   Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 leftovers (optional: Cinder riser lips, far macro colour); E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.

@@ -12,8 +12,9 @@ import { mushroom } from './plans/mushroom.js';
 import { lowbody } from './plans/lowbody.js';
 import {
   V, ellipsoid, solid, paint, addEyes, emptyPieces, adder, creatureMaterials,
-  defineSkeleton, assemble, rot, pos, clip, tube,
+  defineSkeleton, assemble, rot, pos, clip, tube, aim,
 } from './creatureKit.js';
+import { mulberry32 } from '../world/noise.js';
 import { addOutlines } from '../render/stylized.js';
 import motion from '../../data/motion.json';
 
@@ -68,10 +69,12 @@ function serpent(spec) {
   // The carried feature: absurdly long whiskers, curling back along the body.
   for (const side of ['L', 'R']) {
     const s = side === 'L' ? 1 : -1;
-    const base = headPos.clone().add(V(s * headSize * 0.55, -headSize * 0.25, headSize * 1.1));
+    // From the side of the snout, below the eyes: out and down first, then trailing back. They
+    // started level with the eyes and read as a rod through the face from the front.
+    const base = headPos.clone().add(V(s * headSize * 0.42, -headSize * 0.42, headSize * 1.2));
     const len = spec.parts.whiskers;
-    const pts = [base, base.clone().add(V(s * 0.1, -0.02, -0.08)), base.clone().add(V(s * len * 0.4, -0.06, -len * 0.4)), base.clone().add(V(s * len * 0.62, -0.1, -len * 0.9))];
-    add('accent', solid(tube(pts, [0.011, 0.009, 0.006, 0.002], { radial: 6, samples: 18 }), spec.colors.accent), [`w${side}0`, `w${side}1`, `w${side}2`], 4);
+    const pts = [base, base.clone().add(V(s * len * 0.22, -len * 0.12, -len * 0.05)), base.clone().add(V(s * len * 0.42, -len * 0.2, -len * 0.4)), base.clone().add(V(s * len * 0.55, -len * 0.14, -len * 0.9))];
+    add('accent', solid(tube(pts, [0.008, 0.007, 0.005, 0.0015], { radial: 6, samples: 18 }), spec.colors.accent), [`w${side}0`, `w${side}1`, `w${side}2`], 4);
   }
 
   // Back fins: a row of small blade-shaped sails along the spine.
@@ -256,6 +259,67 @@ function quadruped(spec) {
     }
   }
 
+  // Signature parts (POLISH-PLAN P5): what makes an evolved form a new silhouette, not a recolour.
+  if (P.mane) {
+    // A ruff of swept-back spikes around the neck and shoulders.
+    for (let i = 0; i < P.mane; i += 1) {
+      const a = (i / P.mane) * Math.PI * 2;
+      const n = W('neck').lerp(W('chest'), 0.35);
+      const r = S.girth * 0.85;
+      const p = n.clone().add(V(Math.cos(a) * r, Math.sin(a) * r * 0.8 + S.girth * 0.25, -S.girth * 0.1));
+      const dir = V(Math.cos(a) * 1.1, Math.sin(a) * 0.8 + 0.6, -0.8).normalize();
+      const spike = aim(new THREE.ConeGeometry(S.girth * 0.5, S.girth * (2.3 + 0.6 * Math.sin(a * 3 + 1)), 6), dir, p);
+      add('accent', solid(spike, i % 2 ? spec.colors.belly : spec.colors.rim), ['neck', 'chest'], 5);
+    }
+  }
+  if (P.horns) {
+    // Two horns that sweep back from the brow and curl up at the tips.
+    for (const s of [-1, 1]) {
+      const b = h.clone().add(V(s * S.headSize * 0.5, S.headSize * 0.55, -S.headSize * 0.1));
+      const pts = [b, b.clone().add(V(s * P.horns * 0.25, P.horns * 0.45, -P.horns * 0.35)), b.clone().add(V(s * P.horns * 0.4, P.horns * 0.55, -P.horns * 0.9)), b.clone().add(V(s * P.horns * 0.45, P.horns * 0.95, -P.horns * 1.2))];
+      add('accent', solid(tube(pts, [S.headSize * 0.16, S.headSize * 0.12, S.headSize * 0.07, 0.003], { radial: 10, samples: 16 }), spec.colors.accent), ['head'], 8);
+    }
+  }
+  if (P.spikes) {
+    // A row of blade spikes down the spine to the tail.
+    for (let i = 0; i < P.spikes; i += 1) {
+      const t = i / Math.max(1, P.spikes - 1);
+      const p = W('chest').lerp(W('hips'), t).add(V(0, S.girth * 0.9, 0));
+      const blade = new THREE.ConeGeometry(S.girth * 0.32, S.girth * (1.7 - 0.8 * t), 4);
+      blade.scale(0.4, 1, 1);
+      blade.rotateX(-0.45);
+      blade.translate(p.x, p.y, p.z);
+      add('accent', solid(blade, spec.colors.accent), [t < 0.5 ? 'chest' : 'spine'], 6);
+    }
+  }
+  if (P.moss) {
+    // Moss tufts and a sapling on the back: a walking meadow.
+    const R = mulberry32(spec.id.length * 131);
+    for (let i = 0; i < P.moss; i += 1) {
+      const t = R();
+      const a = (R() - 0.5) * 1.6;
+      const c = W('hips').lerp(W('chest'), t).add(V(Math.sin(a) * S.girth * 0.85, Math.cos(a) * S.girth * 0.9 + (P.hump ? P.hump * 0.5 : 0), 0));
+      const size = S.girth * (0.28 + R() * 0.2);
+      add('accent', solid(ellipsoid(size, size * 0.7, size, c.x, c.y, c.z, 10), R() < 0.5 ? spec.colors.accent : spec.colors.back), [t < 0.5 ? 'spine' : 'chest'], 5);
+    }
+    const top = W('spine').lerp(W('chest'), 0.55).add(V(0, S.girth * 0.9 + (P.hump || 0), 0));
+    add('accent', solid(tube([top, top.clone().add(V(0, S.girth * 0.45, -0.01)), top.clone().add(V(0, S.girth * 0.9, -0.02))], [0.018, 0.015, 0.012], { radial: 6, samples: 4 }), '#6b4a2e'), ['chest', 'spine'], 6);
+    add('accent', solid(ellipsoid(S.girth * 0.45, S.girth * 0.38, S.girth * 0.45, top.x, top.y + S.girth * 1.05, top.z, 12), spec.colors.accent), ['chest', 'spine'], 6);
+  }
+  if (P.plates) {
+    // Stone plates over the back, overlapping like a shell.
+    for (let i = 0; i < P.plates; i += 1) {
+      const t = i / Math.max(1, P.plates - 1);
+      const c = W('hips').lerp(W('chest'), t).add(V(0, S.girth * 0.85 + (P.hump || 0) * 0.7 * Math.sin(t * Math.PI), 0));
+      const plate = new THREE.DodecahedronGeometry(S.girth * (0.5 + 0.25 * Math.sin(t * Math.PI)), 0);
+      plate.scale(0.9, 1.5, 0.8);
+      plate.rotateX(-0.35);
+      plate.rotateZ((i % 2 ? 1 : -1) * 0.25);
+      plate.translate(c.x, c.y, c.z);
+      add('accent', solid(plate, i % 2 ? '#8a8378' : '#a59d8f'), [t < 0.5 ? 'spine' : 'chest'], 6);
+    }
+  }
+
   const mats = creatureMaterials(spec);
   const { group } = assemble(rig, pieces, mats);
 
@@ -397,6 +461,23 @@ function procedural(built) {
 const pool = new Map();
 
 /** A creature ready to place: from the pool when one is free, otherwise newly built. */
+/**
+ * A creature's visual size in metres: the largest side of its skinned meshes' bind-pose bounds.
+ * (Box3.setFromObject reads 100+ m: face parts hang off bones and skinned bounds are not posed.)
+ */
+export function creatureExtent(c) {
+  if (c.extent) return c.extent;
+  const box = new THREE.Box3();
+  c.group.traverse((o) => {
+    if (!o.isSkinnedMesh || o.userData.outline) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    box.union(o.geometry.boundingBox);
+  });
+  const size = box.getSize(new THREE.Vector3());
+  c.extent = Math.max(size.x, size.y, size.z) || c.height || 0.6;
+  return c.extent;
+}
+
 export function takeCreature(id) {
   const free = pool.get(id);
   const c = free && free.length ? free.pop() : buildCreature(id);

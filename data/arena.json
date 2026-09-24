@@ -1,21 +1,21 @@
 {
-  "_comment": "How a Resonance battle is staged. The fight happens where the encounter did: no scene change. Distances in metres, times in seconds, ring sizes in CSS pixels. The ally stands on the left of the screen, the foe on the right, the apprentice behind the ally. P4 2026-09-24: creatures shorter than layout.minHeight are scaled up (max maxScale) for the fight; the arena slides off house footprints (clearRadius, rings of clearStep); the camera sits camera.yawDeg behind the side-on line, on the ally's side. Test: scripts/checks/p4-battle.mjs (foe >= 22% of screen height, no house in the middle of the frame). The spot must also keep trees (not bushes) treeClear m from the centre, the camera and the line between.",
+  "_comment": "How a Resonance battle is staged. The fight happens where the encounter did: no scene change. Distances in metres, times in seconds, ring sizes in CSS pixels. The ally stands on the left of the screen, the foe on the right, the apprentice behind the ally. P4 2026-09-24: creatures whose bind-pose extent (creatureExtent: largest side of the skinned bounds) is under layout.minHeight are scaled up (max maxScale) for the fight; the arena slides off house footprints (clearRadius, rings of clearStep); the camera sits camera.yawDeg behind the side-on line, on the ally's side. Test: scripts/checks/p4-battle.mjs (foe >= 22% of screen height, no house in the middle of the frame). The spot must also keep trees (not bushes) treeClear m from the centre, the camera and the line between.",
   "layout": {
     "gapBase": 2.2,
-    "gapPerHeight": 1.4,
+    "gapPerHeight": 0.9,
     "gapMin": 2.0,
-    "gapMax": 6.0,
-    "apprenticeBack": 1.9,
-    "apprenticeSide": 1.1,
+    "gapMax": 4.6,
+    "apprenticeBack": 1.2,
+    "apprenticeSide": 2.1,
     "hideRadius": 14,
-    "grassRadius": 3.8,
+    "grassRadius": 5.0,
     "grassHeight": 0.18,
-    "minHeight": 1.1,
-    "maxScale": 3.0,
+    "minHeight": 1.9,
+    "maxScale": 2.6,
     "clearRadius": 5.5,
     "clearRings": 8,
     "clearStep": 2.5,
-    "treeClear": 3.2
+    "treeClear": 5.0
   },
   "camera": {
     "distanceBase": 1.3,

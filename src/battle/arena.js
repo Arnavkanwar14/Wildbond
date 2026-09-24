@@ -3,7 +3,7 @@
 // and a side-on camera frames both with a slow drift, a punch on every hit and a hit-stop that
 // freezes the creatures for a beat.
 import * as THREE from 'three/webgpu';
-import { takeCreature, releaseCreature } from '../art/creatures.js';
+import { takeCreature, releaseCreature, creatureExtent } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 import { stage } from './data.js';
 
@@ -51,9 +51,7 @@ export class Arena {
     // Battle size: small species are scaled up so a moth reads as a fighter, not a speck.
     // Measured from the mesh itself: `height` includes a flyer's hover gap, and a moth whose
     // height read 0.9 m was a 0.3 m speck.
-    const box = new THREE.Box3().setFromObject(built.group);
-    const extent = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z);
-    const size = clamp(L.minHeight / Math.max(0.05, extent), 1, L.maxScale);
+    const size = clamp(L.minHeight / Math.max(0.05, creatureExtent(built)), 1, L.maxScale);
     this.sides[side] = { built, anim, size, pop: 0, vanish: -1, time: Math.random() * 5 };
     if (this.spots) this.place(side);
     return this.sides[side];
