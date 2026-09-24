@@ -222,7 +222,15 @@ scripts/       headless real-GPU checks (browser.mjs)
   source; river point [-93.9,-223.8] added so the channel is carved up to the fall. MEASURED:
   pow(1-|n1-n2|, k) went NaN (|n1-n2| reaches 2) = black blobs - clamp before pow. SSR skipped:
   the river is always seen at a glance angle under trees, and the env map + refraction read well.
-- **NEXT:** first `docs/POLISH-PLAN.md` P1-P8 (audit 2026-09-24: faceless apprentice, weak battle
+- **Polish P1-P3 (2026-09-24):** P1 - the night sky's first draw froze ~100 ms at the first dusk;
+  warm-up now also draws hours `render.warm.hours`; every audit spot's median is under 16.7 ms
+  (the audit's 29 ms dusk was that hitch plus a throttled GPU). P2 - creatures already had a
+  fresnel rim; the apprentice now gets one (`apprentice.rim`). P3 - apprentice v2: hood down, big
+  head (0.158 m) with painted eyes/catchlights/brows/blush, hair cap + fringe + tuft, open blue
+  jacket lined rust-red, cream shirt, belt/pouch/satchel strap. FIXED: `lathe()` gaps were centred
+  on the LEFT side (start PI/2 + gap/2; lathe angle 0 is +Z) - the old cloak's opening was never
+  at the front. Check: scripts/checks/p3-apprentice.mjs.
+- **NEXT:** first `docs/POLISH-PLAN.md` P4-P8 (P1-P3 done) (audit 2026-09-24: faceless apprentice, weak battle
   framing, recoloured creature bodies, slab river edge, cone fire, dusk 29 ms), then `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
   Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 leftovers (optional: Cinder riser lips, far macro colour); E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.

@@ -1,10 +1,11 @@
-// The warden's apprentice: hooded cloak, trailing scarf, seal lantern at the hip.
+// The warden's apprentice: a lined travelling jacket with the hood down, a readable face and
+// hair (POLISH-PLAN P3), a trailing scarf, and the seal lantern at the hip.
 //
 // Built in bind pose facing +Z. Smooth-skinned (see skeleton.js). The scarf and lantern
 // bones are left out of every clip on purpose - Player drives them with secondary motion,
 // so they swing from the character's actual movement instead of repeating a loop.
 import * as THREE from 'three/webgpu';
-import { uniform, color, float, materialColor, vec4 } from 'three/tsl';
+import { uniform, color, float, materialColor, vec4, vec3, normalize, positionView, normalView, dot, clamp, pow } from 'three/tsl';
 import { stylize, brush, bindPosition, bindNormal, addOutlines } from '../render/stylized.js';
 import { defineSkeleton, skin, part, assemble, rot, pos, clip, swing } from './skeleton.js';
 import look from '../../data/apprentice.json';
@@ -48,55 +49,126 @@ function limb(a, b, r0, r1, radial = 10) {
 /** Lathe from [radius, y] pairs, optionally open at the front by `gap` radians. */
 function lathe(profile, segments = 24, gap = 0) {
   const pts = profile.map(([r, y]) => new THREE.Vector2(r, y));
-  const start = Math.PI / 2 + gap / 2;       // the gap is centred on +Z, the character's front
+  // Lathe angle 0 is +Z (x = r sin a, z = r cos a); starting at gap/2 centres the gap on +Z, the
+  // character's front. (It started at PI/2 + gap/2, which put the opening on the left side.)
+  const start = gap / 2;
   const geo = new THREE.LatheGeometry(pts, segments, start, Math.PI * 2 - gap);
   return geo;
 }
 
+/** An ellipsoid (radii rx, ry, rz) at a point, turned by (rx, ry, rz) radians. */
+const blob = (r, x, y, z, sx = 1, sy = 1, sz = 1, turn = [0, 0, 0], seg = 14) => {
+  const geo = new THREE.SphereGeometry(r, seg, Math.max(8, seg - 4));
+  geo.scale(sx, sy, sz);
+  return at(geo, x, y, z, ...turn);
+};
+
+// The head: a slightly flattened sphere, big on purpose (a hero reads by face and hair).
+const HEAD = { y: 1.665, z: 0.02, r: look.proportions.headRadius };
+/** A point on the head's front surface at (x, y), pushed out by `lift`. */
+const onFace = (x, y, lift = 0) => {
+  const dx = x;
+  const dy = y - HEAD.y;
+  const dz = Math.sqrt(Math.max(0, HEAD.r * HEAD.r - dx * dx - dy * dy)) * look.proportions.faceDepth;
+  return [x, y, HEAD.z + dz + lift];
+};
+
 function buildGeometry(rig) {
-  const pieces = { cloak: [], tunic: [], skin: [], leather: [], scarf: [], metal: [], glow: [] };
+  const pieces = { jacket: [], lining: [], shirt: [], pants: [], skin: [], hair: [], leather: [], scarf: [], metal: [], glow: [], accent: [], eye: [], white: [], blush: [] };
   const add = (mat, geo, bones, falloff) => pieces[mat].push(skin(part(geo), rig, bones, falloff));
   const S = (side) => (side === 'L' ? 1 : -1);
+  const HR = HEAD.r;
 
-  // Torso under the cloak.
-  add('tunic', lathe([[0.001, 0.8], [0.15, 0.82], [0.17, 0.95], [0.155, 1.12], [0.18, 1.3], [0.16, 1.42], [0.07, 1.48], [0.001, 1.49]], 20),
+  // Torso: a cream shirt, belt, a Seal-Card pouch on the belt, a satchel strap across the chest.
+  add('shirt', lathe([[0.001, 0.8], [0.15, 0.82], [0.17, 0.95], [0.155, 1.12], [0.18, 1.3], [0.16, 1.42], [0.07, 1.48], [0.001, 1.49]], 20),
     ['hips', 'spine', 'chest', 'neck']);
-  add('leather', at(new THREE.TorusGeometry(0.168, 0.022, 8, 28), 0, 0.93, 0, Math.PI / 2), ['hips'], 6);
+  add('leather', at(new THREE.TorusGeometry(0.172, 0.026, 8, 28), 0, 0.93, 0, Math.PI / 2), ['hips'], 6);
+  add('metal', at(new THREE.BoxGeometry(0.05, 0.045, 0.02), 0, 0.93, 0.19), ['hips'], 6);
+  add('accent', at(new THREE.BoxGeometry(0.085, 0.1, 0.045, 2, 2, 2), 0.1, 0.89, 0.15, 0, -0.5, 0), ['hips'], 6);
+  const strap = new THREE.BoxGeometry(0.038, 0.66, 0.014);
+  add('leather', at(strap.clone(), 0.01, 1.17, 0.185, 0, 0, 0.62), ['chest', 'spine'], 4);
+  add('leather', at(strap.clone(), 0.01, 1.17, -0.185, 0, 0, -0.62), ['chest', 'spine'], 4);
 
-  // Head, then the hood that frames it.
-  add('skin', at(new THREE.SphereGeometry(0.115, 20, 16), 0, 1.64, 0.015), ['head'], 8);
+  // Head and neck.
+  add('skin', blob(HR, 0, HEAD.y, HEAD.z, 1, 1.02, 0.98, [0, 0, 0], 24), ['head'], 8);
   add('skin', limb([0, 1.44, 0], [0, 1.56, 0.005], 0.05, 0.047, 10), ['neck', 'head', 'chest'], 4);
-  add('cloak', lathe([[0.05, 1.83], [0.13, 1.8], [0.165, 1.7], [0.17, 1.58], [0.2, 1.48], [0.26, 1.42]], 26, 1.25),
-    ['head', 'neck', 'chest'], 3);
+  for (const side of ['L', 'R']) {
+    const s = S(side);
+    add('skin', blob(0.028, s * HR * 0.98, HEAD.y - 0.01, HEAD.z - 0.01, 0.5, 1, 0.8), ['head'], 8);   // ears
+  }
 
-  // The cloak: shoulders to just below the knee, open down the front.
-  add('cloak', lathe([[0.25, 1.43], [0.27, 1.34], [0.26, 1.15], [0.28, 0.95], [0.33, 0.72], [0.37, 0.52]], 28, 1.1),
-    ['chest', 'spine', 'hips', 'thighL', 'thighR'], 3);
+  // Face: big dark eyes with catchlights, brows, a small mouth, blush.
+  const F = look.face;
+  for (const side of ['L', 'R']) {
+    const s = S(side);
+    const [ex, ey, ez] = onFace(s * F.eyeSpacing, HEAD.y + F.eyeHeight, -0.004);
+    add('eye', blob(1, ex, ey, ez, F.eyeSize[0], F.eyeSize[1], 0.012, [0, s * 0.38, 0]), ['head'], 10);
+    const [cx, cy, cz] = onFace(s * F.eyeSpacing + s * F.eyeSize[0] * 0.3, HEAD.y + F.eyeHeight + F.eyeSize[1] * 0.35, 0.006);
+    add('white', blob(F.eyeSize[0] * 0.34, cx, cy, cz, 1, 1, 0.5), ['head'], 10);
+    const [bx, by, bz] = onFace(s * F.eyeSpacing, HEAD.y + F.eyeHeight + F.eyeSize[1] + 0.022, 0.004);
+    add('hair', at(new THREE.CapsuleGeometry(0.008, 0.04, 4, 8), bx, by, bz, 0, s * 0.35, Math.PI / 2 - s * 0.18), ['head'], 10);
+    const [kx, ky, kz] = onFace(s * F.blushSpacing, HEAD.y + F.blushHeight, -0.002);
+    add('blush', blob(1, kx, ky, kz, 0.022, 0.012, 0.006, [0, s * 0.6, 0]), ['head'], 10);
+  }
+  const [mx, my, mz] = onFace(0, HEAD.y + F.mouthHeight, -0.002);
+  add('eye', blob(1, mx, my, mz, 0.017, 0.006, 0.006), ['head'], 10);
+
+  // Hair: a cap over the top and back, a fringe of lumps, side locks and one stubborn tuft.
+  const cap = new THREE.SphereGeometry(HR * 1.09, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.36);
+  add('hair', at(cap, 0, HEAD.y + 0.012, HEAD.z - 0.006), ['head'], 8);
+  const back = new THREE.SphereGeometry(HR * 1.07, 26, 18, Math.PI * 0.85, Math.PI * 1.3, 0, Math.PI * 0.8);
+  add('hair', at(back, 0, HEAD.y + 0.005, HEAD.z - 0.012), ['head'], 8);
+  for (let i = 0; i < 5; i += 1) {
+    const u = (i - 2) / 2;
+    const [fx, fy, fz] = onFace(u * 0.1, HEAD.y + 0.085 - Math.abs(u) * 0.02, 0.004);
+    add('hair', blob(0.05, fx, fy, fz - 0.01, 0.95, 0.7, 0.6, [-0.5, u * 0.5, -u * 0.35]), ['head'], 8);
+  }
+  for (const side of ['L', 'R']) {
+    const s = S(side);
+    add('hair', blob(0.05, s * HR * 0.93, HEAD.y - 0.035, HEAD.z + 0.04, 0.55, 1.35, 0.75, [0.15, 0, s * 0.12]), ['head'], 8);
+  }
+  const tuft = new THREE.ConeGeometry(0.03, 0.13, 8);
+  add('hair', at(tuft, 0.02, HEAD.y + HR + 0.05, HEAD.z - 0.02, -0.7, 0, -0.35), ['head'], 8);
+
+  // The jacket: shoulders to mid-thigh, open down the front, lined in the accent colour, with
+  // the hood down and bunched on the shoulders.
+  const J = look.proportions;
+  const jacket = [[0.25, 1.43], [0.27, 1.34], [0.245, 1.15], [0.235, 1.0], [0.275, 0.82], [0.31, 0.68]];
+  add('jacket', lathe(jacket, 28, J.jacketGap), ['chest', 'spine', 'hips', 'thighL', 'thighR'], 3);
+  // The lining runs a little past the hem, so it shows as a coloured band all the way round.
+  const lined = jacket.map(([r, y]) => [r * 0.965, y]);
+  lined.push([0.318, 0.65]);
+  add('lining', lathe(lined.reverse(), 28, J.jacketGap), ['chest', 'spine', 'hips', 'thighL', 'thighR'], 3);
+  add('jacket', at(new THREE.TorusGeometry(0.15, 0.055, 10, 24), 0, 1.47, -0.035, Math.PI / 2 + 0.4), ['neck', 'chest'], 4);
+  add('jacket', blob(1, 0, 1.4, -0.215, 0.16, 0.13, 0.08, [0.25, 0, 0]), ['chest'], 4);
 
   for (const side of ['L', 'R']) {
     const s = S(side);
-    // Sleeves, forearms, gloves.
-    add('cloak', limb([0.19 * s, 1.42, 0], [0.19 * s, 1.13, 0], 0.07, 0.058, 12), [`upperArm${side}`, `forearm${side}`, 'chest'], 4);
-    add('tunic', limb([0.19 * s, 1.13, 0], [0.19 * s, 0.9, 0], 0.052, 0.045, 10), [`upperArm${side}`, `forearm${side}`, `hand${side}`], 4);
-    add('leather', at(new THREE.SphereGeometry(0.052, 12, 10), 0.19 * s, 0.84, 0.01, 0, 0, 0).scale(1, 1.25, 0.9), [`hand${side}`], 8);
-    // Legs and boots.
-    add('tunic', limb([0.1 * s, 0.88, 0], [0.1 * s, 0.46, 0], 0.085, 0.068, 12), ['hips', `thigh${side}`, `shin${side}`], 4);
-    add('leather', limb([0.1 * s, 0.46, 0], [0.1 * s, 0.12, 0.01], 0.07, 0.062, 12), [`thigh${side}`, `shin${side}`, `foot${side}`], 4);
-    const boot = new THREE.CapsuleGeometry(0.058, 0.13, 6, 12);
+    // Sleeves to the wrist with a lined cuff; gloves.
+    add('jacket', limb([0.19 * s, 1.42, 0], [0.19 * s, 1.13, 0], 0.075, 0.062, 12), [`upperArm${side}`, `forearm${side}`, 'chest'], 4);
+    add('jacket', limb([0.19 * s, 1.13, 0], [0.19 * s, 0.93, 0], 0.06, 0.056, 12), [`upperArm${side}`, `forearm${side}`, `hand${side}`], 4);
+    add('lining', at(new THREE.TorusGeometry(0.056, 0.014, 6, 16), 0.19 * s, 0.925, 0, Math.PI / 2), [`forearm${side}`, `hand${side}`], 6);
+    add('leather', blob(0.06, 0.19 * s, 0.84, 0.01, 1, 1.2, 0.9), [`hand${side}`], 8);
+    // Trousers, boots with a coloured cuff.
+    add('pants', limb([0.1 * s, 0.88, 0], [0.1 * s, 0.46, 0], 0.088, 0.07, 12), ['hips', `thigh${side}`, `shin${side}`], 4);
+    add('leather', limb([0.1 * s, 0.48, 0], [0.1 * s, 0.12, 0.01], 0.078, 0.068, 12), [`thigh${side}`, `shin${side}`, `foot${side}`], 4);
+    add('lining', at(new THREE.TorusGeometry(0.078, 0.017, 6, 18), 0.1 * s, 0.47, 0, Math.PI / 2), [`thigh${side}`, `shin${side}`], 4);
+    const boot = new THREE.CapsuleGeometry(0.066, 0.15, 6, 12);
     boot.rotateX(Math.PI / 2);
-    add('leather', at(boot, 0.1 * s, 0.06, 0.05), [`shin${side}`, `foot${side}`], 6);
+    add('leather', at(boot, 0.1 * s, 0.065, 0.055), [`shin${side}`, `foot${side}`], 6);
   }
 
   // Scarf: a wrap at the neck and a tail down the back along the scarf chain.
-  add('scarf', at(new THREE.TorusGeometry(0.1, 0.034, 10, 24), 0, 1.47, -0.005, Math.PI / 2 + 0.15), ['neck', 'chest'], 5);
-  const tail = new THREE.PlaneGeometry(0.1, 0.5, 1, 8);
+  add('scarf', at(new THREE.TorusGeometry(0.1, 0.036, 10, 24), 0, 1.47, -0.005, Math.PI / 2 + 0.15), ['neck', 'chest'], 5);
+  const tail = new THREE.PlaneGeometry(0.11, 0.5, 1, 8);
   tail.translate(0, -0.25, 0);
   tail.rotateX(-0.25);
   tail.translate(0.03, 1.47, -0.12);
   add('scarf', tail, ['scarf0', 'scarf1', 'scarf2', 'scarf3'], 5);
 
-  // Satchel on the right hip; the seal lantern hangs on the left.
-  add('leather', at(new THREE.BoxGeometry(0.16, 0.14, 0.07, 2, 2, 2), 0.2, 0.86, -0.06), ['hips'], 6);
+  // Satchel on the left hip (the strap crosses the chest to it); the seal lantern on the right.
+  add('leather', at(new THREE.BoxGeometry(0.17, 0.15, 0.08, 2, 2, 2), 0.22, 0.86, -0.06), ['hips'], 6);
+  add('lining', at(new THREE.BoxGeometry(0.175, 0.05, 0.085), 0.22, 0.915, -0.06), ['hips'], 6);
   add('metal', at(new THREE.TorusGeometry(0.03, 0.006, 6, 12), -0.21, 0.87, 0.06, Math.PI / 2), ['lantern'], 10);
   add('metal', at(new THREE.CylinderGeometry(0.045, 0.05, 0.02, 10), -0.21, 0.79, 0.06), ['lantern'], 10);
   add('metal', at(new THREE.CylinderGeometry(0.05, 0.045, 0.02, 10), -0.21, 0.66, 0.06), ['lantern'], 10);
@@ -106,21 +178,41 @@ function buildGeometry(rig) {
 }
 
 function materials() {
-  const bond = uniform(float(look.lanternGlow.idle));
-  const cloak = new THREE.MeshPhysicalNodeMaterial({ color: look.cloak, roughness: 0.82, sheen: 0.25, sheenColor: new THREE.Color(look.cloakSheen), sheenRoughness: 0.6, side: THREE.DoubleSide });
-  const tunic = new THREE.MeshStandardNodeMaterial({ color: look.tunic, roughness: 0.86 });
-  const skinMat = new THREE.MeshPhysicalNodeMaterial({ color: look.skin, roughness: 0.55, sheen: 0.25, sheenColor: new THREE.Color('#ffd6b8') });
-  const leather = new THREE.MeshStandardNodeMaterial({ color: look.leather, roughness: 0.62 });
-  const scarf = new THREE.MeshPhysicalNodeMaterial({ color: look.scarf, roughness: 0.8, sheen: 0.8, sheenColor: new THREE.Color(look.scarfSheen), side: THREE.DoubleSide });
-  const metal = new THREE.MeshStandardNodeMaterial({ color: look.metal, roughness: 0.35, metalness: 0.9 });
-  const glow = new THREE.MeshStandardNodeMaterial({ color: '#1a1408', roughness: 0.4 });
-  glow.emissiveNode = color(look.lanternGlow.color).mul(bond);
-  for (const m of [cloak, tunic, skinMat, leather, scarf]) {
+  const bond = uniform(look.lanternGlow.idle);
+  // Rim light: a sky-tinted edge so the apprentice separates from dark ground and backlight.
+  const rimColor = uniform(color(look.rim.color));
+  const rimStrength = uniform(look.rim.strength);
+  const viewDir = normalize(vec3(0).sub(positionView));
+  const rim = rimColor.mul(pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), look.rim.power)).mul(rimStrength);
+  const std = (hex, rough, extra = {}) => new THREE.MeshStandardNodeMaterial({ color: hex, roughness: rough, ...extra });
+  const phys = (hex, rough, sheenHex, sheen, extra = {}) => new THREE.MeshPhysicalNodeMaterial({ color: hex, roughness: rough, sheen, sheenColor: new THREE.Color(sheenHex), sheenRoughness: 0.5, ...extra });
+  const P = look.palette;
+  const mats = {
+    jacket: phys(P.jacket, 0.8, P.jacketSheen, 0.35),
+    lining: std(P.lining, 0.75, { side: THREE.DoubleSide }),
+    shirt: std(P.shirt, 0.85),
+    pants: std(P.pants, 0.86),
+    skin: phys(P.skin, 0.55, '#ffd6b8', 0.25),
+    hair: phys(P.hair, 0.5, P.hairSheen, 0.9, { side: THREE.DoubleSide }),
+    leather: std(P.leather, 0.62),
+    scarf: phys(P.scarf, 0.8, P.scarfSheen, 0.8, { side: THREE.DoubleSide }),
+    accent: std(P.accent, 0.6),
+    metal: std(P.metal, 0.35, { metalness: 0.9 }),
+    glow: std('#1a1408', 0.4),
+    eye: std(P.eye, 0.15),
+    white: std('#ffffff', 0.3),
+    blush: std(P.blush, 0.8),
+  };
+  mats.glow.emissiveNode = color(look.lanternGlow.color).mul(bond);
+  mats.white.emissiveNode = color('#ffffff').mul(0.6);
+  for (const k of ['jacket', 'lining', 'shirt', 'pants', 'skin', 'hair', 'leather', 'scarf', 'accent']) {
+    const m = mats[k];
     m.colorNode = vec4(materialColor.rgb.mul(brush(bindPosition, 'apprentice', bindNormal)), 1);
+    m.emissiveNode = rim;
     stylize(m);
   }
-  stylize(metal);
-  return { mats: { cloak, tunic, skin: skinMat, leather, scarf, metal, glow }, bond };
+  for (const k of ['metal', 'eye', 'blush']) stylize(mats[k]);
+  return { mats, bond };
 }
 
 // --- animation ------------------------------------------------------------------------------
@@ -249,7 +341,7 @@ export function buildApprentice() {
   const pieces = buildGeometry(rig);
   const { mats, bond } = materials();
   const { group, meshes } = assemble(rig, pieces, mats);
-  addOutlines(group, [meshes.cloak, meshes.tunic, meshes.skin, meshes.leather, meshes.scarf], 'apprentice');
+  addOutlines(group, [meshes.jacket, meshes.shirt, meshes.pants, meshes.skin, meshes.hair, meshes.leather, meshes.scarf], 'apprentice');
 
   // A small warm light in the lantern: at night it is the only light the apprentice carries.
   const light = new THREE.PointLight(new THREE.Color(look.lanternGlow.color), 0, look.lanternGlow.lightDistance, 2);

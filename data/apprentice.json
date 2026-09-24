@@ -1,13 +1,5 @@
 {
-  "_comment": "The apprentice's look and feel. Colours are chosen to read against both golden meadow and green forest: a deep teal cloak, and a seal-gold scarf that echoes the UI linework.",
-  "cloak": "#1b2240",
-  "cloakSheen": "#3a4a7a",
-  "tunic": "#5a4938",
-  "skin": "#dfb392",
-  "leather": "#46321f",
-  "scarf": "#d6a13e",
-  "scarfSheen": "#ffd98a",
-  "metal": "#8f7c55",
+  "_comment": "The apprentice's look and feel. v2 (POLISH-PLAN P3, 2026-09-24): the hooded faceless figure read as a dark blob at follow distance; now hood down, a big head with a painted face and hair, and colour blocks that read against meadow green and forest shade - deep blue jacket, rust-red lining/cuffs/trim, cream shirt, seal-gold scarf. Test: scripts/checks/p3-apprentice.mjs (close-up, follow-camera, dusk shots).",
   "lanternGlow": {
     "color": "#ffc76e",
     "idle": 0.8,
@@ -30,5 +22,43 @@
     "lanternSwing": 0.5,
     "lanternStiffness": 38,
     "lanternDamping": 5.5
+  },
+  "palette": {
+    "jacket": "#2b4f8e",
+    "jacketSheen": "#6f93d6",
+    "lining": "#b8472f",
+    "shirt": "#ece2cc",
+    "pants": "#4b4038",
+    "skin": "#f0c4a2",
+    "hair": "#4f2618",
+    "hairSheen": "#d98752",
+    "leather": "#5a3d25",
+    "scarf": "#e0aa40",
+    "scarfSheen": "#ffe09a",
+    "accent": "#c9a24a",
+    "metal": "#a08a5c",
+    "eye": "#221c2c",
+    "blush": "#ee9d8c"
+  },
+  "proportions": {
+    "headRadius": 0.158,
+    "faceDepth": 0.95,
+    "jacketGap": 1.35
+  },
+  "face": {
+    "eyeSpacing": 0.056,
+    "eyeHeight": -0.005,
+    "eyeSize": [
+      0.024,
+      0.034
+    ],
+    "mouthHeight": -0.066,
+    "blushSpacing": 0.088,
+    "blushHeight": -0.038
+  },
+  "rim": {
+    "color": "#bcd4ff",
+    "strength": 0.35,
+    "power": 3
   }
 }
