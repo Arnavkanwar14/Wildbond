@@ -115,7 +115,10 @@
   "rest": {
     "_comment": "Resting: within radius (m) of a prop of one of these kinds, E heals the whole party and saves (docs/GAME-PLAN.md: waystones and the Emberwick hearth heal and save). Test: scripts/checks/rest.mjs.",
     "radius": 3.6,
-    "kinds": ["hearth", "waystone"],
+    "kinds": [
+      "hearth",
+      "waystone"
+    ],
     "burst": 26
   },
   "props": [
@@ -222,5 +225,36 @@
     "intensity": 7,
     "distance": 11
   },
-  "wheelSpeed": 0.35
+  "wheelSpeed": 0.35,
+  "fire": {
+    "_comment": "Hearth fire (src/world/fire.js, POLISH-PLAN P7). Crossed flame ribbons width x height m, noise scrolled at speed; colours core, mid, edge; sparks and a smoke column. Test: scripts/checks/p7-fire.mjs close-ups 200 ms apart differ.",
+    "lift": 0.25,
+    "width": 1.5,
+    "height": 1.5,
+    "speed": 1.6,
+    "intensity": 1.8,
+    "colors": [
+      "#fff4c2",
+      "#ffa531",
+      "#e0421a"
+    ],
+    "sparks": {
+      "count": 40,
+      "size": 0.05,
+      "speed": 0.45,
+      "rise": 2.6
+    },
+    "smoke": {
+      "count": 14,
+      "speed": 0.07,
+      "rise": 5.5,
+      "size": [
+        0.5,
+        2.2
+      ],
+      "lean": 1.2,
+      "color": "#8d8a86",
+      "opacity": 0.28
+    }
+  }
 }

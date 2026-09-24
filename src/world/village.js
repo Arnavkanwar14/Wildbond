@@ -9,6 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cfg from '../../data/emberwick.json';
 import { buildHouse, buildWheel, buildHearth, buildWaystone, buildLamp, buildFence, SURFACE } from '../art/buildings.js';
 import { mulberry32 } from './noise.js';
+import { buildFire } from './fire.js';
 import { stylize, brush } from '../render/stylized.js';
 
 /** One material for every village surface: vertex colour, plus a pattern chosen by id. */
@@ -120,16 +121,9 @@ export function buildVillage(field, scene, physics) {
       group.add(light);
       lights.push({ light, base: cfg.hearthLight.intensity, flicker: true, always: true });
 
-      // The flame: a tapering cone whose surface churns with rising noise.
-      const flameMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
-      const fp = positionWorld;
-      const rise = mx_noise_float(vec3(fp.x.mul(2.2), fp.y.mul(2.5).sub(time.mul(3.2)), fp.z.mul(2.2)));
-      const heat = clamp(float(1).sub(fp.y.sub(y + 0.3).div(1.6)), 0, 1);
-      flameMat.colorNode = mix(color('#ff5a1f'), color('#ffd27a'), heat).mul(2.4);
-      flameMat.opacityNode = smoothstep(0.05, 0.55, heat.add(rise.mul(0.45)));
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.8, 16, 6, true), flameMat);
-      flame.position.set(x, y + 1.15, z);
-      group.add(flame);
+      const fire = buildFire(cfg.fire);
+      fire.group.position.set(x, y + cfg.fire.lift, z);
+      group.add(fire.group);
     } else if (prop.kind === 'waystone') {
       pieces.push(toWorld(buildWaystone(cfg.colors), x, y - 0.1, z, r() * Math.PI));
       physics.addCylinder({ x, y: y + 1.4, z }, 1.4, 0.7);
