@@ -58,6 +58,7 @@
     "cameraBack": 5.5,
     "label": "Waking the creatures",
     "settleMs": 300,
-    "frames": 2
+    "frames": 2,
+    "hours": [18.3, 22]
   }
 }

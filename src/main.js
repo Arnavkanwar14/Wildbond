@@ -362,6 +362,18 @@ async function boot() {
       await drawnFrames(renderCfg.warm.frames);
       for (const c of built) releaseCreature(c);
     }
+    // The night sky (stars, moon, twilight) first drew at the first dusk and froze that frame
+    // for ~100 ms; draw it once here, behind the loading screen.
+    const hour = sky.hour;
+    for (const h of renderCfg.warm.hours) {
+      sky.hour = h;
+      sky.update(focus);
+      sky.refreshEnvironment();
+      await drawnFrames(renderCfg.warm.frames);
+    }
+    sky.hour = hour;
+    sky.update(focus);
+    sky.refreshEnvironment();
     game.flying = wasFlying;
     cam.position.copy(saved.pos);
     cam.quaternion.copy(saved.quat);
