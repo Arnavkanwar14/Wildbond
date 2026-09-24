@@ -1,7 +1,7 @@
 {
-  "_comment": "Silverrun's water (D5, 2026-09-19). Refraction: the bed is sampled from the screen behind the surface, offset by the ripple normal x refraction, tinted by bedTint toward shallow and shown through (1-deep) x clarity. envIntensity: sky reflection strength (1.0 read milky white with a glare blob). caustics: brightness of lines from |n1-n2|^causticSharpness on shallows. edgeFade: metres of depth over which the edge fades in. sourceExtend: ribbon runs this far past the source into the slope; poolLength: churned foam for this many metres below the fall. waterfall: a cascade ribbon over the slope from `from` to `to` metres up from the pool, width x river halfWidth, streaks scrolling at speed. Test: scripts/checks/d5-water.mjs before/after shots, river A/B cost. roughness 0.08 bloomed the sun into a glare blob at low angles; 0.16. sourceExtend 7 left a strip of grass between the river end and the fall; 12, and the fall is measured from the real source (from 4 m).",
+  "_comment": "Silverrun's water (D5, 2026-09-19). Refraction: the bed is sampled from the screen behind the surface, offset by the ripple normal x refraction, tinted by bedTint toward shallow and shown through (1-deep) x clarity. envIntensity: sky reflection strength (1.0 read milky white with a glare blob). caustics: brightness of lines from |n1-n2|^causticSharpness on shallows. edgeFade: metres of depth over which the edge fades in. sourceExtend: ribbon runs this far past the source into the slope; poolLength: churned foam for this many metres below the fall. waterfall: a cascade ribbon over the slope from `from` to `to` metres up from the pool, width x river halfWidth, streaks scrolling at speed. Test: scripts/checks/d5-water.mjs before/after shots, river A/B cost. roughness 0.08 bloomed the sun into a glare blob at low angles; 0.16. sourceExtend 7 left a strip of grass between the river end and the fall; 12, and the fall is measured from the real source (from 4 m). P6 2026-09-24: overhang 3 -> 10 m. The ribbon ended while the bank was still below the surface, drawing a straight hard edge; now it runs past where the ground rises out of the water (bank = 10 m), so the visible shore is the depth fade. edgeFade 0.12 -> 0.22 for a softer shoreline.",
   "sampleSpacing": 2.0,
-  "overhang": 3.0,
+  "overhang": 10.0,
   "shallow": "#3a8a8a",
   "deep": "#0d3442",
   "foam": "#e8f1ee",
@@ -17,7 +17,7 @@
   "bedTint": 0.55,
   "caustics": 0.35,
   "causticSharpness": 14,
-  "edgeFade": 0.12,
+  "edgeFade": 0.22,
   "sourceExtend": 4,
   "poolLength": 9,
   "waterfall": {
