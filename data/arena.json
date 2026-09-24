@@ -1,40 +1,264 @@
 {
-  "_comment": "How a Resonance battle is staged. The fight happens where the encounter did: no scene change. Distances in metres, times in seconds, ring sizes in CSS pixels. The ally stands on the left of the screen, the foe on the right, the apprentice behind the ally.",
-  "layout": { "gapBase": 1.5, "gapPerHeight": 1.2, "gapMin": 2.0, "gapMax": 4.2, "apprenticeBack": 1.5, "apprenticeSide": 0.8, "hideRadius": 14, "grassRadius": 3.8, "grassHeight": 0.18 },
-  "camera": {
-    "distanceBase": 1.1, "distancePerGap": 0.7, "distancePerHeight": 0.9,
-    "heightBase": 0.8, "heightPerHeight": 0.6, "lookHeight": 0.4, "towardFoe": 0.15,
-    "drift": 0.45, "driftPeriod": 16, "ease": 4.0,
-    "punch": 0.16, "punchCrit": 0.38, "punchDecay": 9, "padding": 0.35
+  "_comment": "How a Resonance battle is staged. The fight happens where the encounter did: no scene change. Distances in metres, times in seconds, ring sizes in CSS pixels. The ally stands on the left of the screen, the foe on the right, the apprentice behind the ally. P4 2026-09-24: creatures shorter than layout.minHeight are scaled up (max maxScale) for the fight; the arena slides off house footprints (clearRadius, rings of clearStep); the camera sits camera.yawDeg behind the side-on line, on the ally's side. Test: scripts/checks/p4-battle.mjs (foe >= 22% of screen height, no house in the middle of the frame). The spot must also keep trees (not bushes) treeClear m from the centre, the camera and the line between.",
+  "layout": {
+    "gapBase": 2.2,
+    "gapPerHeight": 1.4,
+    "gapMin": 2.0,
+    "gapMax": 6.0,
+    "apprenticeBack": 1.9,
+    "apprenticeSide": 1.1,
+    "hideRadius": 14,
+    "grassRadius": 3.8,
+    "grassHeight": 0.18,
+    "minHeight": 1.1,
+    "maxScale": 3.0,
+    "clearRadius": 5.5,
+    "clearRings": 8,
+    "clearStep": 2.5,
+    "treeClear": 3.2
   },
-  "timing": { "intro": 1.1, "attackContact": 0.42, "use": 0.5, "message": 1.0, "short": 0.65, "hit": 0.8, "faint": 1.3, "shake": 0.62, "sealed": 1.4, "banner": 2.8, "popIn": 0.35 },
-  "hitStop": { "plain": 0.045, "resonant": 0.08, "perfect": 0.13, "crit": 0.16 },
+  "camera": {
+    "distanceBase": 1.3,
+    "distancePerGap": 0.7,
+    "distancePerHeight": 0.9,
+    "heightBase": 0.9,
+    "heightPerHeight": 0.6,
+    "lookHeight": 0.4,
+    "towardFoe": 0.15,
+    "drift": 0.45,
+    "driftPeriod": 16,
+    "ease": 4.0,
+    "punch": 0.16,
+    "punchCrit": 0.38,
+    "punchDecay": 9,
+    "padding": 0.35,
+    "yawDeg": 18
+  },
+  "timing": {
+    "intro": 1.1,
+    "attackContact": 0.42,
+    "use": 0.5,
+    "message": 1.0,
+    "short": 0.65,
+    "hit": 0.8,
+    "faint": 1.3,
+    "shake": 0.62,
+    "sealed": 1.4,
+    "banner": 2.8,
+    "popIn": 0.35
+  },
+  "hitStop": {
+    "plain": 0.045,
+    "resonant": 0.08,
+    "perfect": 0.13,
+    "crit": 0.16
+  },
   "particles": {
     "capacity": 320,
     "glow": 2.4,
-    "counts": { "plain": 14, "early": 14, "resonant": 26, "perfect": 42, "tick": 8, "status": 18, "bond": 24, "level": 36, "seal": 40, "break": 34, "shield": 18 },
+    "counts": {
+      "plain": 14,
+      "early": 14,
+      "resonant": 26,
+      "perfect": 42,
+      "tick": 8,
+      "status": 18,
+      "bond": 24,
+      "level": 36,
+      "seal": 40,
+      "break": 34,
+      "shield": 18
+    },
     "presets": {
-      "fire":    { "colors": ["#ffd27a", "#ff5a1f"], "speed": 2.4, "up": 1.2, "gravity": -2.5, "drag": 2.4, "size": 0.045, "life": 0.75 },
-      "water":   { "colors": ["#d6f1ff", "#3d8fe0"], "speed": 3.0, "up": 0.9, "gravity": 7.0, "drag": 1.2, "size": 0.04, "life": 0.7 },
-      "grass":   { "colors": ["#d2f59a", "#4f9a3a"], "speed": 2.2, "up": 0.8, "gravity": 1.5, "drag": 2.6, "size": 0.05, "life": 0.9 },
-      "wind":    { "colors": ["#effffb", "#5fd6c4"], "speed": 3.6, "up": 0.3, "gravity": 0.0, "drag": 3.2, "size": 0.035, "life": 0.6 },
-      "earth":   { "colors": ["#e3c595", "#6b5236"], "speed": 2.8, "up": 1.4, "gravity": 9.0, "drag": 0.8, "size": 0.06, "life": 0.8 },
-      "origin":  { "colors": ["#fff6c8", "#e8c34e"], "speed": 2.0, "up": 0.6, "gravity": -0.6, "drag": 2.0, "size": 0.04, "life": 0.9 },
-      "void":    { "colors": ["#e8dcff", "#7a55d6"], "speed": 2.2, "up": 0.4, "gravity": -0.4, "drag": 1.6, "size": 0.045, "life": 0.8 },
-      "neutral": { "colors": ["#ffffff", "#d8d2c4"], "speed": 2.4, "up": 0.7, "gravity": 3.0, "drag": 2.2, "size": 0.04, "life": 0.55 },
-      "bond":    { "colors": ["#e8fffa", "#5fd6c4"], "speed": 1.3, "up": 2.2, "gravity": -1.6, "drag": 1.4, "size": 0.035, "life": 1.0 },
-      "seal":    { "colors": ["#fff4d0", "#e2bd66"], "speed": 2.6, "up": 0.8, "gravity": 0.5, "drag": 2.0, "size": 0.04, "life": 0.9 },
-      "heal":    { "colors": ["#efffd8", "#7fcf72"], "speed": 1.0, "up": 1.8, "gravity": -1.2, "drag": 1.2, "size": 0.035, "life": 0.9 },
-      "level":   { "colors": ["#fff4d0", "#e2bd66"], "speed": 1.6, "up": 2.6, "gravity": -1.0, "drag": 1.0, "size": 0.04, "life": 1.2 }
+      "fire": {
+        "colors": [
+          "#ffd27a",
+          "#ff5a1f"
+        ],
+        "speed": 2.4,
+        "up": 1.2,
+        "gravity": -2.5,
+        "drag": 2.4,
+        "size": 0.045,
+        "life": 0.75
+      },
+      "water": {
+        "colors": [
+          "#d6f1ff",
+          "#3d8fe0"
+        ],
+        "speed": 3.0,
+        "up": 0.9,
+        "gravity": 7.0,
+        "drag": 1.2,
+        "size": 0.04,
+        "life": 0.7
+      },
+      "grass": {
+        "colors": [
+          "#d2f59a",
+          "#4f9a3a"
+        ],
+        "speed": 2.2,
+        "up": 0.8,
+        "gravity": 1.5,
+        "drag": 2.6,
+        "size": 0.05,
+        "life": 0.9
+      },
+      "wind": {
+        "colors": [
+          "#effffb",
+          "#5fd6c4"
+        ],
+        "speed": 3.6,
+        "up": 0.3,
+        "gravity": 0.0,
+        "drag": 3.2,
+        "size": 0.035,
+        "life": 0.6
+      },
+      "earth": {
+        "colors": [
+          "#e3c595",
+          "#6b5236"
+        ],
+        "speed": 2.8,
+        "up": 1.4,
+        "gravity": 9.0,
+        "drag": 0.8,
+        "size": 0.06,
+        "life": 0.8
+      },
+      "origin": {
+        "colors": [
+          "#fff6c8",
+          "#e8c34e"
+        ],
+        "speed": 2.0,
+        "up": 0.6,
+        "gravity": -0.6,
+        "drag": 2.0,
+        "size": 0.04,
+        "life": 0.9
+      },
+      "void": {
+        "colors": [
+          "#e8dcff",
+          "#7a55d6"
+        ],
+        "speed": 2.2,
+        "up": 0.4,
+        "gravity": -0.4,
+        "drag": 1.6,
+        "size": 0.045,
+        "life": 0.8
+      },
+      "neutral": {
+        "colors": [
+          "#ffffff",
+          "#d8d2c4"
+        ],
+        "speed": 2.4,
+        "up": 0.7,
+        "gravity": 3.0,
+        "drag": 2.2,
+        "size": 0.04,
+        "life": 0.55
+      },
+      "bond": {
+        "colors": [
+          "#e8fffa",
+          "#5fd6c4"
+        ],
+        "speed": 1.3,
+        "up": 2.2,
+        "gravity": -1.6,
+        "drag": 1.4,
+        "size": 0.035,
+        "life": 1.0
+      },
+      "seal": {
+        "colors": [
+          "#fff4d0",
+          "#e2bd66"
+        ],
+        "speed": 2.6,
+        "up": 0.8,
+        "gravity": 0.5,
+        "drag": 2.0,
+        "size": 0.04,
+        "life": 0.9
+      },
+      "heal": {
+        "colors": [
+          "#efffd8",
+          "#7fcf72"
+        ],
+        "speed": 1.0,
+        "up": 1.8,
+        "gravity": -1.2,
+        "drag": 1.2,
+        "size": 0.035,
+        "life": 0.9
+      },
+      "level": {
+        "colors": [
+          "#fff4d0",
+          "#e2bd66"
+        ],
+        "speed": 1.6,
+        "up": 2.6,
+        "gravity": -1.0,
+        "drag": 1.0,
+        "size": 0.04,
+        "life": 1.2
+      }
     }
   },
-  "flash": { "size": 0.22, "time": 0.16, "intensity": 1.8, "evolveScale": 5, "hatchScale": 4 },
-  "shield": { "radius": 0.55, "time": 0.42, "color": "#5fd6c4", "intensity": 1.6 },
-  "card": { "size": [0.2, 0.28, 0.01], "arc": 0.8, "spin": 11, "hand": [0.25, 1.0, 0.3], "shakeAngle": 0.45, "glow": 2.2 },
-  "ring": { "outerPx": 118, "targetPx": 34, "insidePx": 18 },
+  "flash": {
+    "size": 0.22,
+    "time": 0.16,
+    "intensity": 1.8,
+    "evolveScale": 5,
+    "hatchScale": 4
+  },
+  "shield": {
+    "radius": 0.55,
+    "time": 0.42,
+    "color": "#5fd6c4",
+    "intensity": 1.6
+  },
+  "card": {
+    "size": [
+      0.2,
+      0.28,
+      0.01
+    ],
+    "arc": 0.8,
+    "spin": 11,
+    "hand": [
+      0.25,
+      1.0,
+      0.3
+    ],
+    "shakeAngle": 0.45,
+    "glow": 2.2
+  },
+  "ring": {
+    "outerPx": 118,
+    "targetPx": 34,
+    "insidePx": 18
+  },
   "typeColors": {
-    "fire": "#f0804f", "water": "#6aabe8", "grass": "#76c065", "wind": "#62cbb9",
-    "earth": "#c9a06a", "origin": "#e8c34e", "void": "#a58be0", "neutral": "#e6e1d4"
+    "fire": "#f0804f",
+    "water": "#6aabe8",
+    "grass": "#76c065",
+    "wind": "#62cbb9",
+    "earth": "#c9a06a",
+    "origin": "#e8c34e",
+    "void": "#a58be0",
+    "neutral": "#e6e1d4"
   },
   "text": {
     "appear": "A wild {foe} appears!",
@@ -46,8 +270,15 @@
     "strong": "It's strong against it!",
     "weak": "It barely felt it.",
     "crit": "A critical hit!",
-    "status": { "burn": "{name} is burned!", "soak": "{name} is soaked!", "root": "{name} is rooted in place!" },
-    "tick": { "burn": "{name} smoulders.", "root": "The roots drain {name}." },
+    "status": {
+      "burn": "{name} is burned!",
+      "soak": "{name} is soaked!",
+      "root": "{name} is rooted in place!"
+    },
+    "tick": {
+      "burn": "{name} smoulders.",
+      "root": "The roots drain {name}."
+    },
     "drain": "{name} drinks in the stolen strength.",
     "statusEnd": "{name} shakes off the {status}.",
     "bondReady": "{name}'s Bond is full. Surge is ready!",
@@ -67,19 +298,50 @@
     "choose": "What will {name} do?",
     "replace": "Choose who goes next.",
     "banner": {
-      "win": ["Victory", "{foe} is calmed."],
-      "sealed": ["Sealed", "{foe} joins you."],
-      "fled": ["Escaped", "You slipped away."],
-      "lose": ["Defeated", "You retreat to Emberwick's hearth."]
+      "win": [
+        "Victory",
+        "{foe} is calmed."
+      ],
+      "sealed": [
+        "Sealed",
+        "{foe} joins you."
+      ],
+      "fled": [
+        "Escaped",
+        "You slipped away."
+      ],
+      "lose": [
+        "Defeated",
+        "You retreat to Emberwick's hearth."
+      ]
     },
     "stored": "{foe} was sent to the Warden's Lodge.",
     "evolving": "What? {name} is changing!",
     "evolved": "{from} became {to}!",
     "grades": {
-      "strike": { "perfect": "Perfect!", "resonant": "Resonant", "early": "Too early", "plain": "" },
-      "brace": { "perfect": "Perfect guard!", "resonant": "Guarded", "early": "Too early", "plain": "" },
-      "seal": { "perfect": "Perfect seal!", "resonant": "Resonant", "early": "Too early", "plain": "" }
+      "strike": {
+        "perfect": "Perfect!",
+        "resonant": "Resonant",
+        "early": "Too early",
+        "plain": ""
+      },
+      "brace": {
+        "perfect": "Perfect guard!",
+        "resonant": "Guarded",
+        "early": "Too early",
+        "plain": ""
+      },
+      "seal": {
+        "perfect": "Perfect seal!",
+        "resonant": "Resonant",
+        "early": "Too early",
+        "plain": ""
+      }
     },
-    "ringHint": { "strike": "Strike", "brace": "Brace", "seal": "Seal" }
+    "ringHint": {
+      "strike": "Strike",
+      "brace": "Brace",
+      "seal": "Seal"
+    }
   }
 }

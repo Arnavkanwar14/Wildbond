@@ -83,6 +83,7 @@ export class BattleMode {
     this.arena.spawn('foe', foe.speciesId);
     this.arena.setup(g.player.position, creature.position);
     g.player.placeAt(this.arena.apprentice, this.arena.facing.ally);
+    // The fight may have moved off a house; hide wild creatures near the arena's real centre.
     g.grass.setClearing(this.arena.centre.x, this.arena.centre.z, stage.layout.grassRadius, stage.layout.grassHeight);
     g.player.bondLevel = this.battle.ally.bond / rules.bond.max;
 

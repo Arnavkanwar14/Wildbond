@@ -19,7 +19,9 @@ function easeOutBack(t) {
 }
 
 export class Arena {
-  constructor({ gfx, field, physics }) {
+  constructor({ gfx, field, physics, village, forest }) {
+    this.village = village;
+    this.forest = forest;
     this.scene = gfx.scene;
     this.camera = gfx.camera;
     this.field = field;
@@ -46,7 +48,13 @@ export class Arena {
     anim.set('idle');
     built.group.scale.setScalar(0.001);
     this.scene.add(built.group);
-    this.sides[side] = { built, anim, pop: 0, vanish: -1, time: Math.random() * 5 };
+    // Battle size: small species are scaled up so a moth reads as a fighter, not a speck.
+    // Measured from the mesh itself: `height` includes a flyer's hover gap, and a moth whose
+    // height read 0.9 m was a 0.3 m speck.
+    const box = new THREE.Box3().setFromObject(built.group);
+    const extent = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z);
+    const size = clamp(L.minHeight / Math.max(0.05, extent), 1, L.maxScale);
+    this.sides[side] = { built, anim, size, pop: 0, vanish: -1, time: Math.random() * 5 };
     if (this.spots) this.place(side);
     return this.sides[side];
   }
@@ -93,14 +101,14 @@ export class Arena {
     const axis = wildPos.clone().sub(playerPos).setY(0);
     if (axis.lengthSq() < 0.01) axis.set(0, 0, 1);
     axis.normalize();
-    const heightOf = (side) => (this.sides[side] ? this.sides[side].built.height : 0.6);
+    const heightOf = (side) => (this.sides[side] ? this.sides[side].built.height * this.sides[side].size : 0.6);
     const allyH = heightOf('ally');
     const foeH = heightOf('foe');
     this.axis = axis;
     this.side = new THREE.Vector3().crossVectors(axis, UP).normalize();
     this.tall = Math.max(allyH, foeH);
     this.gap = clamp(L.gapBase + ((allyH + foeH) / 2) * L.gapPerHeight, L.gapMin, L.gapMax);
-    const centre = playerPos.clone().add(wildPos).multiplyScalar(0.5);
+    const centre = this.clearSpot(playerPos.clone().add(wildPos).multiplyScalar(0.5), axis);
     this.spots = {
       ally: this.ground(centre.clone().addScaledVector(axis, -this.gap / 2)),
       foe: this.ground(centre.clone().addScaledVector(axis, this.gap / 2)),
@@ -117,12 +125,58 @@ export class Arena {
     this.anchor();
   }
 
-  /** The camera's resting place: side-on, pulled in if a tree or a slope is in the way. */
+  /**
+   * Moves the arena's centre off buildings: the nearest point (tried in rings around the
+   * encounter) with no house footprint within `L.clearRadius` and a camera line that is clear.
+   */
+  clearSpot(centre, axis) {
+    const houses = this.village?.footprints ?? [];
+    const trees = (this.forest?.placements ?? []).filter((t) => t.variant !== 'bush');
+    const nearHouse = (p) => houses.some((h) => {
+      const dx = p.x - h.x;
+      const dz = p.z - h.z;
+      const c = Math.cos(h.yaw);
+      const s = Math.sin(h.yaw);
+      const lx = Math.abs(dx * c - dz * s) - h.hw;
+      const lz = Math.abs(dx * s + dz * c) - h.hd;
+      return Math.hypot(Math.max(lx, 0), Math.max(lz, 0)) < L.clearRadius;
+    });
+    const nearTree = (p, r) => trees.some((t) => Math.hypot(p.x - t.x, p.z - t.z) < r);
+    // The arena and the camera's spot (and the line between) must be free of houses and trees.
+    const cam = (p) => p.clone().addScaledVector(this.cameraOut(axis), this.cameraDistance());
+    const blocked = (p) => {
+      const c = cam(p);
+      const mid = p.clone().lerp(c, 0.5);
+      return nearHouse(p) || nearHouse(c) || nearTree(p, L.treeClear) || nearTree(mid, L.treeClear) || nearTree(c, L.treeClear);
+    };
+    if (!blocked(centre)) return centre;
+    const side = this.side;
+    for (let ring = 1; ring <= L.clearRings; ring += 1) {
+      for (let k = 0; k < 12; k += 1) {
+        const a = (k / 12) * Math.PI * 2;
+        const p = centre.clone().addScaledVector(axis, Math.cos(a) * ring * L.clearStep).addScaledVector(side, Math.sin(a) * ring * L.clearStep);
+        if (!blocked(p)) return p;
+      }
+    }
+    return centre;
+  }
+
+  /**
+   * The camera's resting place: a three-quarter view from the ally's side, so the ally is near
+   * the lower left and the foe faces the camera across the arena; pulled in if something is in
+   * the way.
+   */
+  cameraDistance() { return C.distanceBase + this.gap * C.distancePerGap + this.tall * C.distancePerHeight; }
+
+  cameraOut(axis = this.axis) {
+    const yaw = THREE.MathUtils.degToRad(C.yawDeg);
+    return this.side.clone().multiplyScalar(Math.cos(yaw)).addScaledVector(axis, -Math.sin(yaw));
+  }
+
   anchor() {
-    const distance = C.distanceBase + this.gap * C.distancePerGap + this.tall * C.distancePerHeight;
     this.look = this.centre.clone().addScaledVector(this.axis, this.gap * C.towardFoe);
     this.look.y += C.lookHeight + this.tall * 0.3;
-    this.base = this.look.clone().addScaledVector(this.side, distance);
+    this.base = this.look.clone().addScaledVector(this.cameraOut(), this.cameraDistance());
     this.base.y = this.centre.y + C.heightBase + this.tall * C.heightPerHeight;
     const dir = this.base.clone().sub(this.look);
     const length = dir.length();
@@ -139,7 +193,8 @@ export class Arena {
   /** A point on a side's creature, `frac` of its height up. */
   point(side, frac = 0.5) {
     const p = this.spots[side];
-    const h = this.sides[side] ? this.sides[side].built.height : 0.6;
+    const s = this.sides[side];
+    const h = s ? s.built.height * s.size : 0.6;
     return new THREE.Vector3(p.x, p.y + h * frac, p.z);
   }
 
@@ -170,7 +225,7 @@ export class Arena {
         s.vanish += dt;
         scale *= Math.max(0.001, 1 - s.vanish / popTime);
       }
-      s.built.group.scale.setScalar(scale);
+      s.built.group.scale.setScalar(scale * s.size);
     }
     this.punchAmount *= Math.exp(-C.punchDecay * dt);
     return sdt;
