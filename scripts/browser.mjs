@@ -58,7 +58,7 @@ export async function openPage({ url, width = 1600, height = 900 } = {}) {
   const profile = mkdtempSync(path.join(tmpdir(), 'wildbond-check-'));
   const proc = spawn(exe, [
     '--headless=new', `--user-data-dir=${profile}`, '--remote-debugging-port=0',
-    '--no-first-run', '--no-default-browser-check', '--enable-unsafe-webgpu',
+    '--no-first-run', '--no-default-browser-check', '--enable-unsafe-webgpu', '--autoplay-policy=no-user-gesture-required',
     `--window-size=${width},${height}`, 'about:blank',
   ], { stdio: 'ignore' });
 

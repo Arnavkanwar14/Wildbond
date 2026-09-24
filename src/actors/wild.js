@@ -62,6 +62,7 @@ export class WildCreature {
   }
 
   set(state) {
+    if (state === 'react' && this.state !== 'react') this.onCall?.(this);
     if (this.state === state) return;
     this.state = state;
     this.stateTime = 0;
@@ -336,6 +337,7 @@ export class WildSpawner {
       if (!probe.walkable(x, z)) { probe.dispose(this.scene); continue; }
       probe.zoneId = zone.id;
       probe.onEngage = (event) => { for (const fn of this.listeners) fn(event); };
+      probe.onCall = (c) => this.onCall?.(c);
       this.creatures.push(probe);
       return;
     }
@@ -349,6 +351,7 @@ export class WildSpawner {
     });
     creature.zoneId = this.field.zoneAt(position.x, position.z)?.id ?? null;
     creature.onEngage = (event) => { for (const fn of this.listeners) fn(event); };
+    creature.onCall = (c) => this.onCall?.(c);
     this.creatures.push(creature);
     return creature;
   }

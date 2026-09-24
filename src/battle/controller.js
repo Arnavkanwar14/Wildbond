@@ -309,6 +309,7 @@ export class BattleMode {
 
       case 'use':
         arena.sides[ev.side]?.built.face?.express('angry', 1.2);
+        this.game.sound?.call(arena.sides[ev.side]?.size ?? 1, 'cry');
         arena.sides[ev.side]?.built.kick?.(motion.kicks.attack);
         ui.setIntent(null);
         ui.message(fill(ev.surge ? T.surge : T.use, { name: nameOf(ev.side), move: ev.name }));
@@ -411,6 +412,7 @@ export class BattleMode {
 
       case 'faint':
         arena.sides[ev.side]?.built.face?.express('faint');
+        this.game.sound?.call(arena.sides[ev.side]?.size ?? 1, 'faint');
         arena.play(ev.side, 'faint', { hold: true });
         sfx.play('faint');
         ui.message(fill(ev.side === 'foe' ? T.calmed : T.faint, { name: nameOf(ev.side) }));

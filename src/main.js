@@ -21,6 +21,8 @@ import { createTrample } from './world/trample.js';
 import { buildLife } from './world/life.js';
 import { buildLandmarks } from './world/landmarks.js';
 import { Weather } from './world/weather.js';
+import { Soundscape } from './audio/soundscape.js';
+import { polylineDistance } from './world/heightfield.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
@@ -108,10 +110,13 @@ async function boot() {
   const companion = new Companion({ scene: gfx.scene, field, player, physics, speciesId: party[0]?.speciesId ?? null });
   const wild = new WildSpawner({ scene: gfx.scene, field, sky, physics });
   const sfx = new Sfx();
+  const sound = new Soundscape(sfx);
+  // A wild creature that notices the apprentice calls out, louder the closer it is.
+  wild.onCall = (c) => { if (c.position.distanceTo(player.position) < 25) sound.call(Math.max(0.5, c.built.height ?? 1), 'cry'); };
   const modes = new Modes();
 
   const game = {
-    gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, life, landmarks, river, player, village, lineup, companion, wild,
+    gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, life, landmarks, sound, river, player, village, lineup, companion, wild,
     sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false,
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},
@@ -300,6 +305,18 @@ async function boot() {
         for (const c of wild.creatures) if (c.group) trample.stamp(c.group.position.x, c.group.position.z, trample.radius.creature, frameDt);
       }
       trample.update(frameDt);
+      // The soundscape follows the listener: the camera in fly mode, else the apprentice.
+      const ear = game.flying ? gfx.camera.position : player.position;
+      const sp = field.splatAt(ear.x, ear.z);
+      let surface = 'grass';
+      let most = 0;
+      for (const [k, v] of Object.entries(sp)) if (v > most) { most = v; surface = k; }
+      sound.update(frameDt, {
+        battle: modes.name === 'battle', night: sky.isNight, rain: weather.mix.rain,
+        riverDistance: polylineDistance(ear.x, ear.z, field.cfg.river.points).d - field.cfg.river.halfWidth,
+        walking: !game.flying && player.body?.grounded !== false && modes.name === 'explore',
+        speed: Math.hypot(player.velocity.x, player.velocity.z), surface,
+      });
       const gp = game.flying ? gfx.camera.position : player.position;
       gfx.grade.update(frameDt, field.zoneAt(gp.x, gp.z)?.id ?? null, weather.mix.saturation);
       gfx.render();

@@ -287,7 +287,15 @@ scripts/       headless real-GPU checks (browser.mjs)
   detail 1 (`cards.clumpDetail`): forest 1.13M -> 0.79M tris, drawn twice (shadow pass), same look.
   Re-measure on a quiet GPU before more cuts; candidates: far billboard LOD for trees (D2), no
   shadow casting for trees beyond ~60 m.
-- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at F2 sound (F1 weather done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
+- **F2 soundscape (2026-09-25):** `src/audio/soundscape.js` + `data/audio.json` on the Sfx context:
+  wind/river/rain noise beds (river by distance to the polyline), birdsong by day, crickets at
+  night, generative E-minor-pentatonic music (explore pad + plucks; battle 128 bpm with bass and
+  drums, 3 s crossfade, darker at night), footsteps per stride coloured by the ground's main
+  splat, formant creature cries (battle use/faint, wild `react`). f2-sound.mjs: explore rms
+  0.012, battle centroid differs, 18 steps / 17.7 m. Headless audio needs
+  `--autoplay-policy=no-user-gesture-required` (added to browser.mjs). Levels are untested by
+  ear - Arnav should judge the mix.
+- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G1 battle VFX (F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
   mushrooms, far LOD), D3 (Cinder riser lips, far macro colour).

@@ -1,0 +1,51 @@
+{
+  "_comment": "The soundscape (src/audio/soundscape.js, HANDOFF F2); everything synthesised. ambience.beds: looping filtered noise, gains driven by the world (wind wobbles, river fades out by riverReach m from the water, rain follows weather). birds/crickets: one-shots every gap[0..1] s. music: root MIDI note, scale = E minor pentatonic semitones (matches the battle chimes), per mood a tempo, 4-beat chord loop (semitones above root), melody note chance per beat, pad and pluck envelopes; battle adds bass and drums; crossfade s. steps: one per stride m, colour by ground surface. calls: formant cries, pitch divided by creature size. Test: scripts/checks/f2-sound.mjs (explore not silent; battle spectrum brighter; steps ~= strides).",
+  "ambience": {
+    "volume": 0.5,
+    "battleHush": 0.35,
+    "riverReach": 28,
+    "beds": {
+      "wind":  { "filter": "lowpass",  "freq": 420,  "q": 0.6, "gain": 0.16 },
+      "river": { "filter": "bandpass", "freq": 900,  "q": 0.5, "gain": 0.3 },
+      "rain":  { "filter": "highpass", "freq": 2400, "q": 0.4, "gain": 0.22 }
+    },
+    "birds": { "gap": [1.5, 5], "pitch": [2400, 4200], "gain": 0.05 },
+    "crickets": { "gap": [0.6, 1.8], "freq": 4200, "pulses": 4, "spacing": 0.045, "gain": 0.05 }
+  },
+  "music": {
+    "volume": 0.34,
+    "root": 52,
+    "nightShift": -2,
+    "scale": [0, 3, 5, 7, 10],
+    "crossfade": 3,
+    "echo": { "time": 0.36, "feedback": 0.32, "send": 0.25 },
+    "moods": {
+      "explore": { "tempo": 76, "chords": [[0, 7, 15], [-4, 3, 10], [-7, 0, 8], [-2, 5, 10]], "notes": 0.55, "swing": 0.25,
+        "pad": { "gain": 0.035, "attack": 1.4, "release": 1.8, "cutoff": 1400 }, "pluck": { "gain": 0.07, "decay": 0.9, "wave": "sine" } },
+      "battle": { "tempo": 128, "chords": [[0, 7, 15], [3, 10, 15], [-2, 5, 12], [-4, 3, 10]], "notes": 0.8, "swing": 0.1,
+        "pad": { "gain": 0.03, "attack": 0.3, "release": 0.6, "cutoff": 2200 }, "pluck": { "gain": 0.08, "decay": 0.35, "wave": "square" },
+        "bass": { "gain": 0.12, "decay": 0.3 }, "drums": true }
+    },
+    "drums": {
+      "kick":  { "freq": 120,  "type": "lowpass",  "gain": 0.25, "dur": 0.16, "thump": 90 },
+      "snare": { "freq": 1800, "q": 0.8, "gain": 0.12, "dur": 0.12 },
+      "hat":   { "freq": 8000, "type": "highpass", "gain": 0.04, "dur": 0.04 }
+    }
+  },
+  "steps": {
+    "walkStride": 0.95, "runStride": 1.55, "runSpeed": 5,
+    "surfaces": {
+      "grass":  { "freq": 900,  "q": 0.7, "gain": 0.07, "dur": 0.09 },
+      "meadow": { "freq": 1100, "q": 0.6, "gain": 0.07, "dur": 0.11 },
+      "forest": { "freq": 600,  "q": 0.8, "gain": 0.08, "dur": 0.1 },
+      "road":   { "freq": 2400, "q": 2.5, "gain": 0.08, "dur": 0.04, "thump": 140 },
+      "rock":   { "freq": 3000, "q": 3,   "gain": 0.07, "dur": 0.035, "thump": 180 },
+      "sand":   { "freq": 5000, "type": "highpass", "gain": 0.05, "dur": 0.12 }
+    }
+  },
+  "calls": {
+    "cry":   { "pitch": 520, "bend": [0.9, 1.25, 0.8], "dur": 0.45, "gain": 0.22, "formants": [[800, 6], [1900, 8]] },
+    "hurt":  { "pitch": 600, "bend": [1.2, 0.9, 0.6], "dur": 0.28, "gain": 0.2, "formants": [[700, 5], [1600, 7]] },
+    "faint": { "pitch": 440, "bend": [1.0, 0.8, 0.45], "dur": 0.9, "gain": 0.2, "formants": [[600, 5], [1200, 6]] }
+  }
+}
