@@ -348,6 +348,9 @@ scripts/       headless real-GPU checks (browser.mjs)
   Vaelgrim; fast-forwards with loop.advance(0.1) + setTimeout(0) so promises settle. Moves between places are
   placeAt (stand-in for walking; the play-test bot must walk). Vaelgrim retuned hp 170 atk 66 (was 130/78: a
   3-turn boss). Results: cinderlet 5.6 min, zephling 5.1, tuskit 6.1 (lost once, won the retry). G3 done.
+- **Creature plan (2026-09-25):** docs/CREATURE-PLAN.md (CD1-CD9). Decided: improve the procedural pipeline first
+  (eyes, colour, fur, anatomy), then pilot one Blender-authored hero (Zephling) behind a decision gate. Local AI
+  image-to-3D is out on 4 GB VRAM (TRELLIS.2 floor ~6 GB, Hunyuan3D-2mini ~5 GB); web AI 3D is reference-only.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
