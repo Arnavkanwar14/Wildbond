@@ -5,6 +5,7 @@
 // temperament: flee, approach, warn then charge, charge outright, ignore, dart and return,
 // or slip away. Touching it starts an encounter; reaching it unseen, from behind, is an
 // ambush and earns the first move.
+import { blocked } from './obstacle.js';
 import * as THREE from 'three/webgpu';
 import spawns from '../../data/spawns.json';
 import beh from '../../data/behaviour.json';
@@ -23,8 +24,9 @@ function angleDelta(from, to) {
 }
 
 export class WildCreature {
-  constructor({ scene, field, speciesId, designId, temperament, level, position, home }) {
+  constructor({ scene, field, physics = null, speciesId, designId, temperament, level, position, home }) {
     this.field = field;
+    this.physics = physics;
     this.speciesId = speciesId;      // who it is in the game's roster
     this.designId = designId;        // which built design renders it (a placeholder until the real one exists)
     this.temperament = temperament;
@@ -206,11 +208,11 @@ export class WildCreature {
     if (this.speed > 0.02) {
       const nx = this.position.x + Math.sin(this.facing) * this.speed * dt;
       const nz = this.position.z + Math.cos(this.facing) * this.speed * dt;
-      if (this.walkable(nx, nz)) {
+      if (this.walkable(nx, nz) && !blocked(this.physics, this.field, this.position.x, this.position.z, this.facing, this.speed * dt)) {
         this.position.x = nx;
         this.position.z = nz;
       } else {
-        // Blocked by water, a cliff or the map edge: turn away and try a new line.
+        // Blocked by water, a cliff, a wall or the map edge: turn away and try a new line.
         this.facing += Math.PI * (0.5 + this.rng() * 0.5);
         if (this.state === 'wander') this.target = null;
       }
@@ -253,7 +255,8 @@ export class WildCreature {
 
 /** Keeps each zone near the player populated, and clears creatures the player left behind. */
 export class WildSpawner {
-  constructor({ scene, field, sky }) {
+  constructor({ scene, field, sky, physics = null }) {
+    this.physics = physics;
     this.scene = scene;
     this.field = field;
     this.sky = sky;
@@ -325,7 +328,7 @@ export class WildSpawner {
       if (entry.nearWater && this.field.splatAt(x, z).sand < 0.05 && this.field.splatAt(x, z).grass < 0.6) continue;
 
       const probe = new WildCreature({
-        scene: this.scene, field: this.field,
+        scene: this.scene, field: this.field, physics: this.physics,
         speciesId: entry.species, designId: this.design(entry.species), temperament: entry.temperament,
         level: entry.levels[0] + Math.floor(this.rng() * (entry.levels[1] - entry.levels[0] + 1)),
         position: new THREE.Vector3(x, 0, z), home: new THREE.Vector3(x, 0, z),
@@ -341,7 +344,7 @@ export class WildSpawner {
   /** Places one creature directly: scripted encounters and checks. */
   spawnAt(speciesId, level, position, temperament = 'docile') {
     const creature = new WildCreature({
-      scene: this.scene, field: this.field, speciesId, designId: this.design(speciesId), temperament, level,
+      scene: this.scene, field: this.field, physics: this.physics, speciesId, designId: this.design(speciesId), temperament, level,
       position: position.clone(), home: position.clone(),
     });
     creature.zoneId = this.field.zoneAt(position.x, position.z)?.id ?? null;

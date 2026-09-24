@@ -102,8 +102,8 @@ async function boot() {
     sky.hour = save.hour;
   }
   const lineup = new Lineup({ scene: gfx.scene, field, fly, ui: document.getElementById('ui') });
-  const companion = new Companion({ scene: gfx.scene, field, player, speciesId: party[0]?.speciesId ?? null });
-  const wild = new WildSpawner({ scene: gfx.scene, field, sky });
+  const companion = new Companion({ scene: gfx.scene, field, player, physics, speciesId: party[0]?.speciesId ?? null });
+  const wild = new WildSpawner({ scene: gfx.scene, field, sky, physics });
   const sfx = new Sfx();
   const modes = new Modes();
 

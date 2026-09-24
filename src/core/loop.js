@@ -34,7 +34,9 @@ export class Loop {
     const frameStart = performance.now();
     // Clamp the gap after a tab switch or a breakpoint, or the simulation would try to
     // catch up minutes of time in one frame.
-    const elapsed = Math.min((now - this.last) / 1000, timing.maxFrameGap);
+    // Also clamp at 0: the first frame after start() can carry a timestamp from before start()
+    // (a long boot frame), and that negative gap froze the simulation for ~2 s after every load.
+    const elapsed = Math.max(0, Math.min((now - this.last) / 1000, timing.maxFrameGap));
     this.last = now;
     this.accumulator += elapsed;
 

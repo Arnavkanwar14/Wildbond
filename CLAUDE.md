@@ -266,7 +266,14 @@ scripts/       headless real-GPU checks (browser.mjs)
   broken Gust Bridge (abutment found by walking out to the chasm lip - the lip is ~12 m from the
   chasm centre line, not the nominal 7). Forests keep `hearthvale.clearings` open. Not done: Cinder
   iron rails. NOTE: a "hung boot" in checks was the dev server not running - curl it first.
-- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at E5 (E2 life, E4 landmarks done; E1 props and E3
+- **E5 + a boot freeze (2026-09-24):** wild creatures and the companion test a knee-high horizontal
+  ray (`src/actors/obstacle.js`, `behaviour.obstacles`); a steep-faced hit blocks (companion slides
+  along walls). e5-respect: creatures entering houses 3 -> 0. FOUND ON THE WAY: `Loop.tick` clamped
+  only large positive frame gaps; the first rAF after `loop.start()` carries a timestamp from
+  before start (long boot frames), giving ~-2 s, so the sim (physics, input, creatures) sat frozen
+  ~2 s after every load while rendering continued. Now clamped at 0. Also: Rapier rays see nothing
+  new until a `world.step()` - checks that stop the loop must step physics once.
+- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at F1 (Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
   mushrooms, far LOD), D3 (Cinder riser lips, far macro colour).

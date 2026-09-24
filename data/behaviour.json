@@ -1,17 +1,83 @@
 {
   "_comment": "Wild creature senses and temperaments. sight.range, coneDeg and crouchFactor are the plan's starting values (test: a careful player's ambush succeeds 50-70% of the time; above 85% raise range to 22 m). Speeds are m/s.",
-  "sight": { "range": 18, "coneDeg": 110, "crouchFactor": 0.5, "hearing": 3.5, "runHearingFactor": 2.2, "checkInterval": 0.2 },
+  "sight": {
+    "range": 18,
+    "coneDeg": 110,
+    "crouchFactor": 0.5,
+    "hearing": 3.5,
+    "runHearingFactor": 2.2,
+    "checkInterval": 0.2
+  },
   "engageDistance": 1.9,
   "engageCooldown": 6,
   "turnRate": 5.0,
   "slopeLimit": 0.75,
   "temperaments": {
-    "skittish":    { "noticeTime": 0.35, "flee": 26, "walk": 1.3, "run": 7.2, "wanderRadius": 10, "calm": 4 },
-    "curious":     { "noticeTime": 0.8,  "approachTo": 3.6, "interest": 7, "walk": 1.5, "run": 4.2, "wanderRadius": 12, "calm": 3 },
-    "territorial": { "noticeTime": 0.5,  "warnDistance": 9, "warnTime": 2.4, "chaseLimit": 22, "walk": 1.2, "run": 6.6, "wanderRadius": 8, "calm": 5 },
-    "aggressive":  { "noticeTime": 0.25, "chaseLimit": 32, "walk": 1.7, "run": 7.0, "wanderRadius": 14, "calm": 6 },
-    "docile":      { "noticeTime": 1.2,  "walk": 0.9, "run": 2.8, "wanderRadius": 6, "calm": 2 },
-    "playful":     { "noticeTime": 0.4,  "dart": 7, "approachTo": 4.2, "interest": 6, "walk": 1.7, "run": 6.8, "wanderRadius": 12, "calm": 3 },
-    "shy":         { "noticeTime": 0.3,  "flee": 18, "walk": 0.9, "run": 4.6, "wanderRadius": 8, "calm": 6 }
+    "skittish": {
+      "noticeTime": 0.35,
+      "flee": 26,
+      "walk": 1.3,
+      "run": 7.2,
+      "wanderRadius": 10,
+      "calm": 4
+    },
+    "curious": {
+      "noticeTime": 0.8,
+      "approachTo": 3.6,
+      "interest": 7,
+      "walk": 1.5,
+      "run": 4.2,
+      "wanderRadius": 12,
+      "calm": 3
+    },
+    "territorial": {
+      "noticeTime": 0.5,
+      "warnDistance": 9,
+      "warnTime": 2.4,
+      "chaseLimit": 22,
+      "walk": 1.2,
+      "run": 6.6,
+      "wanderRadius": 8,
+      "calm": 5
+    },
+    "aggressive": {
+      "noticeTime": 0.25,
+      "chaseLimit": 32,
+      "walk": 1.7,
+      "run": 7.0,
+      "wanderRadius": 14,
+      "calm": 6
+    },
+    "docile": {
+      "noticeTime": 1.2,
+      "walk": 0.9,
+      "run": 2.8,
+      "wanderRadius": 6,
+      "calm": 2
+    },
+    "playful": {
+      "noticeTime": 0.4,
+      "dart": 7,
+      "approachTo": 4.2,
+      "interest": 6,
+      "walk": 1.7,
+      "run": 6.8,
+      "wanderRadius": 12,
+      "calm": 3
+    },
+    "shy": {
+      "noticeTime": 0.3,
+      "flee": 18,
+      "walk": 0.9,
+      "run": 4.6,
+      "wanderRadius": 8,
+      "calm": 6
+    }
+  },
+  "obstacles": {
+    "_comment": "E5 2026-09-24 (src/actors/obstacle.js): a horizontal ray rayHeight m above the ground; a hit within step + margin m on a face whose normal.y is under wallNormalY is a wall (terrain slopes have steeper-up normals and do not block). Test: scripts/checks/e5-respect.mjs.",
+    "rayHeight": 0.5,
+    "margin": 0.6,
+    "wallNormalY": 0.6
   }
 }
