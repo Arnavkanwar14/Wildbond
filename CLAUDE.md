@@ -238,7 +238,11 @@ scripts/       headless real-GPU checks (browser.mjs)
   MEASURED: `Box3.setFromObject` on a creature reads ~114 m (face parts ride bones; skinned
   bounds are unposed) - use `creatureExtent(c)` from creatures.js. Checks: p4-battle.mjs,
   p5-creatures.mjs (side view; parts hide behind ears head-on).
-- **NEXT:** first `docs/POLISH-PLAN.md` P6-P8 (P1-P5 done) (audit 2026-09-24: faceless apprentice, weak battle
+- **Polish P6-P7 (2026-09-24):** P6 - river ribbon overhang 3 -> 10 m: it ended while the bank was
+  still under the surface (a straight slab edge); now the depth fade + foam draws the shore. P7 -
+  `src/world/fire.js`: crossed noise-flame ribbons, instanced sparks and smoke billboarded in the
+  vertex shader (cameraWorldMatrix columns), replacing the cone. No new pipelines after warm-up.
+- **NEXT:** first `docs/POLISH-PLAN.md` P8 village dressing (P1-P7 done) (audit 2026-09-24: faceless apprentice, weak battle
   framing, recoloured creature bodies, slab river edge, cone fire, dusk 29 ms), then `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
   Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 leftovers (optional: Cinder riser lips, far macro colour); E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
