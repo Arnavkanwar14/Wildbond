@@ -53,11 +53,11 @@
 .bt-message.fresh { animation: bt-message .25s ease; }
 
 /* The radial move ring around the Seal Card. */
-.bt-menu { position: fixed; right: 22px; bottom: 16px; display: flex; align-items: flex-end; gap: 14px;
+.bt-menu { position: fixed; right: 22px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
   transition: opacity .25s ease, transform .3s ease; }
 .bt-menu.closed { opacity: 0; transform: translateY(26px); pointer-events: none; }
 .bt-menu.dim { opacity: .35; pointer-events: none; }
-.bt-side { display: flex; flex-direction: column; gap: 10px; width: 250px; }
+.bt-side { display: flex; flex-direction: column; gap: 8px; width: 340px; }  /* stacked above the wheel: beside it, it covered the foe */
 .bt-detail { padding: 12px 14px; border-radius: 10px; background: var(--glass-strong); border: 1px solid var(--line); }
 .bt-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .bt-detail-head b { font: 400 19px/1.1 var(--display); color: var(--gold); }
