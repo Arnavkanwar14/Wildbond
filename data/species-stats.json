@@ -450,8 +450,8 @@
     ]
   },
   "vaelgrim": {
-    "hp": 130,
-    "atk": 78,
+    "hp": 170,
+    "atk": 66,
     "def": 80,
     "spd": 58,
     "catchRate": 0,

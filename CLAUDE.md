@@ -343,6 +343,11 @@ scripts/       headless real-GPU checks (browser.mjs)
   effective (at Lv 5-7 stats barely move HP; that fast KO is the type reward). Result: every matchup in 3-5
   turns otherwise, no wild over 65% (Hollowmoth 47% was 63%); Vaelgrim Lv 14 stays: 60-71% win for sloppy play,
   8-10 turns. Still open in G3: scripts/checks/g3-slice.mjs (egg -> guardianCalmed per egg).
+- **G3 slice (2026-09-25):** `EGG=0|1|2 node scripts/browser.mjs scripts/checks/g3-slice.mjs` hatches, seals
+  wind+earth, grinds via debugBattle (autoGrade resonant), opens boulders + gust bridge with E, rides it, wakes
+  Vaelgrim; fast-forwards with loop.advance(0.1) + setTimeout(0) so promises settle. Moves between places are
+  placeAt (stand-in for walking; the play-test bot must walk). Vaelgrim retuned hp 170 atk 66 (was 130/78: a
+  3-turn boss). Results: cinderlet 5.6 min, zephling 5.1, tuskit 6.1 (lost once, won the retry). G3 done.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

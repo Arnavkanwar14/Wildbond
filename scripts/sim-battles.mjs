@@ -25,6 +25,7 @@ const roster = new Roster({
 const FIGHTS = 200;
 const STARTERS = ['cinderlet', 'tuskit', 'zephling'];
 const GUARDIAN_PARTY_LEVEL = Number(process.env.GUARDIAN_PARTY_LEVEL || 13);
+const RESONANT = Number(process.env.RESONANT || 0.5);
 
 function mulberry32(seed) {
   let t = seed >>> 0;
@@ -44,7 +45,7 @@ function fight(party, foes, rng, extra = {}) {
     while (!step.done) {
       const ev = step.value;
       let answer;
-      if (ev.type === 'timing') answer = rng() < 0.5 ? 'resonant' : 'plain';
+      if (ev.type === 'timing') answer = rng() < RESONANT ? 'resonant' : 'plain';
       else if (ev.type === 'choose-replacement') answer = ev.options[0].index;
       step = gen.next(answer);
     }
