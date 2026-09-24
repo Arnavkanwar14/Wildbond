@@ -222,7 +222,8 @@ scripts/       headless real-GPU checks (browser.mjs)
   source; river point [-93.9,-223.8] added so the channel is carved up to the fall. MEASURED:
   pow(1-|n1-n2|, k) went NaN (|n1-n2| reaches 2) = black blobs - clamp before pow. SSR skipped:
   the river is always seen at a glance angle under trees, and the env map + refraction read well.
-- **NEXT (Opus handoff):** follow `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
+- **NEXT:** first `docs/POLISH-PLAN.md` P1-P8 (audit 2026-09-24: faceless apprentice, weak battle
+  framing, recoloured creature bodies, slab river edge, cone fire, dusk 29 ms), then `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
   Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 leftovers (optional: Cinder riser lips, far macro colour); E world life; F weather +
   sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
 
