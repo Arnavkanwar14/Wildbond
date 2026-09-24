@@ -67,6 +67,7 @@ export function buildVillage(field, scene, physics) {
   const pieces = [];
   const footprints = [];
   const wheels = [];
+  const chimneys = [];
   const lights = [];
 
   const toWorld = (geo, x, y, z, yaw) => {
@@ -91,6 +92,8 @@ export function buildVillage(field, scene, physics) {
     const floor = Math.max(...corners) + 0.3;
     pieces.push(toWorld(house.geometry, x, floor, z, yaw));
     footprints.push({ id: spec.id, x, z, yaw, hw: house.footprint.hw, hd: house.footprint.hd });
+    const ch = house.extras.chimney;
+    chimneys.push(new THREE.Vector3(x + ch.x * Math.cos(yaw) + ch.z * Math.sin(yaw), floor + ch.y, z - ch.x * Math.sin(yaw) + ch.z * Math.cos(yaw)));
     physics.addBox({ x, y: floor + house.body.height / 2 - 0.4, z }, { hx: house.body.hw, hy: house.body.height / 2 + 0.4, hz: house.body.hd }, yaw);
 
     if (house.extras.wheel) {
@@ -172,6 +175,7 @@ export function buildVillage(field, scene, physics) {
   return {
     group,
     footprints,
+    chimneys,
     update(dt, night) {
       clock += dt;
       glow.windows.value = night ? cfg.glow.windowNight : cfg.glow.windowDay;

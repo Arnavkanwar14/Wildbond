@@ -1,0 +1,89 @@
+{
+  "_comment": "Ambient life (src/world/life.js, HANDOFF E2). All motion is in shaders. Day fades from dayAbove to nightBelow (sun direction y). smoke: perChimney looping puffs, rise m per loop, drift x/z m, size range m. butterflies/fireflies: swarms x perSwarm within radius m of swarm centres in a zone, lift m above ground, range m of wander. birds: flocks circling at height m over at [x, z]. Test: scripts/checks/e2-life.mjs (screenshots day and night; butterflies in Sunmeadow, fireflies in Mossglen at night, smoke over Emberwick). 2026-09-24 tuning: evenly spread life was invisible (1 butterfly per 400 m2), smoke at 0.3 opacity vanished; swarms, opacity 0.6, bigger bodies.",
+  "seed": 4242,
+  "dayAbove": 0.08,
+  "nightBelow": -0.04,
+  "smoke": {
+    "perChimney": 10,
+    "speed": 0.06,
+    "rise": 9,
+    "drift": [
+      3.5,
+      1.2
+    ],
+    "size": [
+      1.0,
+      4.0
+    ],
+    "opacity": 0.6,
+    "color": "#e2ddd4",
+    "colorNight": "#4a4a52"
+  },
+  "butterflies": {
+    "zone": "sunmeadow",
+    "lift": 1.5,
+    "size": 0.42,
+    "speed": 0.6,
+    "flap": 16,
+    "range": 1.6,
+    "colors": [
+      "#ffd23a",
+      "#ffffff",
+      "#ff7a2e"
+    ],
+    "swarms": 14,
+    "perSwarm": 9,
+    "radius": 5
+  },
+  "fireflies": {
+    "zone": "mossglen",
+    "lift": 1.1,
+    "size": 0.22,
+    "speed": 0.35,
+    "range": 1.2,
+    "blink": 1.6,
+    "color": "#d8ff8a",
+    "intensity": 4.0,
+    "swarms": 16,
+    "perSwarm": 16,
+    "radius": 6
+  },
+  "birds": {
+    "perFlock": 9,
+    "size": 0.9,
+    "speed": 0.25,
+    "flap": 9,
+    "radius": 16,
+    "color": "#2a2622",
+    "flocks": [
+      {
+        "at": [
+          140,
+          90
+        ],
+        "height": 24
+      },
+      {
+        "at": [
+          -60,
+          -60
+        ],
+        "height": 28
+      },
+      {
+        "at": [
+          20,
+          150
+        ],
+        "height": 30
+      },
+      {
+        "at": [
+          100,
+          -80
+        ],
+        "height": 26
+      }
+    ]
+  }
+}

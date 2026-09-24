@@ -251,7 +251,15 @@ scripts/       headless real-GPU checks (browser.mjs)
   Only jacket/pants/hair/skin/shirt cast shadows on characters now. MEASURED: when Arnav's own
   game tab is open the GPU sits at 96% and headless timings are useless - count draw calls
   (`renderer.info.render.drawCalls`) instead, or ask him to close the tab.
-- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at E2 (E1 props and E3
+- **E2 ambient life (2026-09-24):** `src/world/life.js` + `data/life.json`: chimney smoke (houses now
+  report `village.chimneys`), butterfly swarms in Sunmeadow, firefly swarms in Mossglen at night,
+  bird flocks - one instanced mesh each, all motion in the vertex shader, ~0 ms (A/B). Spread
+  evenly they were invisible; they live in swarms. FIXED: AO read a normal MRT target that every
+  see-through quad overwrote -> a dark square behind each smoke puff/firefly. AO + denoise now
+  rebuild normals from depth (`ao(depth, null, camera)`), no normal target at all. Fragment-stage
+  reads of instanced attributes came out 0: compute per-instance fades with `varying()`.
+  Villagers A/B ~1 ms in the square. Checks: e2-life.mjs, e2-cost.mjs.
+- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at E4 (E2 life done; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
   mushrooms, far LOD), D3 (Cinder riser lips, far macro colour).

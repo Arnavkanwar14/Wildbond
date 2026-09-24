@@ -18,6 +18,7 @@ import { buildFieldTextures } from './world/fieldTextures.js';
 import { buildForest } from './world/forest.js';
 import { buildGrass } from './world/grass.js';
 import { createTrample } from './world/trample.js';
+import { buildLife } from './world/life.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
@@ -75,6 +76,7 @@ async function boot() {
   const village = await step('Building Emberwick', 'village', () => buildVillage(field, gfx.scene, physics));
   const fieldTex = await step('Reading the land', 'fieldTextures', () => buildFieldTextures(field, village.footprints));
   const forest = await step('Growing the forests', 'forest', () => buildForest(field, gfx.scene, physics));
+  const life = await step('Waking the valley', 'life', () => buildLife(field, village, gfx.scene));
   const trample = createTrample();
   const grass = await step('Sowing the meadows', 'grass', () => buildGrass(fieldTex, gfx.scene, trample));
   const river = await step('Filling Silverrun', 'river', () => buildRiver(field, gfx.scene, fieldTex));
@@ -104,7 +106,7 @@ async function boot() {
   const modes = new Modes();
 
   const game = {
-    gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, river, player, village, lineup, companion, wild,
+    gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, life, river, player, village, lineup, companion, wild,
     sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, weather: 'clear',
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},
@@ -280,6 +282,7 @@ async function boot() {
     render(alpha, frameDt) {
       modes.render(alpha, frameDt);
       sky.update(game.flying ? gfx.camera.position : player.position);
+      life.update(sky.sunDir.y);
       grass.update(gfx.camera.position, sky.sunDir, gfx.camera.getWorldDirection(new THREE.Vector3()));
       if (modes.name === 'explore') {
         if (!game.flying) trample.stamp(player.position.x, player.position.z, trample.radius.apprentice, frameDt);

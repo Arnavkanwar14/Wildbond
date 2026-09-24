@@ -141,7 +141,7 @@ export function buildHouse(spec, r, colors) {
   kit.box('stone', 1.1, 0.25, 1.1, chimX, wallTop + rise + 2.25, -topD * 0.12);
 
   // Kind-specific character.
-  const extras = {};
+  const extras = { chimney: { x: chimX, y: wallTop + rise + 2.4, z: -topD * 0.12 } };
   if (spec.kind === 'inn') {
     kit.box('timber', 0.18, 3.4, 0.18, w / 2 + 1.2, 1.7, d / 2 + 0.6);
     kit.box('timber', 1.6, 0.14, 0.14, w / 2 + 0.55, 3.2, d / 2 + 0.6);

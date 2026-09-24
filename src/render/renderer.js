@@ -5,7 +5,7 @@
 // normals, which ground-truth ambient occlusion (GTAO) reads. Then, in order: bloom, the zone
 // colour grade (linear HDR), tone mapping + sRGB, SMAA, a light sharpen.
 import * as THREE from 'three/webgpu';
-import { pass, mrt, output, normalView, vec4, renderOutput } from 'three/tsl';
+import { pass, vec4, renderOutput } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
@@ -34,13 +34,15 @@ export async function createRenderer(container) {
 
   const pipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
-  scenePass.setMRT(mrt({ output, normal: normalView }));
+  // No normal target: AO rebuilds normals from depth. A see-through quad (smoke, sparks, fireflies)
+  // wrote its normal over the whole quad, and AO shaded a dark square behind every smoke puff;
+  // effects never write depth, so depth-only AO cannot see them. (2026-09-24)
   const color = scenePass.getTextureNode('output');
   let node = color;
 
   let aoPass = null;
   if (cfg.ao.enabled) {
-    aoPass = ao(scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera);
+    aoPass = ao(scenePass.getTextureNode('depth'), null, camera);
     aoPass.resolutionScale = cfg.ao.resolutionScale;
     aoPass.radius.value = cfg.ao.radius;
     aoPass.distanceExponent.value = cfg.ao.distanceExponent;
@@ -50,7 +52,7 @@ export async function createRenderer(container) {
     // GTAO leaves per-pixel noise for a filter to remove; unfiltered it read as grain on every
     // creature's skin. The denoise is edge-aware (depth + normal) and runs at the AO resolution.
     const occlusion = cfg.ao.denoise
-      ? denoise(aoPass.getTextureNode(), scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera)
+      ? denoise(aoPass.getTextureNode(), scenePass.getTextureNode('depth'), null, camera)
       : aoPass.getTextureNode();
     node = vec4(color.rgb.mul(occlusion.r), color.a);
   }
