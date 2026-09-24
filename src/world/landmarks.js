@@ -149,7 +149,9 @@ export function buildLandmarks(field, scene, physics, material) {
   }
 
   // The Bramble Gate: a wall of thorned vines across the road until Burn clears it.
+  const brambles = { kit: new Kit(village.colors), colliders: [] };
   {
+    const kit = brambles.kit;
     const T = cfg.brambles;
     const gate = field.cfg.gates.find((g) => g.id === 'brambles');
     const [gx, gz] = gate.position;
@@ -184,7 +186,7 @@ export function buildLandmarks(field, scene, physics, material) {
     }
     for (let u = -T.width / 2; u <= T.width / 2; u += 1.4) {
       const p = V(gx, 0, gz).addScaledVector(across, u);
-      physics.addCylinder({ x: p.x, y: ground(p.x, p.z) + T.height / 2, z: p.z }, T.height / 2, 0.8);
+      brambles.colliders.push(physics.addCylinder({ x: p.x, y: ground(p.x, p.z) + T.height / 2, z: p.z }, T.height / 2, 0.8));
     }
   }
 
@@ -227,6 +229,16 @@ export function buildLandmarks(field, scene, physics, material) {
   mesh.receiveShadow = true;
   mesh.name = 'landmarks';
   group.add(mesh);
+  // The brambles are their own mesh, pivoted at the gate, so Burn can shrink them away.
+  const gate = field.cfg.gates.find((g) => g.id === 'brambles');
+  const bGeo = brambles.kit.merge();
+  bGeo.translate(-gate.position[0], -ground(...gate.position), -gate.position[1]);
+  const bMesh = new THREE.Mesh(bGeo, material);
+  bMesh.position.set(gate.position[0], ground(...gate.position), gate.position[1]);
+  bMesh.castShadow = true;
+  bMesh.receiveShadow = true;
+  bMesh.name = 'brambles';
+  group.add(bMesh);
   scene.add(group);
-  return { group, clearings: cfg.clearings };
+  return { group, clearings: cfg.clearings, brambles: { mesh: bMesh, colliders: brambles.colliders } };
 }

@@ -1,0 +1,42 @@
+{
+  "_comment": "Gates (src/world/gates.js, HANDOFF G3). Each gate opens for a party creature of its type (hearthvale.gates). radius: m from the gate (or a chasm lip) where the prompt shows. seconds: each ability's animation. sinkDepth: m a Smashed boulder sinks per unit scale. bridge: the Gust wind bridge - width m, arc m of lift at mid-span, inset m from each lip, streak count/speed, rideSeconds to cross. Test: scripts/checks/g3-gates.mjs.",
+  "radius": 6,
+  "sinkDepth": 2.6,
+  "seconds": {
+    "brambles": 2.4,
+    "boulders": 2.2,
+    "gustbridge": 1.6
+  },
+  "gates": {
+    "brambles": {
+      "label": "Burn",
+      "blocked": "A wall of thorns. A fire creature could burn a way through."
+    },
+    "boulders": {
+      "label": "Smash",
+      "blocked": "Boulders block the road. An earth creature could break them."
+    },
+    "gustbridge": {
+      "label": "Gust",
+      "blocked": "The bridge is gone. A wind creature could carry you across."
+    }
+  },
+  "text": {
+    "use": "E · {name}: {ability}",
+    "opened": "{name} opened the {gate}!",
+    "cross": "E · Ride the wind across"
+  },
+  "bridge": {
+    "width": 3.2,
+    "arc": 2.5,
+    "inset": 1.5,
+    "streaks": 14,
+    "speed": 1.4,
+    "glow": 1.6,
+    "colors": [
+      "#5fd6c4",
+      "#e8fffa"
+    ],
+    "rideSeconds": 1.4
+  }
+}

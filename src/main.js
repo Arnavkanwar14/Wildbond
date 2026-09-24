@@ -24,6 +24,7 @@ import { Weather } from './world/weather.js';
 import { Soundscape } from './audio/soundscape.js';
 import { polylineDistance } from './world/heightfield.js';
 import { Screens } from './ui/screens.js';
+import { Gates } from './world/gates.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
@@ -164,6 +165,10 @@ async function boot() {
   game.renderCfg = renderCfg;
   const screens = new Screens(ui, game);
   game.screens = screens;
+  const gates = new Gates(game);
+  game.gates = gates;
+  gates.applySaved();
+  let gateNear = null;
   const restSpotNear = (pos) => restSpots.find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < emberwick.rest.radius) || null;
   game.rest = () => {
     const tired = party.some((m) => m.hp < roster.stats(m).hp || m.status);
@@ -241,7 +246,11 @@ async function boot() {
       villagers.update(dt, player.position, gfx.camera.position);
       restNear = party.length && !game.flying && !lineup.active ? restSpotNear(player.position) : null;
       talkNear = !restNear && !game.flying && !lineup.active ? villagers.near(player.position) : null;
-      if (talkNear && input.pressed('interact')) {
+      gateNear = !restNear && !talkNear && !game.flying && !gates.anim && !gates.riding ? gates.near(player.position) : null;
+      gates.update(dt);
+      if (gateNear && gateNear.can && input.pressed('interact')) {
+        gates.use(gateNear);
+      } else if (talkNear && input.pressed('interact')) {
         player.frozen = true;
         dialogue.open(talkNear.spec.name, talkNear.spec.lines, npcCfg.hint);
       } else if (restNear && input.pressed('interact')) {
@@ -264,7 +273,8 @@ async function boot() {
       if (!game.flying) player.render(alpha, frameDt, sky.isNight);
       lineup.update(frameDt, gfx.camera);
       const text = restNear ? fill(story.rest.prompt, { place: story.rest.places[restNear.kind] })
-        : talkNear ? fill(npcCfg.prompt, { name: talkNear.spec.name }) : '';
+        : talkNear ? fill(npcCfg.prompt, { name: talkNear.spec.name })
+        : gateNear ? gateNear.text : '';
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.hidden = !text || dialogue.active || modes.name !== 'explore';
     },

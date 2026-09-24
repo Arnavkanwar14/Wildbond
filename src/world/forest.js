@@ -227,6 +227,8 @@ export function buildForest(field, scene, physics) {
     for (const [part, material] of [['bark', materials.bark], ['leaves', materials.leaves], ['cards', materials.cards]]) {
       if (!shape[part]) continue;
       const mesh = new THREE.Mesh(instanced(shape[part], list, phases), material);
+      // Gate pieces remember where they live, so a gate ability can remove them (gates.js).
+      list.forEach((p, i) => { if (p.gate) (p.slots ??= []).push({ geo: mesh.geometry, index: i }); });
       // Cards cast no shadow: the clump inside them already does, and alpha-cut shadows cost.
       mesh.castShadow = part !== 'cards';
       mesh.receiveShadow = true;
@@ -243,7 +245,7 @@ export function buildForest(field, scene, physics) {
       if (!cfg.variants[p.variant].collider) continue;
       // Rocks size their collider from the shape itself; trees from the variant.
       const radius = (shapes[p.variant][p.shape].collider ?? cfg.variants[p.variant].collider) * p.scale;
-      physics.addCylinder({ x: p.x, y: p.y + 2, z: p.z }, 2, radius);
+      p.collider = physics.addCylinder({ x: p.x, y: p.y + 2, z: p.z }, 2, radius);
     }
   }
 

@@ -310,6 +310,13 @@ scripts/       headless real-GPU checks (browser.mjs)
   details now stack above the wheel (they covered the foe). AUTOMATION: checks open
   `/?notitle` (browser.mjs default) - pass `http://localhost:5180/` to test the title itself.
   Not done from G2: key remap, timing assist, party HP bar/day dial HUD.
+- **G3 gates (2026-09-25):** `src/world/gates.js` + `data/gates.json`. Near a closed gate, a party
+  creature of its type shows `E · <name>: Burn/Smash/Gust`: brambles (now their own mesh in
+  landmarks.js, with colliders) burn and shrink away; the Boulder Gate's forest placements (they
+  record their instance slots + colliders) shake and sink; the Gust Bridge raises a glowing arced
+  wind bridge between the chasm lips, then E at either lip rides it across. `flags.gates` saves
+  and is re-applied on load. g3-gates.mjs: all three open, roads clear, ride moves 29 m.
+  Still open in G3: waystone travel, Vaelgrim + epilogue, villager errands, balance sim.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
