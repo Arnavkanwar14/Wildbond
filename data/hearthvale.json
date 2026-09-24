@@ -385,5 +385,23 @@
       "radius": 13,
       "flatten": 0.92
     }
+  ],
+  "clearings": [
+    {
+      "id": "ruins",
+      "at": [
+        -128,
+        44
+      ],
+      "radius": 14
+    },
+    {
+      "id": "shrine",
+      "at": [
+        116,
+        -192
+      ],
+      "radius": 16
+    }
   ]
 }

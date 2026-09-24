@@ -19,6 +19,7 @@ import { buildForest } from './world/forest.js';
 import { buildGrass } from './world/grass.js';
 import { createTrample } from './world/trample.js';
 import { buildLife } from './world/life.js';
+import { buildLandmarks } from './world/landmarks.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
@@ -76,6 +77,7 @@ async function boot() {
   const village = await step('Building Emberwick', 'village', () => buildVillage(field, gfx.scene, physics));
   const fieldTex = await step('Reading the land', 'fieldTextures', () => buildFieldTextures(field, village.footprints));
   const forest = await step('Growing the forests', 'forest', () => buildForest(field, gfx.scene, physics));
+  const landmarks = await step('Raising the old stones', 'landmarks', () => buildLandmarks(field, gfx.scene, physics, village.material));
   const life = await step('Waking the valley', 'life', () => buildLife(field, village, gfx.scene));
   const trample = createTrample();
   const grass = await step('Sowing the meadows', 'grass', () => buildGrass(fieldTex, gfx.scene, trample));
@@ -106,7 +108,7 @@ async function boot() {
   const modes = new Modes();
 
   const game = {
-    gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, life, river, player, village, lineup, companion, wild,
+    gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, life, landmarks, river, player, village, lineup, companion, wild,
     sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, weather: 'clear',
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},

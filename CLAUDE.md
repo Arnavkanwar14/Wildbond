@@ -259,7 +259,14 @@ scripts/       headless real-GPU checks (browser.mjs)
   rebuild normals from depth (`ao(depth, null, camera)`), no normal target at all. Fragment-stage
   reads of instanced attributes came out 0: compute per-instance fades with `varying()`.
   Villagers A/B ~1 ms in the square. Checks: e2-life.mjs, e2-cost.mjs.
-- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at E4 (E2 life done; E1 props and E3
+- **E4 landmarks (2026-09-24):** `src/world/landmarks.js` + `data/landmarks.json`, merged on the village
+  material (`village.material`): Mossglen colonnade with seal ring and fallen columns, shrine dais
+  with 4 pillars (one fallen), 3 chains to the broken glowing seal, braziers every 30 m up the cliff
+  road (small hearth fires), a leafy thorn thicket at the Bramble Gate (with colliders), and the
+  broken Gust Bridge (abutment found by walking out to the chasm lip - the lip is ~12 m from the
+  chasm centre line, not the nominal 7). Forests keep `hearthvale.clearings` open. Not done: Cinder
+  iron rails. NOTE: a "hung boot" in checks was the dev server not running - curl it first.
+- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at E5 (E2 life, E4 landmarks done; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
   mushrooms, far LOD), D3 (Cinder riser lips, far macro colour).

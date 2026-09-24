@@ -176,6 +176,7 @@ export function buildVillage(field, scene, physics) {
     group,
     footprints,
     chimneys,
+    material,
     update(dt, night) {
       clock += dt;
       glow.windows.value = night ? cfg.glow.windowNight : cfg.glow.windowDay;

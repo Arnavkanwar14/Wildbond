@@ -129,6 +129,8 @@ export function buildForest(field, scene, physics) {
   const blockedPoints = [
     ...hv.gates.map((g) => ({ x: g.position[0], z: g.position[1], r: avoid.gateRadius })),
     { x: hv.spawn[0], z: hv.spawn[1], r: avoid.spawnRadius },
+    // Open ground around landmarks (data/hearthvale.json clearings).
+    ...(hv.clearings || []).map((c) => ({ x: c.at[0], z: c.at[1], r: c.radius })),
   ];
 
   const placements = [];   // { variant, shape, x, y, z, rot, scale }
