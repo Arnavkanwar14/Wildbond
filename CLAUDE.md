@@ -251,11 +251,10 @@ scripts/       headless real-GPU checks (browser.mjs)
   Only jacket/pants/hair/skin/shirt cast shadows on characters now. MEASURED: when Arnav's own
   game tab is open the GPU sits at 96% and headless timings are useless - count draw calls
   (`renderer.info.render.drawCalls`) instead, or ask him to close the tab.
-- **NEXT:** POLISH-PLAN done. Continue `docs/HANDOFF-PLAN.md` at E2 (E1 props and E3 villagers
-  done in P8; E1 road signposts/stepping stones and cobble square still open) (audit 2026-09-24: faceless apprentice, weak battle
-  framing, recoloured creature bodies, slab river edge, cone fire, dusk 29 ms), then `docs/HANDOFF-PLAN.md`. Done: A, B, C1, C2, C3, C5, D1, D2 leaf cards; battle re-verified.
-  Remaining in order: D2 leftovers (tube trunks with root capsules, ferns, fallen logs, mushrooms, far billboard LOD - optional, budget holds); D3 leftovers (optional: Cinder riser lips, far macro colour); E world life; F weather +
-  sound (fixes unreachable Scaldrin); G battle VFX, screens, gates, Vaelgrim, epilogue.
+- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at E2 (E1 props and E3
+  villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
+  E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
+  mushrooms, far LOD), D3 (Cinder riser lips, far macro colour).
 
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
