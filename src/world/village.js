@@ -10,6 +10,7 @@ import cfg from '../../data/emberwick.json';
 import { buildHouse, buildWheel, buildHearth, buildWaystone, buildLamp, buildFence, SURFACE } from '../art/buildings.js';
 import { mulberry32 } from './noise.js';
 import { buildFire } from './fire.js';
+import { PROPS } from '../art/props.js';
 import { stylize, brush } from '../render/stylized.js';
 
 /** One material for every village surface: vertex colour, plus a pattern chosen by id. */
@@ -104,6 +105,28 @@ export function buildVillage(field, scene, physics) {
       group.add(wheel);
       wheels.push(wheel);
     }
+  }
+
+  // Clutter: each placed next to a house (local offset from its footprint, door toward +Z) or
+  // at a world point, merged into the village mesh.
+  const houseAt = Object.fromEntries(footprints.map((f) => [f.id, f]));
+  for (const c of cfg.clutter.items) {
+    let x, z, yaw;
+    if (c.near) {
+      const h = houseAt[c.near];
+      const lx = c.u[0] * h.hw + c.d[0];
+      const lz = c.u[1] * h.hd + c.d[1];
+      x = h.x + lx * Math.cos(h.yaw) + lz * Math.sin(h.yaw);
+      z = h.z - lx * Math.sin(h.yaw) + lz * Math.cos(h.yaw);
+      yaw = h.yaw + THREE.MathUtils.degToRad(c.facing ?? 0);
+    } else {
+      [x, z] = c.at;
+      yaw = THREE.MathUtils.degToRad(c.facing ?? 0);
+    }
+    const y = field.heightAt(x, z);
+    const built = PROPS[c.kind](cfg.clutter.colors, r);
+    pieces.push(toWorld(built.geo, x, y, z, yaw));
+    if (built.radius > 0) physics.addCylinder({ x, y: y + 0.5, z }, 0.5, built.radius);
   }
 
   for (const prop of cfg.props) {

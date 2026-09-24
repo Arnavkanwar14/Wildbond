@@ -13,16 +13,17 @@ export class Kit {
     this.pieces = [];
   }
 
-  push(geo, surface) {
+  /** Adds a piece. `hex` overrides the surface's colour (flowers, cloth) but keeps its pattern. */
+  push(geo, surface, hex = null) {
     geo.deleteAttribute('uv');
     if (!geo.index) geo.setIndex(Array.from({ length: geo.attributes.position.count }, (_, i) => i));
     const count = geo.attributes.position.count;
-    const c = new THREE.Color(this.colors[surface]);
+    const c = new THREE.Color(hex ?? this.colors[surface]);
     const colors = new Float32Array(count * 3);
     const ids = new Float32Array(count);
     for (let i = 0; i < count; i += 1) {
       colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
-      ids[i] = SURFACE[surface];
+      ids[i] = SURFACE[surface] ?? SURFACE.plaster;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('surface', new THREE.BufferAttribute(ids, 1));

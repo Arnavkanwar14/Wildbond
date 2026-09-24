@@ -24,6 +24,8 @@ import { buildVillage } from './world/village.js';
 import { Lineup } from './actors/lineup.js';
 import { WildSpawner } from './actors/wild.js';
 import { Companion } from './actors/companion.js';
+import { Villagers, Dialogue } from './actors/npc.js';
+import npcCfg from '../data/npcs.json';
 import { Sfx } from './audio/sfx.js';
 import { BattleMode } from './battle/controller.js';
 import { roster, progression, stage } from './battle/data.js';
@@ -136,6 +138,11 @@ async function boot() {
   prompt.hidden = true;
   ui.appendChild(prompt);
   let restNear = null;
+  let talkNear = null;
+  const villagers = new Villagers({ scene: gfx.scene, field, physics });
+  const dialogue = new Dialogue(ui);
+  game.villagers = villagers;
+  game.dialogue = dialogue;
   const restSpotNear = (pos) => restSpots.find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < emberwick.rest.radius) || null;
   game.rest = () => {
     const tired = party.some((m) => m.hp < roster.stats(m).hp || m.status);
@@ -175,6 +182,13 @@ async function boot() {
         player.update(dt);
         return;
       }
+      if (dialogue.active) {
+        if (dialogue.handleInput(input)) player.frozen = false;
+        player.update(dt);
+        companion.update(dt);
+        villagers.update(dt, player.position, gfx.camera.position);
+        return;
+      }
       if (journal.active) {
         journal.handleInput(input);
         player.update(dt);
@@ -190,8 +204,13 @@ async function boot() {
         sinceSave = 0;
         writeSave(game);
       }
+      villagers.update(dt, player.position, gfx.camera.position);
       restNear = party.length && !game.flying && !lineup.active ? restSpotNear(player.position) : null;
-      if (restNear && input.pressed('interact')) {
+      talkNear = !restNear && !game.flying && !lineup.active ? villagers.near(player.position) : null;
+      if (talkNear && input.pressed('interact')) {
+        player.frozen = true;
+        dialogue.open(talkNear.spec.name, talkNear.spec.lines, npcCfg.hint);
+      } else if (restNear && input.pressed('interact')) {
         sinceSave = 0;
         game.rest();
       }
@@ -210,9 +229,10 @@ async function boot() {
     render(alpha, frameDt) {
       if (!game.flying) player.render(alpha, frameDt, sky.isNight);
       lineup.update(frameDt, gfx.camera);
-      const text = restNear ? fill(story.rest.prompt, { place: story.rest.places[restNear.kind] }) : '';
+      const text = restNear ? fill(story.rest.prompt, { place: story.rest.places[restNear.kind] })
+        : talkNear ? fill(npcCfg.prompt, { name: talkNear.spec.name }) : '';
       if (prompt.textContent !== text) prompt.textContent = text;
-      prompt.hidden = !restNear || modes.name !== 'explore';
+      prompt.hidden = !text || dialogue.active || modes.name !== 'explore';
     },
     exit() { prompt.hidden = true; },
   });

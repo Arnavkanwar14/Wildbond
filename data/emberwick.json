@@ -256,5 +256,267 @@
       "color": "#8d8a86",
       "opacity": 0.28
     }
+  },
+  "clutter": {
+    "_comment": "POLISH-PLAN P8 clutter (src/art/props.js). near: a building id, u: which footprint edge (-1..1 of half-width, half-depth; +v = the door side), d: metres beyond it; facing: degrees relative to the house. Or `at` in world metres. colors extend the village palette for sacks, flowers, cloth and awnings. Test: scripts/checks/p8-village.mjs (>= 12 props in the square view, frame budget holds).",
+    "colors": {
+      "plaster": "#cbbda2",
+      "timber": "#4a3525",
+      "stone": "#7b756a",
+      "thatch": "#a3834f",
+      "tile": "#8a4838",
+      "window": "#ffc97a",
+      "door": "#5b3c24",
+      "iron": "#3d3a36",
+      "seal": "#5fd6c4",
+      "sack": "#c9b48a",
+      "leaf": "#4f7a34",
+      "flowers": [
+        "#e8584a",
+        "#f2c94c",
+        "#f2f0ea",
+        "#c56ad1",
+        "#ef8fb0"
+      ],
+      "cloth": [
+        "#f2efe6",
+        "#6d9bd1",
+        "#d8604a",
+        "#e8c55a",
+        "#9bc47c"
+      ],
+      "awningA": "#c9442e",
+      "awningB": "#f0e6d0"
+    },
+    "items": [
+      {
+        "kind": "barrel",
+        "near": "inn",
+        "u": [
+          1,
+          1
+        ],
+        "d": [
+          0.3,
+          0.7
+        ]
+      },
+      {
+        "kind": "barrel",
+        "near": "inn",
+        "u": [
+          1,
+          1
+        ],
+        "d": [
+          -0.45,
+          0.9
+        ]
+      },
+      {
+        "kind": "crateStack",
+        "near": "inn",
+        "u": [
+          -1,
+          1
+        ],
+        "d": [
+          0.2,
+          0.8
+        ],
+        "facing": 15
+      },
+      {
+        "kind": "flowerTub",
+        "near": "inn",
+        "u": [
+          0.35,
+          1
+        ],
+        "d": [
+          0,
+          0.6
+        ]
+      },
+      {
+        "kind": "flowerTub",
+        "near": "inn",
+        "u": [
+          -0.35,
+          1
+        ],
+        "d": [
+          0,
+          0.6
+        ]
+      },
+      {
+        "kind": "sacks",
+        "near": "barn",
+        "u": [
+          1,
+          1
+        ],
+        "d": [
+          0.2,
+          0.8
+        ]
+      },
+      {
+        "kind": "crateStack",
+        "near": "barn",
+        "u": [
+          -1,
+          1
+        ],
+        "d": [
+          0.5,
+          0.9
+        ],
+        "facing": -20
+      },
+      {
+        "kind": "barrel",
+        "near": "mill",
+        "u": [
+          1,
+          1
+        ],
+        "d": [
+          0.3,
+          0.7
+        ]
+      },
+      {
+        "kind": "sacks",
+        "near": "mill",
+        "u": [
+          -1,
+          1
+        ],
+        "d": [
+          0.3,
+          0.8
+        ],
+        "facing": 10
+      },
+      {
+        "kind": "flowerTub",
+        "near": "cottage-west",
+        "u": [
+          0.5,
+          1
+        ],
+        "d": [
+          0,
+          0.55
+        ]
+      },
+      {
+        "kind": "flowerTub",
+        "near": "cottage-east",
+        "u": [
+          -0.5,
+          1
+        ],
+        "d": [
+          0,
+          0.55
+        ]
+      },
+      {
+        "kind": "barrel",
+        "near": "cottage-east",
+        "u": [
+          1,
+          1
+        ],
+        "d": [
+          0.25,
+          0.5
+        ]
+      },
+      {
+        "kind": "flowerTub",
+        "near": "cottage-south",
+        "u": [
+          0.5,
+          1
+        ],
+        "d": [
+          0,
+          0.55
+        ]
+      },
+      {
+        "kind": "crate",
+        "near": "lodge",
+        "u": [
+          1,
+          1
+        ],
+        "d": [
+          0.3,
+          0.6
+        ],
+        "facing": 20
+      },
+      {
+        "kind": "barrel",
+        "near": "lodge",
+        "u": [
+          1,
+          1
+        ],
+        "d": [
+          0.4,
+          1.4
+        ]
+      },
+      {
+        "kind": "flowerTub",
+        "near": "lodge",
+        "u": [
+          -0.4,
+          1
+        ],
+        "d": [
+          0,
+          0.6
+        ]
+      },
+      {
+        "kind": "stall",
+        "at": [
+          5,
+          153
+        ],
+        "facing": 80
+      },
+      {
+        "kind": "crate",
+        "at": [
+          3.6,
+          155.2
+        ],
+        "facing": 30
+      },
+      {
+        "kind": "noticeBoard",
+        "at": [
+          31,
+          154
+        ],
+        "facing": -110
+      },
+      {
+        "kind": "washingLine",
+        "at": [
+          -12,
+          176
+        ],
+        "facing": 20
+      }
+    ]
   }
 }

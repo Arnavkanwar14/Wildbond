@@ -1,0 +1,87 @@
+{
+  "_comment": "Emberwick's villagers (src/actors/npc.js, POLISH-PLAN P8). Built on the apprentice rig; palette overrides data/apprentice.json palette keys; height scales the whole figure. They face the apprentice inside noticeRadius (m) and talk inside talkRadius. Keep them outside the hearth/waystone rest radius (3.6 m) so E is never ambiguous. Test: scripts/checks/p8-village.mjs (villagers visible), scripts/checks/p8-talk.mjs (E opens, advances, closes). drawDistance: beyond this many metres from the camera a villager is hidden and not animated (3 villagers cost ~2 ms drawn).",
+  "talkRadius": 2.2,
+  "noticeRadius": 6,
+  "turnRate": 3,
+  "hint": "E · next     Esc · leave",
+  "prompt": "E · Talk to {name}",
+  "villagers": [
+    {
+      "id": "innkeeper",
+      "name": "Marra",
+      "at": [
+        39.5,
+        161.5
+      ],
+      "facing": 200,
+      "height": 1.04,
+      "palette": {
+        "jacket": "#7a4a2a",
+        "jacketSheen": "#c08a5a",
+        "lining": "#e0c27a",
+        "shirt": "#f4efe2",
+        "pants": "#3e3a36",
+        "hair": "#b8b2a6",
+        "hairSheen": "#ffffff",
+        "skin": "#e2b08a",
+        "scarf": "#8a2f2f"
+      },
+      "lines": [
+        "Marra, of the Hearth & Kettle. You're the warden's new apprentice? You look like you haven't slept.",
+        "Rest by the hearth any time - the fire mends creatures as well as people. Old warden's trick.",
+        "And if you hear howling from the shrine at night... well. Keep that lantern lit."
+      ]
+    },
+    {
+      "id": "miller",
+      "name": "Tobin",
+      "at": [
+        -17,
+        131
+      ],
+      "facing": 120,
+      "height": 0.97,
+      "palette": {
+        "jacket": "#5e7a3a",
+        "jacketSheen": "#a6c47a",
+        "lining": "#d8b25a",
+        "shirt": "#e6dcc4",
+        "pants": "#5a4632",
+        "hair": "#e0a64a",
+        "hairSheen": "#fff0b0",
+        "skin": "#f2c9a8",
+        "scarf": "#c9442e"
+      },
+      "lines": [
+        "Wheel's been turning slow since the river ran cold. Something up at Silverrun, mark me.",
+        "Tuskits wander down to drink at dusk. Gentle as lambs, unless you corner one."
+      ]
+    },
+    {
+      "id": "trader",
+      "name": "Ysolde",
+      "at": [
+        6.8,
+        150.6
+      ],
+      "facing": 260,
+      "height": 1.0,
+      "palette": {
+        "jacket": "#6a3a78",
+        "jacketSheen": "#b88ad0",
+        "lining": "#e0aa40",
+        "shirt": "#efe6d2",
+        "pants": "#2f3040",
+        "hair": "#1e1a22",
+        "hairSheen": "#8a7ab0",
+        "skin": "#b98260",
+        "scarf": "#3fa89a"
+      },
+      "lines": [
+        "Seal Cards, fresh-inked! Well - I'd sell them, if the ink shipment weren't stuck at Cinder Steps.",
+        "Crouch in the tall grass and a creature won't see you coming. Strike first and it's half won."
+      ]
+    }
+  ],
+  "drawDistance": 45
+}

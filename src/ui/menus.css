@@ -6,6 +6,14 @@
   font: 400 16px/1.35 var(--body); color: var(--ink); text-align: center; pointer-events: none;
   animation: nt-in .35s ease; }
 @keyframes nt-in { from { opacity: 0; transform: translate(-50%, -8px); } }
+/* Dialogue with villagers: a name plate over one line of speech. */
+#ui > .dialogue { position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%); z-index: 45; width: min(760px, 88vw);
+  padding: 18px 26px 14px; border-radius: 10px; background: var(--glass-strong); border: 1px solid var(--line-strong);
+  animation: nt-in .25s ease; }
+.dl-name { position: absolute; top: -14px; left: 22px; padding: 3px 14px; border-radius: 6px; background: #1a150c;
+  border: 1px solid var(--line-strong); font: 400 16px/1.2 var(--display); color: var(--gold); letter-spacing: .05em; }
+.dl-line { font: 400 18px/1.5 var(--body); color: var(--ink); min-height: 2.6em; }
+.dl-hint { margin-top: 6px; text-align: right; font: 500 12px/1 var(--body); color: var(--ink-3); letter-spacing: .08em; }
 /* A context prompt near something you can use, e.g. resting at the hearth. */
 #ui > .prompt { position: fixed; bottom: 96px; left: 50%; transform: translateX(-50%); z-index: 30;
   padding: 8px 18px; border-radius: 8px; background: var(--glass-strong); border: 1px solid var(--line);

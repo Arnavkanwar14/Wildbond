@@ -177,7 +177,7 @@ function buildGeometry(rig) {
   return pieces;
 }
 
-function materials() {
+function materials(palette = look.palette) {
   const bond = uniform(look.lanternGlow.idle);
   // Rim light: a sky-tinted edge so the apprentice separates from dark ground and backlight.
   const rimColor = uniform(color(look.rim.color));
@@ -186,7 +186,7 @@ function materials() {
   const rim = rimColor.mul(pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), look.rim.power)).mul(rimStrength);
   const std = (hex, rough, extra = {}) => new THREE.MeshStandardNodeMaterial({ color: hex, roughness: rough, ...extra });
   const phys = (hex, rough, sheenHex, sheen, extra = {}) => new THREE.MeshPhysicalNodeMaterial({ color: hex, roughness: rough, sheen, sheenColor: new THREE.Color(sheenHex), sheenRoughness: 0.5, ...extra });
-  const P = look.palette;
+  const P = { ...look.palette, ...palette };
   const mats = {
     jacket: phys(P.jacket, 0.8, P.jacketSheen, 0.35),
     lining: std(P.lining, 0.75, { side: THREE.DoubleSide }),
@@ -336,12 +336,23 @@ function brace() {
   ]);
 }
 
-export function buildApprentice() {
+/**
+ * The apprentice, or with `palette` (a partial palette) and `height` a villager on the same rig:
+ * villagers carry no lantern light, and their lantern/scarf pieces are hidden.
+ */
+export function buildApprentice({ palette = null, height = 1, villager = false } = {}) {
   const rig = defineSkeleton(SPECS);
   const pieces = buildGeometry(rig);
-  const { mats, bond } = materials();
+  if (villager) { pieces.metal = []; pieces.glow = []; pieces.accent = []; }
+  const { mats, bond } = materials(palette ?? look.palette);
   const { group, meshes } = assemble(rig, pieces, mats);
   addOutlines(group, [meshes.jacket, meshes.shirt, meshes.pants, meshes.skin, meshes.hair, meshes.leather, meshes.scarf], 'apprentice');
+
+  // Only the big pieces cast shadows; eyes, blush, cuffs and trims would add a shadow draw each
+  // for a few pixels nobody can see.
+  for (const [k, m] of Object.entries(meshes)) m.castShadow = ['jacket', 'pants', 'hair', 'skin', 'shirt'].includes(k);
+  group.scale.setScalar(height);
+  if (villager) return { group, meshes, bones: rig.bones, clips: [idle(), gait('walk', 1.05, 1.0, 0.06)] };
 
   // A small warm light in the lantern: at night it is the only light the apprentice carries.
   const light = new THREE.PointLight(new THREE.Color(look.lanternGlow.color), 0, look.lanternGlow.lightDistance, 2);
