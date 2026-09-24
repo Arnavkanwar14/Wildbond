@@ -6,20 +6,39 @@
     "story": "The old warden bound Hearthvale's Guardian with Seal Cards. Now the seal is cracking, and void things walk the valley at night. You are the apprentice. The old way chained creatures; you will bond with one. Choose the egg that will hatch for you.",
     "hint": "Arrows to choose · Enter to take the egg",
     "eggs": [
-      { "species": "cinderlet", "kind": "Fire serpent", "hint": "Warm to the touch. Something inside hums like a kettle." },
-      { "species": "tuskit", "kind": "Earth calf", "hint": "Heavy as a stone, and it will not sit still." },
-      { "species": "zephling", "kind": "Wind cub", "hint": "Cold, and wrapped in a broken iron chain." }
+      {
+        "species": "cinderlet",
+        "kind": "Fire serpent",
+        "hint": "Warm to the touch. Something inside hums like a kettle."
+      },
+      {
+        "species": "tuskit",
+        "kind": "Earth calf",
+        "hint": "Heavy as a stone, and it will not sit still."
+      },
+      {
+        "species": "zephling",
+        "kind": "Wind cub",
+        "hint": "Cold, and wrapped in a broken iron chain."
+      }
     ],
     "hatched": "{name} hatched! It will follow you everywhere. Press J for your journal."
   },
   "rest": {
     "prompt": "E · Rest by the {place}",
-    "places": { "hearth": "hearth", "waystone": "waystone" },
+    "places": {
+      "hearth": "hearth",
+      "waystone": "waystone"
+    },
     "done": "Your party is rested and healed. Game saved.",
     "already": "Your party is already rested. Game saved."
   },
   "journal": {
-    "tabs": { "party": "Party", "storage": "Storage", "creatures": "Creatures" },
+    "tabs": {
+      "party": "Party",
+      "storage": "Storage",
+      "creatures": "Creatures"
+    },
     "evolvesAt": "Changes from level {level}, by the first path it earns",
     "ready": "Level {level} reached: the first path it meets decides what it becomes",
     "noEvolution": "No change is known for {name} in Hearthvale.",
@@ -30,5 +49,25 @@
     "toParty": "Bring to party",
     "swap": "Swap with {name}",
     "saved": "Saved"
+  },
+  "screens": {
+    "tagline": "A valley of bonds and broken seals",
+    "titleHint": "Arrows or mouse to choose · Enter to begin",
+    "continue": "Continue",
+    "begin": "Begin",
+    "newGame": "New game",
+    "newGameWarning": "A new game erases your saved journey.",
+    "newGameConfirm": "Erase and begin anew",
+    "settings": "Settings",
+    "paused": "Paused",
+    "pauseHint": "Esc to resume",
+    "resume": "Resume",
+    "journal": "Journal",
+    "map": "Map",
+    "save": "Save",
+    "toTitle": "Save and return to title",
+    "back": "Back",
+    "settingsHint": "Changes apply at once",
+    "mapHint": "M or Esc to close · gold: gates · teal: places to rest"
   }
 }

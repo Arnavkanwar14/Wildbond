@@ -125,7 +125,7 @@ export async function openPage({ url, width = 1600, height = 900 } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  const [checkPath, url = 'http://localhost:5180/'] = process.argv.slice(2);
+  const [checkPath, url = 'http://localhost:5180/?notitle'] = process.argv.slice(2);
   if (!checkPath) {
     console.error('usage: node scripts/browser.mjs <check.mjs> [url]');
     process.exit(2);

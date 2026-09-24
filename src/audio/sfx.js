@@ -6,9 +6,17 @@ import recipes from '../../data/sfx.json';
 export class Sfx {
   constructor() {
     this.ctx = null;
+    this._volume = 1;
     const unlock = () => this.unlock();
     window.addEventListener('keydown', unlock);
     window.addEventListener('pointerdown', unlock);
+  }
+
+  /** The effects volume, 0..1 (settings). */
+  get volume() { return this._volume; }
+  set volume(v) {
+    this._volume = v;
+    if (this.master) this.master.gain.value = recipes.master * v;
   }
 
   unlock() {
@@ -17,7 +25,7 @@ export class Sfx {
       if (!Context) return;
       this.ctx = new Context();
       this.master = this.ctx.createGain();
-      this.master.gain.value = recipes.master;
+      this.master.gain.value = recipes.master * this._volume;
       const limiter = this.ctx.createDynamicsCompressor();
       this.master.connect(limiter).connect(this.ctx.destination);
       const length = this.ctx.sampleRate;

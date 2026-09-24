@@ -20,6 +20,7 @@ export class Soundscape {
     this.stride = 0;
     this.birdAt = 0;
     this.cricketAt = 0;
+    this.volumes = { music: 1, ambience: 1 };
   }
 
   /** Builds the graph once the audio context exists (after the first key or click). */
@@ -65,6 +66,8 @@ export class Soundscape {
     const set = (g, v) => g.gain.setTargetAtTime(v, now, 0.4);
     const wobble = 0.7 + 0.3 * Math.sin(now * 0.37) * Math.sin(now * 0.13 + 1);
     const inBattle = world.battle;
+    this.musicBus.gain.setTargetAtTime(cfg.music.volume * this.volumes.music, now, 0.1);
+    this.ambBus.gain.setTargetAtTime(cfg.ambience.volume * this.volumes.ambience, now, 0.1);
     const hush = inBattle ? A.battleHush : 1;
     set(this.beds.wind.g, A.beds.wind.gain * wobble * (1 + world.rain * 0.6) * hush);
     this.beds.wind.f.frequency.setTargetAtTime(A.beds.wind.freq * (0.8 + wobble * 0.5), now, 0.5);

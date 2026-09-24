@@ -68,18 +68,58 @@
     "lineup": [
       "KeyL"
     ],
-    "menuUp": ["ArrowUp", "KeyW", "Pad12"],
-    "menuRight": ["ArrowRight", "KeyD", "Pad15"],
-    "menuDown": ["ArrowDown", "KeyS", "Pad13"],
-    "menuLeft": ["ArrowLeft", "KeyA", "Pad14"],
-    "move1": ["Digit1"],
-    "move2": ["Digit2"],
-    "move3": ["Digit3"],
-    "move4": ["Digit4"],
-    "seal": ["KeyQ", "Pad2"],
-    "surge": ["KeyE", "Pad3"],
-    "party": ["KeyR", "Pad4"],
-    "flee": ["KeyX", "Pad5"]
+    "menuUp": [
+      "ArrowUp",
+      "KeyW",
+      "Pad12"
+    ],
+    "menuRight": [
+      "ArrowRight",
+      "KeyD",
+      "Pad15"
+    ],
+    "menuDown": [
+      "ArrowDown",
+      "KeyS",
+      "Pad13"
+    ],
+    "menuLeft": [
+      "ArrowLeft",
+      "KeyA",
+      "Pad14"
+    ],
+    "move1": [
+      "Digit1"
+    ],
+    "move2": [
+      "Digit2"
+    ],
+    "move3": [
+      "Digit3"
+    ],
+    "move4": [
+      "Digit4"
+    ],
+    "seal": [
+      "KeyQ",
+      "Pad2"
+    ],
+    "surge": [
+      "KeyE",
+      "Pad3"
+    ],
+    "party": [
+      "KeyR",
+      "Pad4"
+    ],
+    "flee": [
+      "KeyX",
+      "Pad5"
+    ],
+    "map": [
+      "KeyM",
+      "Pad6"
+    ]
   },
   "mouse": {
     "sensitivity": 0.0022,

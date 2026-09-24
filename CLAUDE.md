@@ -301,7 +301,16 @@ scripts/       headless real-GPU checks (browser.mjs)
   0.75 s close-up on the attacker (camera moved 3.9 m in g1-vfx.mjs), no new pipelines. Not done
   from the plan: ribbons/decals/sheet meshes, timeScale slow-mo (hit-stop covers it), seal-card
   follow cam. SEEN: the move-info card (bottom centre) sits over the foe - fix in G2 layout.
-- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G2 screens (G1 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
+- **G2 screens (2026-09-25):** `src/ui/screens.js` + `data/settings.json`: title over a slow valley
+  orbit (Continue / New game with an erase confirm / Settings; New game reloads straight past the
+  title via sessionStorage), Esc pause (resume, journal, map, settings, save, save-and-title),
+  settings persisted apart from the save (master/music/world/effects volume, render resolution,
+  reduced camera motion = no battle cuts/punches), zone name banner on entering an area, M map
+  drawn once from splat colours + hill shade with gates, rest spots and the player. Battle menu
+  details now stack above the wheel (they covered the foe). AUTOMATION: checks open
+  `/?notitle` (browser.mjs default) - pass `http://localhost:5180/` to test the title itself.
+  Not done from G2: key remap, timing assist, party HP bar/day dial HUD.
+- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
   mushrooms, far LOD), D3 (Cinder riser lips, far macro colour).

@@ -19,7 +19,9 @@ function easeOutBack(t) {
 }
 
 export class Arena {
-  constructor({ gfx, field, physics, village, forest }) {
+  constructor(game) {
+    const { gfx, field, physics, village, forest } = game;
+    this.game = game;
     this.village = village;
     this.forest = forest;
     this.scene = gfx.scene;
@@ -189,6 +191,7 @@ export class Arena {
 
   /** A short close-up: the camera swings in low beside `side`'s creature, then eases back. */
   cut(side, seconds) {
+    if (this.game.settings?.reducedMotion) return;
     const p = this.point(side, 0.5);
     const out = side === 'ally' ? -1 : 1;
     const S = stage.cut;
@@ -198,7 +201,7 @@ export class Arena {
       t: 0, dur: seconds,
     };
   }
-  punch(amount) { this.punchAmount = Math.max(this.punchAmount, amount); }
+  punch(amount) { if (!this.game.settings?.reducedMotion) this.punchAmount = Math.max(this.punchAmount, amount); }
 
   /** A point on a side's creature, `frac` of its height up. */
   point(side, frac = 0.5) {

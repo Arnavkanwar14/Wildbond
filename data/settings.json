@@ -1,0 +1,18 @@
+{
+  "_comment": "Settings screen (src/ui/screens.js, HANDOFF G2). defaults are used until the player changes something; stored under localStorage 'wildbond.settings', separate from the save. resolution scales the pixel ratio (a cheap fix for slower GPUs); reducedMotion turns off battle camera cuts and punches. map: size px, splat colours RGB, relief = hill-shade strength. bannerSeconds: the zone name banner. Test: scripts/checks/g2-screens.mjs.",
+  "defaults": { "master": 0.9, "music": 0.8, "ambience": 0.8, "sfx": 0.9, "resolution": 1.0, "reducedMotion": false },
+  "rows": [
+    { "key": "master", "label": "Master volume", "type": "range", "min": 0, "max": 1, "step": 0.05 },
+    { "key": "music", "label": "Music", "type": "range", "min": 0, "max": 1, "step": 0.05 },
+    { "key": "ambience", "label": "World sounds", "type": "range", "min": 0, "max": 1, "step": 0.05 },
+    { "key": "sfx", "label": "Effects", "type": "range", "min": 0, "max": 1, "step": 0.05 },
+    { "key": "resolution", "label": "Render resolution", "type": "range", "min": 0.6, "max": 1, "step": 0.05 },
+    { "key": "reducedMotion", "label": "Reduced camera motion", "type": "check" }
+  ],
+  "bannerSeconds": 3.2,
+  "map": {
+    "size": 560, "relief": 0.9, "font": 15,
+    "splat": { "grass": [96, 140, 70], "meadow": [170, 178, 92], "forest": [44, 88, 50], "rock": [128, 118, 104], "sand": [196, 184, 140], "road": [150, 118, 82] },
+    "water": [70, 130, 170], "gate": "#e2bd66", "rest": "#5fd6c4", "player": "#ff7a4a"
+  }
+}

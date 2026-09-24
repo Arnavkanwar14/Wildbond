@@ -23,6 +23,7 @@ import { buildLandmarks } from './world/landmarks.js';
 import { Weather } from './world/weather.js';
 import { Soundscape } from './audio/soundscape.js';
 import { polylineDistance } from './world/heightfield.js';
+import { Screens } from './ui/screens.js';
 import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
@@ -158,6 +159,11 @@ async function boot() {
   const dialogue = new Dialogue(ui);
   game.villagers = villagers;
   game.dialogue = dialogue;
+  game.restSpots = restSpots;
+  game.hasSave = !!save;
+  game.renderCfg = renderCfg;
+  const screens = new Screens(ui, game);
+  game.screens = screens;
   const restSpotNear = (pos) => restSpots.find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < emberwick.rest.radius) || null;
   game.rest = () => {
     const tired = party.some((m) => m.hp < roster.stats(m).hp || m.status);
@@ -187,11 +193,21 @@ async function boot() {
     writeSave(game);
   };
   let sinceSave = 0;
+  let titleAngle = 0.6;
 
   modes.register('explore', {
     update(dt) {
       battle.vfx.update(dt, dt);
       restNear = null;
+      if (screens.handleInput(input)) {
+        // The title drifts the camera slowly round the valley; other screens freeze play.
+        if (screens.mode === 'title') {
+          titleAngle += dt * 0.03;
+          const c = new THREE.Vector3(20, 0, 60);
+          fly.lookFrom(new THREE.Vector3(c.x + Math.sin(titleAngle) * 170, 70, c.z + Math.cos(titleAngle) * 170), c.clone().setY(8));
+        }
+        return;
+      }
       if (prologue.active) {
         prologue.handleInput(input);
         player.update(dt);
@@ -214,6 +230,9 @@ async function boot() {
         journal.open();
         return;
       }
+      if (input.pressed('menu')) { screens.pause(); return; }
+      if (input.pressed('map')) { screens.openMap(); return; }
+      if (!game.flying) screens.update(dt, field.zoneAt(player.position.x, player.position.z));
       sinceSave += dt;
       if (party.length && sinceSave >= progression.autosaveSeconds) {
         sinceSave = 0;
@@ -436,14 +455,36 @@ async function boot() {
   loop.start();
   await new Promise((resolve) => setTimeout(resolve, renderCfg.warm.settleMs));
   await step(renderCfg.warm.label, 'warm', warm);
+  bootEl.classList.add('gone');
+  setTimeout(() => bootEl.remove(), 900);
+
+  // The title, unless a "new game" just reloaded the page to start fresh.
+  // `?notitle` skips it for automated checks (scripts/browser.mjs opens the game that way).
+  let skipTitle = new URLSearchParams(window.location.search).has('notitle');
+  try { skipTitle ||= sessionStorage.getItem('wildbond.skipTitle') === '1'; sessionStorage.removeItem('wildbond.skipTitle'); } catch { /* storage blocked */ }
+  if (!skipTitle) {
+    const wasFlying = game.flying;
+    const wildWas = wild.enabled;
+    game.flying = true;
+    wild.enabled = false;
+    player.frozen = true;
+    const choice = await screens.title(!!save);
+    if (choice === 'new' && save) {
+      try { sessionStorage.setItem('wildbond.skipTitle', '1'); } catch { /* storage blocked */ }
+      game.newGame();
+      return;
+    }
+    game.flying = wasFlying;
+    wild.enabled = wildWas;
+    player.frozen = false;
+    gfx.grade.snap(field.zoneAt(player.position.x, player.position.z)?.id ?? null);
+  }
   if (!party.length) {
     wild.enabled = false;
     player.frozen = true;
     input.pointerLock = false;
     prologue.open().then(hatch);
   }
-  bootEl.classList.add('gone');
-  setTimeout(() => bootEl.remove(), 900);
 }
 
 boot().catch((err) => {
