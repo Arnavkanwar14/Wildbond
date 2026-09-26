@@ -371,6 +371,10 @@ scripts/       headless real-GPU checks (browser.mjs)
   creatures.js when import.meta.env.DEV), reviewed with scripts/concepts.py, before any Blender build.
   Cinderlet direction chosen: A "Hearth Newt" (lowbody plan: ember axolotl gills, kettle coals, raised chest,
   toes, tail flame) -> concept cinderlet_a2 under review. Its evolutions (Embercoil, Scaldrin) must follow.
+- **Starters final (2026-09-26):** Arnav's picks: Zephling = the Blender-built version (unchanged); Cinderlet =
+  Hearth Newt v2 (lowbody, authoring.surface 'none' = smooth skin); Tuskit = Pebble Calf (quadruped + pebbles,
+  flap inner ears). Concepts promoted into creatures.json (name/line/stage kept). Next: redesign their six
+  evolutions to match (Embercoil/Scaldrin must become grown newts), concepts first.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

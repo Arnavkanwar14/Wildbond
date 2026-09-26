@@ -307,10 +307,12 @@ function quadruped(spec) {
     add('body', paint(ear, { ...spec.colors, belly: spec.colors.back }), [`ear${side}`], 8);
     if (P.innerEars) {
       // A lighter inner ear, set just in front of the outer one.
-      const inner = new THREE.ConeGeometry(S.ear * 0.26, S.ear * 0.75, 8).translate(0, S.ear * 0.4, 0);
-      inner.scale(1, 1, 0.45);
-      inner.rotateZ(-s * 0.35);
-      inner.translate(base.x, base.y + S.ear * 0.04, base.z + S.ear * 0.14);
+      // Pointed ears get a cone; round flaps get a flat oval on the front of the flap.
+      const inner = P.pointedEars
+        ? new THREE.ConeGeometry(S.ear * 0.26, S.ear * 0.75, 8).translate(0, S.ear * 0.4, 0).scale(1, 1, 0.45).rotateZ(-s * 0.35)
+          .translate(base.x, base.y + S.ear * 0.04, base.z + S.ear * 0.14)
+        : ellipsoid(S.ear * 0.36, S.ear * 0.5, S.ear * 0.08, 0, 0, 0, 12).rotateZ(-s * 1.85)
+          .translate(base.x + s * S.ear * 0.35, base.y, base.z + S.ear * 0.1);
       add('body', solid(inner, spec.colors.belly), [`ear${side}`], 8);
     }
   }
@@ -493,12 +495,13 @@ function quadruped(spec) {
     for (let i = 0; i < P.plates; i += 1) {
       const t = i / Math.max(1, P.plates - 1);
       const c = W('hips').lerp(W('chest'), t).add(V(0, S.girth * 0.85 + (P.hump || 0) * 0.7 * Math.sin(t * Math.PI), 0));
-      const plate = new THREE.DodecahedronGeometry(S.girth * (0.5 + 0.25 * Math.sin(t * Math.PI)), 0);
-      plate.scale(0.9, 1.5, 0.8);
+      const plate = new THREE.DodecahedronGeometry(S.girth * (0.5 + 0.25 * Math.sin(t * Math.PI)) * (P.pebbles ? 0.8 : 1), P.pebbles ? 1 : 0);
+      if (P.pebbles) plate.scale(1.1, 0.6, 1.0);
+      else plate.scale(0.9, 1.5, 0.8);
       plate.rotateX(-0.35);
       plate.rotateZ((i % 2 ? 1 : -1) * 0.25);
-      plate.translate(c.x, c.y, c.z);
-      add('accent', solid(plate, i % 2 ? '#8a8378' : '#a59d8f'), [t < 0.5 ? 'spine' : 'chest'], 6);
+      plate.translate(c.x, c.y + (P.pebbles ? S.girth * 0.05 : 0), c.z);
+      add('accent', solid(plate, P.pebbles ? (i % 2 ? '#7d7468' : '#948a7c') : (i % 2 ? '#8a8378' : '#a59d8f')), [t < 0.5 ? 'spine' : 'chest'], 6);
     }
   }
 

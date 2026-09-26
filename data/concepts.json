@@ -566,6 +566,60 @@
       "sculpt": {
         "cellsAcross": 104
       }
+    },
+    "tuskit_a2": {
+      "name": "Pebble Calf v2",
+      "type": "earth",
+      "plan": "quadruped",
+      "size": {
+        "length": 0.6,
+        "hip": 0.28,
+        "girth": 0.24,
+        "headSize": 0.25,
+        "eyeSize": 1.3,
+        "leg": 0.22,
+        "legGirth": 0.105,
+        "paw": 0.09,
+        "neck": 0.08,
+        "tail": 0.16,
+        "ear": 0.22
+      },
+      "colors": {
+        "body": "#7a5a44",
+        "belly": "#cdb08a",
+        "back": "#4a3528",
+        "accent": "#f4ead0",
+        "eye": "#d8923a",
+        "rim": "#f0c48e"
+      },
+      "parts": {
+        "hump": 0.08,
+        "trunk": 0.26,
+        "tusks": 0.07,
+        "earFlaps": true,
+        "socks": true,
+        "crest": 3,
+        "tailTip": true,
+        "stoneCap": 0.25,
+        "snout": 0.8,
+        "plates": 5,
+        "pebbles": true,
+        "innerEars": true
+      },
+      "rim": 0.12,
+      "eyeGlow": 0,
+      "eyes": {
+        "ring": "#6b3a12",
+        "pupil": "#1a0f08"
+      },
+      "finish": {
+        "roughness": 0.92,
+        "sheen": 0.12,
+        "specular": 0.08
+      },
+      "sculpt": {
+        "cellsAcross": 104
+      }
     }
   }
 }

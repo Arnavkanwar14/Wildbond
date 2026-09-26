@@ -198,7 +198,9 @@ def grooves(group, stretch, strength, scale):
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
 G = AUTH['grooves']
-if AUTH['surface'] == 'scales':
+if AUTH['surface'] == 'none':
+    pass   # smooth skin (the newt): no grooves at all
+elif AUTH['surface'] == 'scales':
     # Scales: the edges between Voronoi cells (F2 - F1) pressed in, cells a little long along the body.
     tex = bpy.data.textures.new('scales', 'VORONOI')
     tex.distance_metric = 'DISTANCE'
