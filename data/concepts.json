@@ -740,7 +740,8 @@
       },
       "rim": 0.12,
       "eyeGlow": 0.6,
-      "glowAccent": 0.35
+      "glowAccent": 0.35,
+      "model": "/models/embercoil_b.glb"
     },
     "embercoil_c": {
       "name": "Kiln Drake",
