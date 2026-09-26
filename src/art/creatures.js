@@ -277,6 +277,15 @@ function quadruped(spec) {
       }
     }
   }
+  if (P.ruffLocks) {
+    // A wind-swept mane: a ring of locks round the neck, all streaming back.
+    const n = W('neck').lerp(W('chest'), 0.3);
+    for (let i = 0; i < P.ruffLocks; i += 1) {
+      const a = (i / P.ruffLocks) * Math.PI * 2;
+      const at = n.clone().add(V(Math.cos(a) * S.girth * 0.85, Math.sin(a) * S.girth * 0.8 + S.girth * 0.2, 0));
+      lock(at, V(Math.cos(a) * 0.5, Math.sin(a) * 0.35 + 0.15, -1), S.girth * 1.1, S.girth * 0.3, Math.sin(a) < -0.2 ? spec.colors.belly : spec.colors.body, ['neck', 'chest']);
+    }
+  }
   if (P.chestRuff) {
     const c = W('chest').lerp(W('neck'), 0.5).add(V(0, -S.girth * 0.15, S.girth * 0.75));
     for (let i = 0; i < P.chestRuff; i += 1) {
@@ -323,6 +332,29 @@ function quadruped(spec) {
   const fluff = P.tailFluff || 1;
   add('body', paint(tube(tailPts, (bushy ? [0.03, 0.05, 0.07, 0.01] : [0.025, 0.02, 0.014, 0.004]).map((r) => r * fluff), { radial: 10, samples: 14 }), spec.colors), ['tail0', 'tail1', 'hips'], 4);
   if (P.tailFlame) addFlame(add, tailPts[3], P.tailFlame, ['tail1'], spec.colors.accent);
+  if (P.tailCloud) {
+    // A tail of stacked puffs that swell toward the tip, like a cloud caught in a curl.
+    for (let k = 0; k < 4; k += 1) {
+      const t = 0.3 + k * 0.23;
+      const at = tailPts[1].clone().lerp(tailPts[3], t).add(V(0, P.tailCloud * 0.2 * k, 0));
+      const r = P.tailCloud * (0.45 + k * 0.2);
+      add('body', paint(ellipsoid(r, r * 0.9, r, at.x, at.y, at.z, 14), { ...spec.colors, body: k === 3 ? spec.colors.belly : spec.colors.body }), ['tail1', 'tail0'], 6);
+    }
+  }
+  if (P.shackles) {
+    // Broken iron shackles on the forelegs, each trailing a link: the chain it was found in.
+    for (const side of ['L', 'R']) {
+      const c = W(`fore${side}`).lerp(W(`paw${side}`), 0.35);
+      const ring = new THREE.TorusGeometry((S.legGirth || 0.06) * 1.35, 0.012, 8, 20);
+      ring.rotateX(Math.PI / 2);
+      ring.translate(c.x, c.y, c.z);
+      add('sclera', solid(ring, '#5d5852'), [`fore${side}`], 8);
+      const link = new THREE.TorusGeometry(0.02, 0.006, 6, 12);
+      link.scale(1, 1.4, 1);
+      link.translate(c.x + (side === 'L' ? 1 : -1) * (S.legGirth || 0.06) * 1.3, c.y - 0.03, c.z);
+      add('sclera', solid(link, '#77726a'), [`fore${side}`], 8);
+    }
+  }
   if (P.wingNubs) {
     // Little dragon wings: three fingers of a fan per side on the shoulders, too small to fly.
     for (const s of [-1, 1]) {
