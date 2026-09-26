@@ -211,7 +211,7 @@
         "hip": 0.28,
         "girth": 0.24,
         "headSize": 0.27,
-        "eyeSize": 1.0,
+        "eyeSize": 0.82,
         "leg": 0.5376000000000001,
         "legGirth": 0.099,
         "sprawl": 0.12,
@@ -262,8 +262,19 @@
       "line": "dragon",
       "stage": 2,
       "authoring": {
-        "design": "embercoil_b",
-        "note": "hand-built: tools/blender/designs/embercoil_b.py; rebuild with build_creature.py + bake.py on id embercoil_b, then copy to public/models/embercoil.glb"
+        "design": "embercoil",
+        "note": "hand-built: tools/blender/designs/embercoil.py"
+      },
+      "faceIdle": {
+        "lid": 0.32,
+        "brow": 0.28,
+        "browLift": -0.15,
+        "curve": 0.05
+      },
+      "face": {
+        "browThick": 0.16,
+        "browLength": 0.95,
+        "browUp": 1.3
       }
     },
     "scaldrin": {
@@ -276,7 +287,7 @@
         "hip": 0.22999999999999998,
         "girth": 0.28,
         "headSize": 0.27,
-        "eyeSize": 1.0,
+        "eyeSize": 0.82,
         "leg": 0.336,
         "legGirth": 0.11000000000000001,
         "sprawl": 0.15,
@@ -327,8 +338,19 @@
       "line": "dragon",
       "stage": 2,
       "authoring": {
-        "design": "scaldrin_a",
-        "note": "hand-built: tools/blender/designs/scaldrin_a.py; rebuild with build_creature.py + bake.py on id scaldrin_a, then copy to public/models/scaldrin.glb"
+        "design": "scaldrin",
+        "note": "hand-built: tools/blender/designs/scaldrin.py"
+      },
+      "faceIdle": {
+        "lid": 0.32,
+        "brow": 0.28,
+        "browLift": -0.15,
+        "curve": 0.05
+      },
+      "face": {
+        "browThick": 0.16,
+        "browLength": 0.95,
+        "browUp": 1.3
       }
     },
     "boulderhide": {
