@@ -375,6 +375,10 @@ scripts/       headless real-GPU checks (browser.mjs)
   Hearth Newt v2 (lowbody, authoring.surface 'none' = smooth skin); Tuskit = Pebble Calf (quadruped + pebbles,
   flap inner ears). Concepts promoted into creatures.json (name/line/stage kept). Next: redesign their six
   evolutions to match (Embercoil/Scaldrin must become grown newts), concepts first.
+- **Blender skills installed (2026-09-26, Arnav approved):** ~/.claude/skills/blender-image-to-3d (MIT, donth77:
+  reference image -> gated, measured build; scripts in its scripts/; set BLENDER_BIN=C:/dev/tools/blender-5.2.2-windows-x64/blender.exe)
+  plus arjun988 guidance skills creature-artist, stylized-style, sculpting, retopology. Sources cloned in C:/dev/tools.
+  Plan: use the image-to-3d gates (silhouette IoU, proportions, weight tests) for the Embercoil B / Scaldrin A builds.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

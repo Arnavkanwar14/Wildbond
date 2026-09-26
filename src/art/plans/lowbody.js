@@ -95,7 +95,8 @@ export function lowbody(spec) {
   if (tailSegs) {
     const pts = [hips.clone().add(V(0, -G * 0.05, -G * 0.4)), ...Array.from({ length: tailSegs }, (_, i) => W(`tail${i}`)), W(`tail${tailSegs - 1}`).add(V(0, 0, -S.tail / tailSegs))];
     const n = pts.length;
-    const radii = pts.map((_, i) => G * (P.paddleTail ? 0.55 : 0.5) * (1 - i / (n - 1)) + 0.006);
+    // `tailTip` keeps the end round (a share of girth) instead of tapering to a needle.
+    const radii = pts.map((_, i) => G * (P.paddleTail ? 0.55 : 0.5) * (1 - i / (n - 1)) + 0.006 + G * (P.tailTip || 0) * (i / (n - 1)));
     add('body', paint(tube(pts, radii, { radial: 12, samples: 22, flatten: P.paddleTail ? 0.32 : 0.9 }), spec.colors, { stripes: P.tailBands || 0 }),
       ['hips', ...Array.from({ length: tailSegs }, (_, i) => `tail${i}`)], 4);
   }
@@ -107,9 +108,12 @@ export function lowbody(spec) {
       const up = `${pre}up${side}`;
       const lo = `${pre}lo${side}`;
       const ft = `${pre}ft${side}`;
-      const pts = [W(up).add(V(0, G * 0.3, 0)), W(up), W(lo), W(ft)];
-      add('body', paint(tube(pts, [lg * 1.3 * big, lg * big, lg * 0.8 * big, lg * 0.62], { radial: 10, samples: 14 }), spec.colors, { backAmount: 0.35 }), [up, lo, ft, pre === 'f' ? 'chest' : 'hips'], 4);
+      // The leg always reaches the foot pad on the ground: a raised chest lifts the bones, and
+      // the leg used to end in mid-air above a foot left on the grass.
       const f = W(ft);
+      const ground = V(f.x, lg * 0.45, f.z + lg * 0.3);
+      const pts = [W(up).add(V(0, G * 0.3, 0)), W(up), W(lo), f.y > lg * 0.9 ? f.clone().lerp(ground, 0.5) : f, ground];
+      add('body', paint(tube(pts, [lg * 1.3 * big, lg * big, lg * 0.8 * big, lg * 0.7, lg * 0.66], { radial: 10, samples: 16 }), spec.colors, { backAmount: 0.35 }), [up, lo, ft, pre === 'f' ? 'chest' : 'hips'], 4);
       add('body', paint(ellipsoid(lg * 1.4, lg * 0.42, lg * 1.7, f.x, lg * 0.4, f.z + lg * 0.9, 12), { ...spec.colors, body: spec.colors.back }, { backAmount: 0.2 }), [ft], 8);
       if (P.toes) {
         // Stubby round toes fanned at the front of each foot.
