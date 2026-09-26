@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 import {
   vertexColor, positionView, normalView, vec3, vec4, float, pow, clamp, dot, normalize, color, uniform,
-  time, sin, mx_worley_noise_vec2, mx_noise_float, smoothstep, mix, positionGeometry,
+  time, sin, mx_worley_noise_vec2, mx_noise_float, smoothstep, mix, positionGeometry, texture, uv, normalMap,
 } from 'three/tsl';
 import { skin, part, assemble as assembleRig } from './skeleton.js';
 import { tagEllipsoid } from './sdf.js';
@@ -62,12 +62,24 @@ export function paint(geo, colors, { stripes = 0, bellyBias = 0, backAmount = 0.
 }
 
 /** Two big eyes: pale sclera, dark pupil, catch-light. Readable faces make base forms cute. */
-export function addEyes(add, centre, size, spread, bones, { outward = 0 } = {}) {
+export function addEyes(add, centre, size, spread, bones, { outward = 0, anime = null } = {}) {
   // Where the eyes are, for the face (lids, brows, mouth) built at assemble time.
   if (add.pieces) add.pieces.face = { centre: centre.clone(), size, spread, bone: bones[0], z: centre.z - Math.abs(outward) * size };
   for (const s of [-1, 1]) {
     const x = centre.x + s * spread;
     const z = centre.z - Math.abs(outward) * size;
+    if (anime) {
+      // CREATURE-PLAN CD2: a tall eye with a dark limbal ring, a glowing iris, a pupil and two
+      // catch-lights, stacked a little proud of each other so each layer shows.
+      const lx = x + s * size * 0.05;
+      add('sclera', solid(ellipsoid(size, size * 1.18, size * 0.6, x, centre.y, z, 18), '#f6f3ea'), bones, 8);
+      add('sclera', solid(ellipsoid(size * 0.74, size * 0.9, size * 0.4, lx, centre.y - size * 0.04, z + size * 0.3, 16), anime.ring), bones, 8);
+      add('eye', solid(ellipsoid(size * 0.62, size * 0.78, size * 0.4, lx, centre.y - size * 0.04, z + size * 0.36, 16), '#000000'), bones, 8);
+      add('sclera', solid(ellipsoid(size * 0.3, size * 0.4, size * 0.3, lx, centre.y - size * 0.02, z + size * 0.5, 12), anime.pupil), bones, 8);
+      add('sclera', solid(ellipsoid(size * 0.2, size * 0.2, size * 0.08, lx + s * size * 0.2, centre.y + size * 0.32, z + size * 0.74, 10), '#ffffff'), bones, 8);
+      add('sclera', solid(ellipsoid(size * 0.09, size * 0.09, size * 0.05, lx - s * size * 0.18, centre.y - size * 0.3, z + size * 0.72, 8), '#ffffff'), bones, 8);
+      continue;
+    }
     add('sclera', solid(ellipsoid(size, size * 1.1, size * 0.62, x, centre.y, z, 14), '#f3efe4'), bones, 8);
     add('eye', solid(ellipsoid(size * 0.62, size * 0.72, size * 0.4, x + s * size * 0.06, centre.y - size * 0.06, z + size * 0.4, 12), '#000000'), bones, 8);
     add('sclera', solid(ellipsoid(size * 0.17, size * 0.17, size * 0.08, x + s * size * 0.2, centre.y + size * 0.3, z + size * 0.74, 8), '#ffffff'), bones, 8);
@@ -103,7 +115,8 @@ export function assemble(rig, pieces, mats) {
   if (sculpt && sculpt.length) {
     let done = sculpted.get(mats);
     if (!done) {
-      done = sculptBody(sculpt, rig, style.sculpt);
+      // A species can ask for a finer sculpt grid (smoother joins) with its own `sculpt` block.
+      done = sculptBody(sculpt, rig, { ...style.sculpt, ...(mats.spec?.sculpt || {}) });
       sculpted.set(mats, done);
     }
     const loose = done.geo ? done.small : sculpt.map((_, i) => i);
@@ -113,6 +126,28 @@ export function assemble(rig, pieces, mats) {
   out.sculptStats = sculpted.get(mats)?.stats ?? null;
   if (face && mats.spec) out.group.userData.face = buildFace(rig, face, mats, mats.spec, out.meshes.body?.geometry ?? null);
   return out;
+}
+
+/**
+ * The body material for a species with an authored model (CREATURE-PLAN CD6): the same stylized
+ * surface and rim as the procedural body, but coloured and normal-mapped from the baked textures.
+ */
+export function modelMaterial(spec, map, nmap) {
+  const set = creatureMaterials(spec);
+  if (set.model) return set.model;
+  const finish = spec.finish || {};
+  const m = new THREE.MeshPhysicalNodeMaterial({
+    roughness: finish.roughness ?? 0.8, metalness: 0, sheen: finish.sheen ?? 0.3, sheenRoughness: 0.6,
+    sheenColor: new THREE.Color(spec.colors.body), specularIntensity: finish.specular ?? style.creatureSpecular,
+  });
+  m.colorNode = vec4(texture(map, uv()).rgb.mul(brush(bindPosition, 'creature', bindNormal)), 1);
+  m.normalNode = normalMap(texture(nmap, uv()));
+  stylize(m);
+  const viewDir = normalize(vec3(0).sub(positionView));
+  const fresnel = pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), 3);
+  m.emissiveNode = uniform(new THREE.Color(spec.colors.rim)).mul(fresnel).mul(set.rimStrength);
+  set.model = m;
+  return m;
 }
 
 // One material set per species, shared by every creature of that species. Every per-species
@@ -162,15 +197,17 @@ export function creatureMaterials(spec) {
   const patternMask = scaleMask.mul(pu.scales).add(furMask.mul(pu.fur)).add(spotMask.mul(pu.spots)).add(stripeMask.mul(pu.stripes)).clamp(0, 1);
   const skinColor = mix(vertexColor().rgb, pu.color, patternMask);
   // Clearcoat stays faint: at 0.4 a dark smooth head mirrored the noon sky and read as white.
+  // `finish` lets a species soften its surface (CREATURE-PLAN quality pass): matte fur, no sky glare.
+  const finish = spec.finish || {};
   const body = new THREE.MeshPhysicalNodeMaterial({
-    roughness: fur ? 0.8 : 0.52,
+    roughness: finish.roughness ?? (fur ? 0.8 : 0.52),
     metalness: 0,
-    sheen: fur ? 0.3 : 0,
+    sheen: finish.sheen ?? (fur ? 0.3 : 0),
     sheenRoughness: 0.6,
     sheenColor: new THREE.Color(spec.colors.body),
     clearcoat: fur ? 0 : 0.12,
     clearcoatRoughness: 0.45,
-    specularIntensity: style.creatureSpecular,
+    specularIntensity: finish.specular ?? style.creatureSpecular,
   });
   body.colorNode = vec4(skinColor.mul(brush(bindPosition, 'creature', bindNormal)), 1);
   stylize(body);

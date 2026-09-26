@@ -74,6 +74,7 @@ const dev = renderCfg.devKeys || new URLSearchParams(window.location.search).has
 async function boot() {
   const bootStart = performance.now();
   const gfx = await step('Preparing the renderer', 'renderer', () => createRenderer(document.getElementById('view')));
+  await step('Waking the creatures', 'models', async () => (await import('./art/creatures.js')).preloadModels());
   const field = await step('Shaping Hearthvale', 'heightfield', () => buildHeightfield(hearthvale));
   const surfaces = await step('Painting the ground', 'surfaces', () => buildSurfaces());
   await step('Laying the valley floor', 'terrain', () => buildTerrain(field, surfaces, gfx.scene));

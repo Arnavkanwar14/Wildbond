@@ -351,6 +351,16 @@ scripts/       headless real-GPU checks (browser.mjs)
 - **Creature plan (2026-09-25):** docs/CREATURE-PLAN.md (CD1-CD9). Decided: improve the procedural pipeline first
   (eyes, colour, fur, anatomy), then pilot one Blender-authored hero (Zephling) behind a decision gate. Local AI
   image-to-3D is out on 4 GB VRAM (TRELLIS.2 floor ~6 GB, Hunyuan3D-2mini ~5 GB); web AI 3D is reference-only.
+- **Zephling redesign + Blender pilot (2026-09-26):** procedural passes (anime eyes via `spec.eyes`, fluff locks,
+  head/snout shape, socks, tail tip, iron collar + swinging chain bone, matte `finish`, per-species `sculpt`,
+  creature outline 0.009) approved by Arnav. Shell fur was tried and REJECTED by Arnav ("very weird"): removed.
+  Blender 5.2.2 portable in C:\dev	ools (MCP add-on installed, telemetry off; scripts run headless instead).
+  Pipeline: scripts/checks/export-creature.mjs (body glb + locks json) -> tools/blender/refine.py (voxel sculpt,
+  face brushes, strand grooves, curve locks) -> tools/blender/bake.py (18k-tri mesh, 1k colour+normal bake,
+  weights from the game body) -> public/models/<id>.glb; `spec.model` swaps the body in buildCreature, bound
+  to the procedural skeleton by bone name. Eyes/face/chain stay procedural. Review: scripts/checks/review.mjs +
+  scripts/sheet.py. Gotcha: a check's own import('/src/art/creatures.js') is a separate module instance - call
+  preloadModels() there too. Waiting on Arnav's verdict (authored vs procedural) before other species.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

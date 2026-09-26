@@ -15,8 +15,14 @@ import {
   defineSkeleton, assemble, rot, pos, clip, tube, aim,
 } from './creatureKit.js';
 import { mulberry32 } from '../world/noise.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelMaterial } from './creatureKit.js';
 import { addOutlines } from '../render/stylized.js';
 import motion from '../../data/motion.json';
+
+/** When set (an array), fur locks are recorded here instead of built: see src/dev/exportCreature.js. */
+let lockCapture = null;
+export function captureLocks(list) { lockCapture = list; }
 
 // --- serpent ---------------------------------------------------------------------------------
 
@@ -165,6 +171,10 @@ function quadruped(spec) {
     specs.push({ name: `hock${side}`, parent: `thigh${side}`, offset: [0, -(H - S.girth * 0.2) * 0.52, -0.03] });
     specs.push({ name: `foot${side}`, parent: `hock${side}`, offset: [0, -(H - S.girth * 0.2) * 0.48 + paw * 0.5, 0.03], tail: [0, -paw * 0.3, paw * 0.9] });
   }
+  if (P.chain) {
+    // The broken end of the collar, where the dangling chain hangs from (it swings on this bone).
+    specs.push({ name: 'chain', parent: 'neck', offset: [S.girth * 0.32, S.neck * 0.3 - S.girth * 0.5, S.neck * 0.2 + S.girth * 0.38], tail: [0, -0.05, 0] });
+  }
   if (P.trunk) {
     specs.push({ name: 'trunk0', parent: 'head', offset: [0, -S.headSize * 0.25, S.headSize * 0.95] });
     specs.push({ name: 'trunk1', parent: 'trunk0', offset: [0, -P.trunk * 0.3, P.trunk * 0.35] });
@@ -178,7 +188,7 @@ function quadruped(spec) {
   // Body: a barrel from rump to chest, then the neck.
   const rump = W('hips').add(V(0, 0.01, -S.girth * 0.55));
   const bodyPts = [rump, W('hips'), W('spine'), W('chest'), W('chest').add(V(0, S.girth * 0.35, S.girth * 0.45)), W('neck').add(V(0, S.neck * 0.45, S.neck * 0.25))];
-  add('body', paint(tube(bodyPts, [S.girth * 0.55, S.girth * 0.95, S.girth, S.girth * 1.02, S.girth * 0.75, S.girth * 0.55], { radial: 18, samples: 30, flatten: 0.95 }), spec.colors),
+  add('body', paint(tube(bodyPts, [S.girth * 0.55, S.girth * 0.95, S.girth, S.girth * 1.02, S.girth * 0.75, S.girth * 0.55], { radial: 18, samples: 30, flatten: 0.95 }), spec.colors, { stripes: P.stripes || 0 }),
     ['hips', 'spine', 'chest', 'neck'], 3);
 
   if (P.hump) {
@@ -188,9 +198,72 @@ function quadruped(spec) {
 
   // Head and muzzle; big eyes are what make a base form read as a baby.
   const h = W('head').add(V(0, 0, S.headSize * 0.35));
-  add('body', paint(ellipsoid(S.headSize * 0.95, S.headSize * 0.85, S.headSize, h.x, h.y, h.z), spec.colors), ['head', 'neck'], 6);
-  add('body', paint(ellipsoid(S.headSize * 0.55, S.headSize * 0.45, S.headSize * 0.62, h.x, h.y - S.headSize * 0.28, h.z + S.headSize * 0.72), { ...spec.colors, body: spec.colors.belly }), ['head'], 8);
-  addEyes(add, h.clone().add(V(0, S.headSize * 0.14, S.headSize * 0.68)), S.headSize * 0.22 * (S.eyeSize || 1), S.headSize * 0.46, ['head']);
+  const [hx, hy, hz] = P.headShape || [1, 1, 1];
+  add('body', paint(ellipsoid(S.headSize * 0.95 * hx, S.headSize * 0.85 * hy, S.headSize * hz, h.x, h.y, h.z), spec.colors), ['head', 'neck'], 6);
+  // Muzzle; `snout` scales it (a small snout keeps the head's own colour on the face).
+  const sn = P.snout || 1;
+  add('body', paint(ellipsoid(S.headSize * 0.55 * sn, S.headSize * 0.45 * sn, S.headSize * 0.62 * sn, h.x, h.y - S.headSize * (0.28 + (1 - sn) * 0.2), h.z + S.headSize * (0.72 + (1 - sn) * 0.25)), { ...spec.colors, body: spec.colors.belly }), ['head'], 8);
+  addEyes(add, h.clone().add(V(0, S.headSize * 0.14, S.headSize * 0.68)), S.headSize * 0.22 * (S.eyeSize || 1), S.headSize * 0.46, ['head'], { anime: spec.eyes || null });
+
+  // CREATURE-PLAN CD4 silhouette fur: clumps of tapered locks that break the smooth outline.
+  // A lock: a tapered tube that leaves along `dir` and droops back and down at the tip. Three
+  // per call, fanned a little, so a tuft reads as soft hair rather than a spike.
+  const fr = mulberry32((spec.id || 'x').length * 977);
+  const lock = (at, dir, len, r, hex, bones) => {
+    const d = dir.clone().normalize();
+    for (let j = 0; j < 3; j += 1) {
+      const jd = d.clone().add(V((fr() - 0.5) * 0.5, (fr() - 0.5) * 0.4, (fr() - 0.5) * 0.4)).normalize();
+      const l = len * (0.75 + fr() * 0.35);
+      const a = at.clone().add(V((fr() - 0.5) * r, (fr() - 0.5) * r, (fr() - 0.5) * r));
+      const pts = [a, a.clone().addScaledVector(jd, l * 0.5).add(V(0, -l * 0.04, -l * 0.08)), a.clone().addScaledVector(jd, l).add(V(0, -l * 0.22, -l * 0.25))];
+      const radii = [r * (j ? 0.8 : 1), r * 0.75, r * 0.12];
+      // The Blender pass (src/dev/exportCreature.js) takes the locks as curves instead of mesh.
+      if (lockCapture) { lockCapture.push({ pts: pts.map((p) => p.toArray()), radii, hex, bone: bones[0] }); continue; }
+      const g = tube(pts, radii, { radial: 12, samples: 14 });
+      delete g.userData.sdf;
+      add('body', solid(g, hex), bones, 8);
+    }
+  };
+  if (P.cheekTufts) {
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < P.cheekTufts; i += 1) {
+        const k = i / Math.max(1, P.cheekTufts - 1);
+        const at = h.clone().add(V(s * S.headSize * 0.78, -S.headSize * (0.15 + k * 0.35), S.headSize * (0.05 - k * 0.2)));
+        lock(at, V(s * 1, -0.25 - k * 0.45, -0.35), S.headSize * (0.62 - k * 0.15), S.headSize * 0.15, spec.colors.belly, ['head']);
+      }
+    }
+  }
+  if (P.crest) {
+    for (let i = 0; i < P.crest; i += 1) {
+      const a = (i - (P.crest - 1) / 2) * 0.35;
+      const at = h.clone().add(V(Math.sin(a) * S.headSize * 0.25, S.headSize * 0.78, -S.headSize * 0.15));
+      lock(at, V(Math.sin(a) * 0.6, 1, -0.9), S.headSize * (0.55 - Math.abs(a) * 0.4), S.headSize * 0.13, spec.colors.back, ['head']);
+    }
+  }
+  if (P.backFluff) {
+    // Clumps along the spine, swept back: the outline reads as fur from the side.
+    for (let i = 0; i < P.backFluff; i += 1) {
+      const t = i / Math.max(1, P.backFluff - 1);
+      const at = W('neck').lerp(W('hips'), t).add(V(0, S.girth * (0.92 - 0.1 * t), 0));
+      lock(at, V(0, 0.55, -1), S.girth * (0.75 - 0.25 * t), S.girth * 0.26, spec.colors.body, [t < 0.5 ? 'chest' : 'spine']);
+    }
+  }
+  if (P.elbowTufts) {
+    // A tuft at the back of each shoulder and haunch.
+    for (const s of [-1, 1]) {
+      for (const [bone, back] of [[`shoulder${s > 0 ? 'L' : 'R'}`, 1], [`thigh${s > 0 ? 'L' : 'R'}`, 1]]) {
+        const at = W(bone).add(V(s * S.girth * 0.35, -S.girth * 0.1, -S.girth * 0.25 * back));
+        lock(at, V(s * 0.6, -0.2, -1), S.girth * 0.6, S.girth * 0.22, spec.colors.body, [bone]);
+      }
+    }
+  }
+  if (P.chestRuff) {
+    const c = W('chest').lerp(W('neck'), 0.5).add(V(0, -S.girth * 0.15, S.girth * 0.75));
+    for (let i = 0; i < P.chestRuff; i += 1) {
+      const a = (i / Math.max(1, P.chestRuff - 1) - 0.5) * 1.6;
+      lock(c.clone().add(V(Math.sin(a) * S.girth * 0.55, -Math.abs(a) * S.girth * 0.2, 0)), V(Math.sin(a) * 0.5, -0.8, 0.6), S.girth * 0.85, S.girth * 0.28, spec.colors.belly, ['chest', 'neck']);
+    }
+  }
 
   // Ears: leaves that flop (calf) or points that stand (cub).
   for (const side of ['L', 'R']) {
@@ -201,6 +274,14 @@ function quadruped(spec) {
     ear.rotateZ(-s * (P.pointedEars ? 0.35 : 1.85));
     ear.translate(base.x + (P.pointedEars ? 0 : s * S.ear * 0.35), base.y, base.z);
     add('body', paint(ear, { ...spec.colors, belly: spec.colors.back }), [`ear${side}`], 8);
+    if (P.innerEars) {
+      // A lighter inner ear, set just in front of the outer one.
+      const inner = new THREE.ConeGeometry(S.ear * 0.26, S.ear * 0.75, 8).translate(0, S.ear * 0.4, 0);
+      inner.scale(1, 1, 0.45);
+      inner.rotateZ(-s * 0.35);
+      inner.translate(base.x, base.y + S.ear * 0.04, base.z + S.ear * 0.14);
+      add('body', solid(inner, spec.colors.belly), [`ear${side}`], 8);
+    }
   }
 
   // Legs, with oversized paws where the design calls for them.
@@ -210,14 +291,19 @@ function quadruped(spec) {
       const pts = [W(top).add(V(0, S.girth * 0.45, 0)), W(top), W(mid), W(low)];
       add('body', paint(tube(pts, [r0 * 1.15, r0, r0 * 0.72, r0 * 0.62], { radial: 12, samples: 16 }), spec.colors, { backAmount: 0.2 }), [top, mid, low, 'chest', 'hips'], 4);
       const p = W(low);
-      add('body', paint(ellipsoid(paw * 0.64, paw * 0.56, paw * 0.86, p.x, paw * 0.5, p.z + paw * 0.2, 14), { ...spec.colors, body: spec.colors.back }, { backAmount: 0.3 }), [low], 8);
+      add('body', paint(ellipsoid(paw * 0.64, paw * 0.56, paw * 0.86, p.x, paw * 0.5, p.z + paw * 0.2, 14), { ...spec.colors, body: P.socks ? spec.colors.belly : spec.colors.back }, { backAmount: P.socks ? 0 : 0.3 }), [low], 8);
     }
   }
 
   // Tail.
   const tailPts = [W('tail0').add(V(0, 0, S.girth * 0.3)), W('tail0'), W('tail1'), W('tail1').add(V(0, S.tail * 0.2, -S.tail * 0.5))];
   const bushy = spec.type === 'wind';
-  add('body', paint(tube(tailPts, bushy ? [0.03, 0.05, 0.07, 0.01] : [0.025, 0.02, 0.014, 0.004], { radial: 10, samples: 14 }), spec.colors), ['tail0', 'tail1', 'hips'], 4);
+  const fluff = P.tailFluff || 1;
+  add('body', paint(tube(tailPts, (bushy ? [0.03, 0.05, 0.07, 0.01] : [0.025, 0.02, 0.014, 0.004]).map((r) => r * fluff), { radial: 10, samples: 14 }), spec.colors), ['tail0', 'tail1', 'hips'], 4);
+  if (P.tailTip) {
+    const tip = W('tail1').lerp(tailPts[3], 0.75);
+    add('body', solid(ellipsoid(0.05 * fluff, 0.07 * fluff, 0.06 * fluff, tip.x, tip.y, tip.z, 14), spec.colors.belly), ['tail1'], 6);
+  }
 
   // Calf details: trunk and tusk nubs - the carried feature that grows into cliff faces.
   if (P.trunk) {
@@ -237,16 +323,36 @@ function quadruped(spec) {
   let link = null;
   if (P.collar) {
     const n = W('neck').add(V(0, S.neck * 0.3, S.neck * 0.2));
-    const collar = new THREE.TorusGeometry(S.girth * 0.62, 0.014, 8, 26, Math.PI * 1.75);
+    const band = P.chain ? 0.022 : 0.014;
+    const collar = new THREE.TorusGeometry(S.girth * 0.62, band, 8, 26, Math.PI * 1.75);
     collar.rotateX(Math.PI / 2 - 0.5);
     collar.rotateY(0.4);
     collar.translate(n.x, n.y, n.z);
-    add('accent', solid(collar, '#4a3a2e'), ['neck', 'chest'], 6);
+    if (P.chain) {
+      // An iron band with rivets, and a broken chain of `chain` links swinging from it.
+      add('sclera', solid(collar, '#5d5852'), ['neck', 'chest'], 6);
+      for (let i = 0; i < 6; i += 1) {
+        const a = (i / 6) * Math.PI * 1.75 + 0.3;
+        const rv = new THREE.Vector3(Math.cos(a) * S.girth * 0.62, Math.sin(a) * S.girth * 0.62, band * 0.9).applyEuler(new THREE.Euler(Math.PI / 2 - 0.5, 0.4, 0, 'YXZ'));
+        add('sclera', solid(ellipsoid(0.008, 0.008, 0.008, n.x + rv.x, n.y + rv.y, n.z + rv.z, 6), '#a8a29a'), ['neck'], 8);
+      }
+      const top = W('chain');
+      const size = 0.027;
+      for (let i = 0; i < P.chain; i += 1) {
+        const ring = new THREE.TorusGeometry(size, size * 0.3, 6, 14);
+        ring.scale(1, 1.45, 1);
+        if (i % 2) ring.rotateY(Math.PI / 2);
+        ring.translate(top.x, top.y - size * 1.1 - i * size * 2.1, top.z);
+        add('sclera', solid(ring, i === P.chain - 1 ? '#7a6250' : '#77726a'), ['chain'], 8);
+      }
+    } else add('accent', solid(collar, '#4a3a2e'), ['neck', 'chest'], 6);
     specs.push();
     link = { centre: n.clone().add(V(0, -S.girth * 0.62, S.girth * 0.2)) };
-    const ring = new THREE.TorusGeometry(0.028, 0.009, 6, 14);
-    ring.translate(link.centre.x, link.centre.y, link.centre.z);
-    add('accent', solid(ring, '#8d8a84'), ['neck'], 8);
+    if (!P.chain) {
+      const ring = new THREE.TorusGeometry(0.028, 0.009, 6, 14);
+      ring.translate(link.centre.x, link.centre.y, link.centre.z);
+      add('accent', solid(ring, '#8d8a84'), ['neck'], 8);
+    }
   }
   if (P.windFlecks) {
     for (let i = 0; i < P.windFlecks; i += 1) {
@@ -369,6 +475,7 @@ function quadruped(spec) {
   const ears = ['L', 'R'].map((s) => rig.bones.get(`ear${s}`));
   const tail = [rig.bones.get('tail0'), rig.bones.get('tail1')];
   const trunk = P.trunk ? [0, 1, 2].map((i) => rig.bones.get(`trunk${i}`)) : [];
+  const chainBone = P.chain ? rig.bones.get('chain') : null;
   return {
     group, clips, bones: rig.bones, mats,
     height: H + S.girth + S.neck + S.headSize * 2,
@@ -379,6 +486,8 @@ function quadruped(spec) {
       });
       tail.forEach((b, i) => { b.rotation.set(0.25 + speed * 0.05, Math.sin(time * (bushy ? 2.2 : 3.4) + i * 0.6) * (0.35 + speed * 0.08), 0); });
       trunk.forEach((b, i) => { b.rotation.set(Math.sin(time * 1.1 + i * 0.7) * 0.18, Math.sin(time * 0.9 + i) * 0.14, 0); });
+      // The chain swings like a pendulum, further when running.
+      chainBone?.rotation.set(Math.sin(time * 2.4) * (0.18 + speed * 0.06) - speed * 0.12, 0, Math.sin(time * 1.7 + 1) * 0.16);
     },
   };
 }
@@ -497,6 +606,47 @@ export function releaseCreature(c) {
   pool.get(c.id).push(c);
 }
 
+// Authored bodies (CREATURE-PLAN CD6): species with a `model` get their body mesh from a .glb made
+// by tools/blender/ (refine.py, bake.py). It replaces the procedural body on the same skeleton;
+// eyes, face, accents and clips stay procedural.
+const models = new Map();
+
+/** Loads every species' authored model. Call once at boot, before any creature is built. */
+export async function preloadModels() {
+  const loader = new GLTFLoader();
+  await Promise.all(Object.entries(ALL).filter(([, s]) => s.model).map(async ([id, s]) => {
+    models.set(id, await loader.loadAsync(s.model));
+  }));
+}
+
+/** Swaps the procedural body for the authored one, binding it to the same bones by name. */
+function useModel(built, spec, gltf) {
+  let src = null;
+  gltf.scene.traverse((o) => { if (o.isSkinnedMesh && !src) src = o; });
+  const old = [];
+  built.group.traverse((o) => { if (o.isSkinnedMesh && o.material === built.mats.body) old.push(o); });
+  if (!src || !old.length) return;
+  const skeleton = old[0].skeleton;
+  const index = new Map(skeleton.bones.map((b, i) => [b.name, i]));
+  const remap = src.skeleton.bones.map((b) => index.get(b.name) ?? 0);
+  const geo = src.geometry.clone();
+  gltf.scene.updateMatrixWorld(true);
+  geo.applyMatrix4(src.bindMatrix);
+  const si = geo.attributes.skinIndex;
+  for (let i = 0; i < si.count * 4; i += 1) si.array[i] = remap[si.array[i]];
+  si.needsUpdate = true;
+  // The outline hull takes its colour from vertex colours; give it the body's own.
+  const c = new THREE.Color(spec.colors.body);
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).map((_, i) => [c.r, c.g, c.b][i % 3]), 3));
+  const mesh = new THREE.SkinnedMesh(geo, modelMaterial(spec, src.material.map, src.material.normalMap));
+  mesh.bind(skeleton, old[0].bindMatrix);
+  mesh.castShadow = true;
+  mesh.frustumCulled = false;
+  for (const o of old) o.parent.remove(o);
+  built.group.add(mesh);
+  built.modelMesh = mesh;
+}
+
 /** Builds one creature by species id. */
 export function buildCreature(id) {
   const spec = ALL[id];
@@ -504,10 +654,11 @@ export function buildCreature(id) {
   const plan = PLANS[spec.plan];
   if (!plan) throw new Error(`no body plan "${spec.plan}" for ${id}`);
   const built = plan(spec);
+  if (models.has(id)) useModel(built, spec, models.get(id));
   // Outlines on the body only: on thin accent parts (filaments, quills, whiskers) they read as
   // scribbles. Eyes, wings and glow stay clean.
   const outlined = [];
-  built.group.traverse((o) => { if (o.isSkinnedMesh && o.material === built.mats.body) outlined.push(o); });
+  built.group.traverse((o) => { if (o.isSkinnedMesh && (o.material === built.mats.body || o === built.modelMesh)) outlined.push(o); });
   addOutlines(built.group, outlined, 'creature');
   // The face and the procedural motion ride along with the secondary motion every caller already
   // runs each frame (after the clip has posed the skeleton, so they layer on top of it).

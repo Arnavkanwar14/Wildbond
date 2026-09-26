@@ -76,22 +76,22 @@
       "line": "fenrir",
       "stage": 1,
       "size": {
-        "length": 0.6,
+        "length": 0.55,
         "hip": 0.3,
-        "girth": 0.15,
-        "headSize": 0.195,
-        "eyeSize": 1.456,
+        "girth": 0.16,
+        "headSize": 0.25,
+        "eyeSize": 1.35,
         "leg": 0.3,
-        "legGirth": 0.075,
+        "legGirth": 0.08,
         "paw": 0.085,
-        "neck": 0.12,
-        "tail": 0.34,
-        "ear": 0.16
+        "neck": 0.09,
+        "tail": 0.4,
+        "ear": 0.2
       },
       "colors": {
-        "body": "#4b5f73",
-        "belly": "#9fb0bb",
-        "back": "#2d3a47",
+        "body": "#3f6390",
+        "belly": "#dde8ee",
+        "back": "#243449",
         "accent": "#5fe0cc",
         "eye": "#5fe0cc",
         "rim": "#8fdcff"
@@ -100,11 +100,45 @@
         "pointedEars": true,
         "collar": true,
         "windFlecks": 6,
-        "bigPaws": 1.35
+        "bigPaws": 1.15,
+        "cheekTufts": 3,
+        "crest": 3,
+        "chestRuff": 5,
+        "innerEars": true,
+        "socks": true,
+        "tailTip": true,
+        "tailFluff": 1.35,
+        "snout": 0.62,
+        "headShape": [
+          1.12,
+          0.9,
+          0.95
+        ],
+        "chain": 4,
+        "backFluff": 5,
+        "elbowTufts": true
       },
-      "rim": 0.2,
+      "rim": 0.12,
       "eyeGlow": 0.5,
-      "glowAccent": 0.25
+      "glowAccent": 0.25,
+      "eyes": {
+        "ring": "#1d4a52",
+        "pupil": "#0b1418"
+      },
+      "face": {
+        "browThick": 0.08,
+        "browLength": 0.55,
+        "browUp": 1.75
+      },
+      "finish": {
+        "roughness": 0.95,
+        "sheen": 0.12,
+        "specular": 0.08
+      },
+      "sculpt": {
+        "cellsAcross": 104
+      },
+      "model": "/models/zephling.glb"
     },
     "embercoil": {
       "name": "Embercoil",

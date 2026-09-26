@@ -150,6 +150,7 @@ function outlineMaterial(kind) {
 
 let outlineMats = null;
 
+
 /**
  * Adds a hull outline to each named skinned mesh of a character. Creatures take their outline
  * colour from their vertex colours; the apprentice uses one dark ink colour.

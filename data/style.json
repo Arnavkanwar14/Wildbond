@@ -12,12 +12,17 @@
     "amount": 0.22
   },
   "outline": {
-    "creature": 0.014,
+    "creature": 0.009,
     "apprentice": 0.012,
-    "darken": 0.22,
+    "darken": 0.3,
     "color": "#17120f"
   },
-  "brushTexture": { "_comment": "Baked brush (stylized.js): size px square, cells Worley cells per tile, warp in cells. Replaced a per-pixel 3D Worley on 2026-09-19 that cost ~4 ms on terrain; test: scripts/checks/brush-look.mjs screenshots vs the pre-change set, frame A/B.", "size": 256, "cells": 8, "warp": 0.9 },
+  "brushTexture": {
+    "_comment": "Baked brush (stylized.js): size px square, cells Worley cells per tile, warp in cells. Replaced a per-pixel 3D Worley on 2026-09-19 that cost ~4 ms on terrain; test: scripts/checks/brush-look.mjs screenshots vs the pre-change set, frame A/B.",
+    "size": 256,
+    "cells": 8,
+    "warp": 0.9
+  },
   "brush": {
     "creature": {
       "scale": 11,
@@ -102,8 +107,8 @@
       "color": "accent"
     },
     "zephling": {
-      "fur": 0.28,
-      "stripes": 0.25,
+      "fur": 0,
+      "stripes": 0,
       "scale": 24
     },
     "galefang": {
