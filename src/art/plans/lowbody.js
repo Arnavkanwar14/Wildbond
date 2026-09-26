@@ -68,7 +68,9 @@ export function lowbody(spec) {
 
   // Head, snout or wide mouth, jaw, eyes.
   const headC = W('head').add(V(0, 0, HS * 0.35));
-  add('body', paint(ellipsoid(HS * (frog ? 1.15 : 1), HS * 0.78, HS * 1.02, headC.x, headC.y, headC.z), spec.colors), ['head', 'chest'], 6);
+  // `headShape` [x, y, z] scales the skull: adults are broader, flatter and longer than babies.
+  const [hx, hy, hz] = P.headShape || [1, 1, 1];
+  add('body', paint(ellipsoid(HS * (frog ? 1.15 : 1) * hx, HS * 0.78 * hy, HS * 1.02 * hz, headC.x, headC.y, headC.z), spec.colors), ['head', 'chest'], 6);
   if (frog) {
     add('body', paint(ellipsoid(HS * 1.05, HS * 0.42, HS * 0.72, headC.x, headC.y - HS * 0.22, headC.z + HS * 0.5), { ...spec.colors, body: spec.colors.belly }), ['head'], 8);
   } else {
@@ -86,7 +88,8 @@ export function lowbody(spec) {
     }
   }
   if (frog) addEyes(add, headC.clone().add(V(0, HS * 0.62, HS * 0.1)), HS * 0.3 * (S.eyeSize || 1), HS * 0.55, ['head']);
-  else addEyes(add, headC.clone().add(V(0, HS * (P.eyeUp || 0.26), HS * 0.62)), HS * 0.24 * (S.eyeSize || 1), HS * (P.eyeSpread || 0.5), ['head'], { anime: spec.eyes || null });
+  // Eyes follow the head shape, so a broader, longer adult skull does not swallow them.
+  else addEyes(add, headC.clone().add(V(0, HS * (P.eyeUp || 0.26) * hy, HS * 0.62 * hz)), HS * 0.24 * (S.eyeSize || 1), HS * (P.eyeSpread || 0.5) * hx, ['head'], { anime: spec.eyes || null });
 
   // Tail: tapering, or a flattened paddle for a swimmer.
   if (tailSegs) {
@@ -218,8 +221,18 @@ export function lowbody(spec) {
         const mid = base.clone().addScaledVector(dir, len * 0.55).add(V(0, len * 0.12, 0));
         const tip = base.clone().addScaledVector(dir, len).add(V(0, len * 0.28, 0));
         add('accent', solid(tube([base, mid, tip], [HS * 0.09, HS * 0.075, HS * 0.05], { radial: 8, samples: 10 }), spec.colors.back), ['head'], 8);
-        add('glow', solid(ellipsoid(HS * 0.1, HS * 0.13, HS * 0.1, tip.x, tip.y + HS * 0.03, tip.z, 10), spec.colors.accent), ['head'], 8);
+        // `gillFlames`: each frond ends in a real flame instead of a glowing bead.
+        if (P.gillFlames) addFlame(add, tip, HS * P.gillFlames * (1 - Math.abs(i - 1) * 0.2), ['head'], spec.colors.accent, 0.6);
+        else add('glow', solid(ellipsoid(HS * 0.1, HS * 0.13, HS * 0.1, tip.x, tip.y + HS * 0.03, tip.z, 10), spec.colors.accent), ['head'], 8);
       }
+    }
+  }
+  if (P.backFlames) {
+    // A ridge of flames (or steam plumes) running down the spine: the adult's crest.
+    for (let k = 0; k < P.backFlames; k += 1) {
+      const t = k / Math.max(1, P.backFlames - 1);
+      const at = along(0.12 + t * 0.8).add(V(0, G * 0.85, 0));
+      addFlame(add, at, G * (0.55 + 0.35 * Math.sin(t * Math.PI)) * (P.backFlameSize || 1), [t < 0.5 ? 'hips' : 'chest'], spec.colors.accent, 0.7);
     }
   }
   if (P.coals) {

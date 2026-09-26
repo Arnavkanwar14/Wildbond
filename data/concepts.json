@@ -620,6 +620,362 @@
       "sculpt": {
         "cellsAcross": 104
       }
+    },
+    "embercoil_a": {
+      "name": "Forge Salamander",
+      "type": "fire",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.82,
+        "hip": 0.22000000000000003,
+        "girth": 0.3,
+        "headSize": 0.27,
+        "eyeSize": 1.0,
+        "leg": 0.32000000000000006,
+        "legGirth": 0.12100000000000001,
+        "sprawl": 0.16,
+        "tail": 0.7
+      },
+      "colors": {
+        "body": "#c43a16",
+        "belly": "#ffcf8a",
+        "back": "#2e140e",
+        "accent": "#ffb23a",
+        "eye": "#ffcf4a",
+        "rim": "#ff7a2a",
+        "glow": "#ffa12a",
+        "speckle": "#3a140a"
+      },
+      "parts": {
+        "coals": 6,
+        "coalSize": 1.6,
+        "paddleTail": true,
+        "tailFlame": 0.2,
+        "emberGills": 0.8,
+        "chestLift": 0.2,
+        "eyeUp": 0.4,
+        "eyeSpread": 0.5,
+        "toes": 3,
+        "jaw": true,
+        "speckles": 14,
+        "headShape": [
+          1.2,
+          0.8,
+          1.3
+        ],
+        "gillFlames": 0.55
+      },
+      "eyes": {
+        "ring": "#7a2a0a",
+        "pupil": "#1a0a05"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.6,
+      "glowAccent": 0.35,
+      "face": {
+        "browThick": 0.15,
+        "browLength": 0.9,
+        "browUp": 1.3
+      }
+    },
+    "embercoil_b": {
+      "name": "Magma Axolotl",
+      "type": "fire",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.95,
+        "hip": 0.28,
+        "girth": 0.24,
+        "headSize": 0.27,
+        "eyeSize": 1.0,
+        "leg": 0.5376000000000001,
+        "legGirth": 0.099,
+        "sprawl": 0.12,
+        "tail": 0.9
+      },
+      "colors": {
+        "body": "#e04a1a",
+        "belly": "#ffcf8a",
+        "back": "#5a1a0c",
+        "accent": "#ffb23a",
+        "eye": "#ffcf4a",
+        "rim": "#ff7a2a",
+        "glow": "#ffa12a",
+        "speckle": "#3a140a"
+      },
+      "parts": {
+        "coals": 0,
+        "coalSize": 1.2,
+        "paddleTail": true,
+        "tailFlame": 0.26,
+        "emberGills": 1.3,
+        "chestLift": 0.28,
+        "eyeUp": 0.42,
+        "eyeSpread": 0.48,
+        "toes": 3,
+        "headShape": [
+          1.2,
+          0.8,
+          1.3
+        ],
+        "gillFlames": 0.75,
+        "backFlames": 5
+      },
+      "eyes": {
+        "ring": "#7a2a0a",
+        "pupil": "#1a0a05"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.6,
+      "glowAccent": 0.35
+    },
+    "embercoil_c": {
+      "name": "Kiln Drake",
+      "type": "fire",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.9,
+        "hip": 0.22999999999999998,
+        "girth": 0.28,
+        "headSize": 0.261,
+        "eyeSize": 1.0,
+        "leg": 0.35200000000000004,
+        "legGirth": 0.12100000000000001,
+        "sprawl": 0.16,
+        "tail": 0.75
+      },
+      "colors": {
+        "body": "#7a2412",
+        "belly": "#e8a860",
+        "back": "#1e0c08",
+        "accent": "#ffb23a",
+        "eye": "#ffcf4a",
+        "rim": "#ff7a2a",
+        "glow": "#ffa12a",
+        "speckle": "#3a140a"
+      },
+      "parts": {
+        "horns": true,
+        "crest": 0,
+        "magma": true,
+        "tailFlame": 0.18,
+        "emberGills": 0.6,
+        "chestLift": 0.2,
+        "eyeUp": 0.38,
+        "jaw": true,
+        "toes": 3,
+        "headShape": [
+          1.2,
+          0.8,
+          1.3
+        ],
+        "gillFlames": 0.45,
+        "backFlames": 6,
+        "backFlameSize": 0.8
+      },
+      "eyes": {
+        "ring": "#7a2a0a",
+        "pupil": "#1a0a05"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.6,
+      "glowAccent": 0.35,
+      "face": {
+        "browThick": 0.15,
+        "browLength": 0.9,
+        "browUp": 1.3
+      }
+    },
+    "scaldrin_a": {
+      "name": "Steam Newt",
+      "type": "water",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.85,
+        "hip": 0.22999999999999998,
+        "girth": 0.28,
+        "headSize": 0.27,
+        "eyeSize": 1.0,
+        "leg": 0.336,
+        "legGirth": 0.11000000000000001,
+        "sprawl": 0.15,
+        "tail": 0.7
+      },
+      "colors": {
+        "body": "#2f86a8",
+        "belly": "#d6f2f0",
+        "back": "#153e56",
+        "accent": "#bff4ff",
+        "eye": "#9fe8ff",
+        "rim": "#7fd8ff",
+        "glow": "#dff8ff",
+        "speckle": "#0e2c40"
+      },
+      "parts": {
+        "coals": 0,
+        "coalSize": 1.3,
+        "paddleTail": true,
+        "tailFlame": 0.18,
+        "emberGills": 0.85,
+        "chestLift": 0.2,
+        "eyeUp": 0.4,
+        "toes": 3,
+        "speckles": 12,
+        "headShape": [
+          1.2,
+          0.8,
+          1.3
+        ],
+        "gillFlames": 0.55,
+        "backFlames": 5
+      },
+      "eyes": {
+        "ring": "#1d4a60",
+        "pupil": "#061018"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.6,
+      "glowAccent": 0.35
+    },
+    "scaldrin_b": {
+      "name": "Tide Axolotl",
+      "type": "water",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.95,
+        "hip": 0.26,
+        "girth": 0.25,
+        "headSize": 0.279,
+        "eyeSize": 1.0,
+        "leg": 0.4608,
+        "legGirth": 0.099,
+        "sprawl": 0.13,
+        "tail": 0.95
+      },
+      "colors": {
+        "body": "#e89aa8",
+        "belly": "#fff0f0",
+        "back": "#b0566a",
+        "accent": "#9fe8ff",
+        "eye": "#9fe8ff",
+        "rim": "#7fd8ff",
+        "glow": "#dff8ff",
+        "speckle": "#8a3e52"
+      },
+      "parts": {
+        "paddleTail": true,
+        "gills": true,
+        "emberGills": 1.4,
+        "chestLift": 0.26,
+        "eyeUp": 0.42,
+        "toes": 3,
+        "speckles": 16,
+        "headShape": [
+          1.2,
+          0.8,
+          1.3
+        ]
+      },
+      "eyes": {
+        "ring": "#1d4a60",
+        "pupil": "#061018"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.6,
+      "glowAccent": 0.35
+    },
+    "scaldrin_c": {
+      "name": "Geyser Salamander",
+      "type": "water",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.88,
+        "hip": 0.22999999999999998,
+        "girth": 0.29,
+        "headSize": 0.261,
+        "eyeSize": 1.0,
+        "leg": 0.35200000000000004,
+        "legGirth": 0.12100000000000001,
+        "sprawl": 0.16,
+        "tail": 0.75
+      },
+      "colors": {
+        "body": "#1a3350",
+        "belly": "#6fa8c8",
+        "back": "#0b1828",
+        "accent": "#bff4ff",
+        "eye": "#9fe8ff",
+        "rim": "#7fd8ff",
+        "glow": "#dff8ff",
+        "speckle": "#9fe8ff"
+      },
+      "parts": {
+        "coals": 5,
+        "coalSize": 1.4,
+        "magma": true,
+        "paddleTail": true,
+        "tailFlame": 0.2,
+        "emberGills": 0.7,
+        "jaw": true,
+        "chestLift": 0.2,
+        "eyeUp": 0.38,
+        "toes": 3,
+        "speckles": 24,
+        "headShape": [
+          1.2,
+          0.8,
+          1.3
+        ],
+        "gillFlames": 0.45
+      },
+      "eyes": {
+        "ring": "#1d4a60",
+        "pupil": "#061018"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.6,
+      "glowAccent": 0.35,
+      "face": {
+        "browThick": 0.15,
+        "browLength": 0.9,
+        "browUp": 1.3
+      }
     }
   }
 }
