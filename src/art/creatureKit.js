@@ -146,7 +146,7 @@ export function assemble(rig, pieces, mats) {
  * The body material for a species with an authored model (CREATURE-PLAN CD6): the same stylized
  * surface and rim as the procedural body, but coloured and normal-mapped from the baked textures.
  */
-export function modelMaterial(spec, map, nmap) {
+export function modelMaterial(spec, map, nmap, emap = null) {
   const set = creatureMaterials(spec);
   if (set.model) return set.model;
   const finish = spec.finish || {};
@@ -159,7 +159,9 @@ export function modelMaterial(spec, map, nmap) {
   stylize(m);
   const viewDir = normalize(vec3(0).sub(positionView));
   const fresnel = pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), 3);
-  m.emissiveNode = uniform(new THREE.Color(spec.colors.rim)).mul(fresnel).mul(set.rimStrength);
+  const rim = uniform(new THREE.Color(spec.colors.rim)).mul(fresnel).mul(set.rimStrength);
+  // Baked glow (tools/blender/bake.py): fronds, seams and coals light up, pulsing gently.
+  m.emissiveNode = emap ? rim.add(texture(emap, uv()).rgb.mul(sin(time.mul(2.3)).mul(0.25).add(1.6))) : rim;
   set.model = m;
   return m;
 }

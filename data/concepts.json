@@ -715,7 +715,7 @@
         "coalSize": 1.2,
         "paddleTail": true,
         "tailFlame": 0.26,
-        "emberGills": 1.3,
+        "emberGills": 0,
         "chestLift": 0.28,
         "eyeUp": 0.42,
         "eyeSpread": 0.48,
@@ -725,7 +725,7 @@
           0.8,
           1.3
         ],
-        "gillFlames": 0.75,
+        "gillFlames": 0,
         "backFlames": 5,
         "tailTip": 0.16
       },
@@ -836,8 +836,8 @@
         "coals": 0,
         "coalSize": 1.3,
         "paddleTail": true,
-        "tailFlame": 0.18,
-        "emberGills": 0.85,
+        "tailFlame": 0,
+        "emberGills": 0,
         "chestLift": 0.2,
         "eyeUp": 0.4,
         "toes": 3,
@@ -847,8 +847,8 @@
           0.8,
           1.3
         ],
-        "gillFlames": 0.55,
-        "backFlames": 5,
+        "gillFlames": 0,
+        "backFlames": 0,
         "tailTip": 0.16
       },
       "eyes": {
@@ -862,7 +862,8 @@
       },
       "rim": 0.12,
       "eyeGlow": 0.6,
-      "glowAccent": 0.35
+      "glowAccent": 0.35,
+      "model": "/models/scaldrin_a.glb"
     },
     "scaldrin_b": {
       "name": "Tide Axolotl",

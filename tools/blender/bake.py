@@ -86,7 +86,7 @@ def image(name, non_color=False):
         img.colorspace_settings.name = 'Non-Color'
     return img
 
-col_img, nrm_img = image(f'{ID}_color'), image(f'{ID}_normal', True)
+col_img, nrm_img, glow_img = image(f'{ID}_color'), image(f'{ID}_normal', True), image(f'{ID}_glow')
 mat = bpy.data.materials.new(f'{ID}_body')
 mat.use_nodes = True
 nt = mat.node_tree
@@ -95,6 +95,8 @@ col_node = nt.nodes.new('ShaderNodeTexImage')
 col_node.image = col_img
 nrm_node = nt.nodes.new('ShaderNodeTexImage')
 nrm_node.image = nrm_img
+glow_node = nt.nodes.new('ShaderNodeTexImage')
+glow_node.image = glow_img
 nmap = nt.nodes.new('ShaderNodeNormalMap')
 nt.links.new(col_node.outputs['Color'], bsdf.inputs['Base Color'])
 nt.links.new(nrm_node.outputs['Color'], nmap.inputs['Color'])
@@ -120,7 +122,13 @@ def bake_into(node, kind, **kw):
 
 bake_into(col_node, 'DIFFUSE', pass_filter={'COLOR'})
 bake_into(nrm_node, 'NORMAL', normal_space='TANGENT')
-for img in (col_img, nrm_img):
+# Glow: only sources that carry a Glow colour layer emit; the rest bake black.
+has_glow = any('Glow' in o.data.color_attributes for o in (hi, *extras))
+if has_glow:
+    bake_into(glow_node, 'EMIT')
+    nt.links.new(glow_node.outputs['Color'], bsdf.inputs['Emission Color'])
+    bsdf.inputs['Emission Strength'].default_value = 1.0
+for img in (col_img, nrm_img) + ((glow_img,) if has_glow else ()):
     img.filepath_raw = os.path.join(ROOT, 'assets', 'creatures', f'{img.name}.png')
     img.file_format = 'PNG'
     img.save()

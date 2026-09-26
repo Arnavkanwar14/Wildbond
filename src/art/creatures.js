@@ -718,7 +718,7 @@ function useModel(built, spec, gltf) {
   // The outline hull takes its colour from vertex colours; give it the body's own.
   const c = new THREE.Color(spec.colors.body);
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).map((_, i) => [c.r, c.g, c.b][i % 3]), 3));
-  const mesh = new THREE.SkinnedMesh(geo, modelMaterial(spec, src.material.map, src.material.normalMap));
+  const mesh = new THREE.SkinnedMesh(geo, modelMaterial(spec, src.material.map, src.material.normalMap, src.material.emissiveMap));
   mesh.bind(skeleton, old[0].bindMatrix);
   mesh.castShadow = true;
   mesh.frustumCulled = false;

@@ -111,12 +111,61 @@ def lin(h):
     h = h.lstrip('#')
     c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c] + [1.0]
+BLACK = [0, 0, 0, 1]
 for ob in (hi, base):
     ca = ob.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
+    ga = ob.data.color_attributes.new('Glow', 'FLOAT_COLOR', 'POINT')
     ob.data.update()
     for i, v in enumerate(ob.data.vertices):
-        ca.data[i].color = lin(D.paint(ctx, ob.matrix_world @ v.co, v.normal))
+        # paint() returns a colour, or (colour, glow colour) for parts that light up.
+        got = D.paint(ctx, ob.matrix_world @ v.co, v.normal)
+        col, glow = got if isinstance(got, tuple) else (got, None)
+        ca.data[i].color = lin(col)
+        ga.data[i].color = lin(glow) if glow else BLACK
 print('[build] verts', len(hi.data.vertices))
+
+# --- fronds: flame gills and crests as smooth tapered curves (too thin for the voxel remesh) ----
+locks = []
+for i, F in enumerate(getattr(D, 'fronds', lambda c: [])(ctx)):
+    cu = bpy.data.curves.new(f'frond{i}', 'CURVE')
+    cu.dimensions = '3D'
+    cu.bevel_depth, cu.bevel_resolution, cu.resolution_u, cu.use_fill_caps = 1.0, 4, 10, True
+    sp = cu.splines.new('NURBS')
+    sp.points.add(len(F['pts']) - 1)
+    for p, xyz, r in zip(sp.points, F['pts'], F['radii']):
+        p.co = (*xyz, 1)
+        p.radius = r
+    sp.use_endpoint_u, sp.order_u = True, 3
+    fo = bpy.data.objects.new(f'frond{i}', cu)
+    bpy.context.collection.objects.link(fo)
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = fo
+    fo.select_set(True)
+    bpy.ops.object.convert(target='MESH')
+    fo = bpy.context.active_object
+    # Colour runs root -> tip by distance from the root point; the tip half glows.
+    root = Vector(F['pts'][0])
+    span = max((Vector(q) - root).length for q in F['pts'])
+    ca = fo.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
+    ga = fo.data.color_attributes.new('Glow', 'FLOAT_COLOR', 'POINT')
+    c0, c1 = lin(F['root']), lin(F['tip'])
+    for k, v in enumerate(fo.data.vertices):
+        t = min(1.0, (v.co - root).length / span) ** 1.3
+        c = [a + (b - a) * t for a, b in zip(c0, c1)]
+        ca.data[k].color = c
+        g = max(0.0, (t - 0.25) / 0.75) * F.get('glow', 1.0)
+        ga.data[k].color = [c1[0] * g, c1[1] * g, c1[2] * g, 1]
+    locks.append(fo)
+if locks:
+    bpy.ops.object.select_all(action='DESELECT')
+    for fo in locks:
+        fo.select_set(True)
+    bpy.context.view_layer.objects.active = locks[0]
+    bpy.ops.object.join()
+    lk = bpy.context.active_object
+    lk.name = f'{ID}_locks'
+    lk.data.shade_smooth()
+    print('[build] fronds', len(locks))
 
 # --- review renders (clay with vertex colour) ------------------------------------------------
 mat = bpy.data.materials.new('clay')
@@ -127,7 +176,11 @@ vc = nt.nodes.new('ShaderNodeVertexColor')
 vc.layer_name = 'Color'
 nt.links.new(vc.outputs['Color'], bsdf.inputs['Base Color'])
 bsdf.inputs['Roughness'].default_value = 0.8
-for ob in (hi, base):
+gc = nt.nodes.new('ShaderNodeVertexColor')
+gc.layer_name = 'Glow'
+nt.links.new(gc.outputs['Color'], bsdf.inputs['Emission Color'])
+bsdf.inputs['Emission Strength'].default_value = 1.0
+for ob in [hi, base] + ([bpy.data.objects[f'{ID}_locks']] if f'{ID}_locks' in bpy.data.objects else []):
     ob.data.materials.clear()
     ob.data.materials.append(mat)
     ob.data.shade_smooth()
