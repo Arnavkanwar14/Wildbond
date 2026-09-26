@@ -38,6 +38,10 @@ for o in (src, *src.children):
 eye_ref.hide_render = True
 bone = lambda n: arm.matrix_world @ arm.data.bones[n].head_local
 pts = [eye_ref.matrix_world @ v.co for v in eye_ref.data.vertices]
+# The eye-white material also carries the collar and chain: keep only points up on the head.
+if 'head' in arm.data.bones:
+    hz = bone('head').z
+    pts = [p for p in pts if p.z > hz - 0.12] or pts
 eyes = {s: sum((p for p in pts if p.x * s > 0), Vector()) / max(1, sum(1 for p in pts if p.x * s > 0)) for s in (1, -1)}
 ctx = {'bone': bone, 'eyes': eyes, 'V': Vector}
 
@@ -94,7 +98,7 @@ hi.name = f'{ID}_hi'
 hi.data.remesh_voxel_size = D.VOXEL
 bpy.ops.object.voxel_remesh()
 sm = hi.modifiers.new('smooth', 'CORRECTIVE_SMOOTH')
-sm.factor, sm.iterations, sm.smooth_type = 0.8, 12, 'LENGTH_WEIGHTED'
+sm.factor, sm.iterations, sm.smooth_type = 0.8, getattr(D, 'SMOOTH', 12), 'LENGTH_WEIGHTED'
 bpy.ops.object.modifier_apply(modifier='smooth')
 
 # --- scripted brushes ------------------------------------------------------------------------

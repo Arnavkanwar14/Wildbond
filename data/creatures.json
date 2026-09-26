@@ -489,15 +489,15 @@
       "line": "fenrir",
       "stage": 2,
       "size": {
-        "length": 1.0,
+        "length": 0.95,
         "hip": 0.5,
         "girth": 0.25,
-        "headSize": 0.24,
-        "eyeSize": 1.0,
+        "headSize": 0.27,
+        "eyeSize": 0.8,
         "leg": 0.5,
         "legGirth": 0.12,
         "paw": 0.13,
-        "neck": 0.2,
+        "neck": 0.18,
         "tail": 0.6,
         "ear": 0.26
       },
@@ -506,18 +506,44 @@
         "belly": "#9fb3c0",
         "back": "#243241",
         "accent": "#6fe8d4",
-        "eye": "#6fe8d4",
+        "eye": "#7ff0dc",
         "rim": "#9fe4ff"
       },
       "parts": {
-        "pointedEars": true,
         "collar": true,
-        "bigPaws": 1.15,
-        "mane": 13
+        "chain": 5,
+        "innerEars": true,
+        "pointedEars": true,
+        "socks": false
       },
       "rim": 0.2,
       "eyeGlow": 0.9,
-      "glowAccent": 0.45
+      "glowAccent": 0.45,
+      "eyes": {
+        "ring": "#1d4a52",
+        "pupil": "#0b1418"
+      },
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.3,
+        "browLift": -0.15,
+        "curve": 0.0
+      },
+      "face": {
+        "browThick": 0.15,
+        "browLength": 0.95,
+        "browUp": 1.35
+      },
+      "finish": {
+        "roughness": 0.9,
+        "sheen": 0.12,
+        "specular": 0.08
+      },
+      "authoring": {
+        "design": "galefang",
+        "nose": true
+      },
+      "model": "/models/galefang.glb"
     },
     "duskmaw": {
       "name": "Duskmaw",
@@ -526,35 +552,61 @@
       "line": "fenrir",
       "stage": 2,
       "size": {
-        "length": 1.0,
+        "length": 0.95,
         "hip": 0.5,
         "girth": 0.27,
-        "headSize": 0.25,
-        "eyeSize": 0.95,
+        "headSize": 0.27,
+        "eyeSize": 0.8,
         "leg": 0.48,
         "legGirth": 0.13,
         "paw": 0.14,
-        "neck": 0.2,
+        "neck": 0.18,
         "tail": 0.55,
         "ear": 0.24
       },
       "colors": {
-        "body": "#2e2540",
-        "belly": "#6c5f86",
-        "back": "#16111f",
+        "body": "#2e2b4e",
+        "belly": "#8d88b4",
+        "back": "#16132a",
         "accent": "#b08cff",
-        "eye": "#d8c4ff",
+        "eye": "#e8dcff",
         "rim": "#8a6ad0"
       },
       "parts": {
+        "collar": true,
+        "chain": 5,
+        "innerEars": true,
         "pointedEars": true,
-        "bigPaws": 1.2,
-        "horns": 0.42,
-        "spikes": 6
+        "socks": false
       },
       "rim": 0.24,
       "eyeGlow": 1.3,
-      "glowAccent": 0.6
+      "glowAccent": 0.6,
+      "eyes": {
+        "ring": "#3a2a5a",
+        "pupil": "#0a0612"
+      },
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.3,
+        "browLift": -0.15,
+        "curve": 0.0
+      },
+      "face": {
+        "browThick": 0.15,
+        "browLength": 0.95,
+        "browUp": 1.35
+      },
+      "finish": {
+        "roughness": 0.9,
+        "sheen": 0.12,
+        "specular": 0.08
+      },
+      "authoring": {
+        "design": "duskmaw",
+        "nose": true
+      },
+      "model": "/models/duskmaw.glb"
     }
   }
 }
