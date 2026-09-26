@@ -341,31 +341,48 @@
         "length": 1.0,
         "hip": 0.46,
         "girth": 0.4,
-        "headSize": 0.25,
-        "eyeSize": 0.85,
+        "headSize": 0.31,
+        "eyeSize": 1.1,
         "leg": 0.36,
         "legGirth": 0.17,
         "paw": 0.15,
         "neck": 0.12,
         "tail": 0.22,
-        "ear": 0.15
+        "ear": 0.24
       },
       "colors": {
         "body": "#6d6152",
         "belly": "#9c8d78",
         "back": "#3f372e",
         "accent": "#efe2c2",
-        "eye": "#2a1f14",
+        "eye": "#d8923a",
         "rim": "#d9c3a0"
       },
       "parts": {
         "trunk": 0.42,
         "tusks": 0.16,
         "earFlaps": true,
-        "plates": 5
+        "plates": 0,
+        "moss": 0,
+        "hump": 0,
+        "innerEars": true
       },
       "rim": 0.1,
-      "eyeGlow": 0
+      "eyeGlow": 0,
+      "finish": {
+        "roughness": 0.9,
+        "sheen": 0.08,
+        "specular": 0.08
+      },
+      "eyes": {
+        "ring": "#6b3a12",
+        "pupil": "#1a0f08"
+      },
+      "model": "/models/boulderhide.glb",
+      "authoring": {
+        "design": "boulderhide",
+        "note": "hand-built: tools/blender/designs/boulderhide.py"
+      }
     },
     "mosstusk": {
       "name": "Mosstusk",
@@ -377,33 +394,49 @@
         "length": 0.98,
         "hip": 0.44,
         "girth": 0.38,
-        "headSize": 0.24,
-        "eyeSize": 0.9,
+        "headSize": 0.31,
+        "eyeSize": 1.1,
         "leg": 0.34,
         "legGirth": 0.16,
         "paw": 0.14,
         "neck": 0.12,
         "tail": 0.22,
-        "ear": 0.16
+        "ear": 0.24
       },
       "colors": {
         "body": "#5d6a3c",
         "belly": "#a4a878",
         "back": "#36441f",
         "accent": "#b9d77a",
-        "eye": "#1f1a10",
+        "eye": "#9ccf4a",
         "rim": "#b8e08a"
       },
       "parts": {
-        "hump": 0.3,
+        "hump": 0,
         "trunk": 0.4,
         "tusks": 0.13,
         "earFlaps": true,
-        "moss": 9
+        "moss": 0,
+        "plates": 0,
+        "innerEars": true
       },
       "rim": 0.12,
       "eyeGlow": 0,
-      "glowAccent": 0.1
+      "glowAccent": 0.1,
+      "finish": {
+        "roughness": 0.9,
+        "sheen": 0.08,
+        "specular": 0.08
+      },
+      "eyes": {
+        "ring": "#3a5a1a",
+        "pupil": "#10180a"
+      },
+      "model": "/models/mosstusk.glb",
+      "authoring": {
+        "design": "mosstusk",
+        "note": "hand-built: tools/blender/designs/mosstusk.py"
+      }
     },
     "galefang": {
       "name": "Galefang",

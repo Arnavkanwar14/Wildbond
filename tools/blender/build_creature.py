@@ -17,6 +17,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SRC = os.path.join(ROOT, 'assets', 'creatures', f'{ID}-source.glb')
 OUT = os.path.join(ROOT, 'assets', 'creatures', f'{ID}-hi.blend')
 REVIEW = os.path.join(ROOT, 'review')
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'designs'))   # shared design helpers
 spec = importlib.util.spec_from_file_location('design', os.path.join(os.path.dirname(__file__), 'designs', f'{ID}.py'))
 D = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(D)
@@ -71,8 +72,18 @@ def ellipsoid(name, centre, radii, seg=48):
     return ob
 
 parts = [skin_body(D.graph(ctx))]
-for name, centre, radii in D.blobs(ctx):
-    parts.append(ellipsoid(name, centre, radii))
+def cone(name, centre, radius, height, tilt=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=radius, radius2=radius * 0.08, depth=height, location=centre, rotation=tilt)
+    ob = bpy.context.active_object
+    ob.name = name
+    return ob
+
+for b in D.blobs(ctx):
+    # ('peak...', centre, (radius, height[, tilt])) is a cone; anything else an ellipsoid.
+    if b[0].startswith('peak'):
+        parts.append(cone(b[0], b[1], b[2][0], b[2][1], b[2][2] if len(b[2]) > 2 else (0, 0, 0)))
+    else:
+        parts.append(ellipsoid(*b))
 bpy.ops.object.select_all(action='DESELECT')
 for p in parts:
     p.select_set(True)
