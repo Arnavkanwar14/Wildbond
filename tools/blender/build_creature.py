@@ -111,6 +111,15 @@ def brush(centre, radius, amount, direction=None):
     bm.free()
 for args in D.brushes(ctx):
     brush(*args)
+if hasattr(D, 'displace'):
+    # Per-vertex relief along the normal, from the design (e.g. craggy rock faces).
+    bm = bmesh.new()
+    bm.from_mesh(hi.data)
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * D.displace(ctx, v.co, v.normal)
+    bm.to_mesh(hi.data)
+    bm.free()
 base = hi.copy()
 base.data = hi.data.copy()
 base.name = f'{ID}_base'

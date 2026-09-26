@@ -5,8 +5,8 @@ from mathutils import Vector as V, noise
 import elephant_common as E
 
 VOXEL = 0.012
-BODY, BELLY, BACK = '#6f7a4a', '#dfe0b8', '#4b5a2c'
-MOSS, MOSS_DK, BARK, LEAF, BLOOM, NAIL, INNER = '#7fb04a', '#5a8a34', '#6b4a2e', '#5fae3a', '#ffe38a', '#f2ecd0', '#d9b8a0'
+BODY, BELLY, BACK = '#556240', '#b8b894', '#394624'
+MOSS, MOSS_DK, BARK, LEAF, BLOOM, NAIL, INNER = '#7fb04a', '#5a8a34', '#6b4a2e', '#5fae3a', '#ffe38a', '#efe6c8', '#7a6a50'
 TREE = V((0.05, 0.02, 1.02))
 graph = E.graph
 
@@ -34,7 +34,7 @@ def brushes(ctx):
 
 def fronds(ctx):
     """The trunk of the tree and a few fern curls: too thin for the voxel remesh, so curves."""
-    out = [{'pts': [tuple(TREE + V((0, 0, -0.08))), tuple(TREE + V((0.02, 0, 0.08))), tuple(TREE + V((0, 0.01, 0.2)))],
+    out = E.tusks(ctx, '#e8dfc0') + [{'pts': [tuple(TREE + V((0, 0, -0.08))), tuple(TREE + V((0.02, 0, 0.08))), tuple(TREE + V((0, 0.01, 0.2)))],
             'radii': [0.05, 0.035, 0.03], 'root': BARK, 'tip': BARK, 'glow': 0.0}]
     for x, y, dx in ((0.26, -0.05, 1), (-0.26, 0.12, -1), (0.1, 0.38, 1)):
         root = V((x, y, 0.84))

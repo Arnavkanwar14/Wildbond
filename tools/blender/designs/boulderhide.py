@@ -1,12 +1,13 @@
 # Boulderhide, the World-Bearer (docs/designs/tusk-line.md): Tuskit's pebble shell grown into a
 # small mountain range carried on its back, like the Diggajas, the elephants of the directions
 # that hold up the world. A gold forehead ornament marks it as one of them.
-from mathutils import Vector as V
+from mathutils import Vector as V, noise
 import elephant_common as E
 
 VOXEL = 0.012
-BODY, BELLY, BACK = '#86705c', '#e2cca8', '#4e3f34'
-STONE, STONE_DK, SNOW, GOLD, NAIL, INNER = '#8c857a', '#6a645b', '#f4f4f0', '#e8b84a', '#f2e4c8', '#d9a98a'
+BODY, BELLY, BACK = '#6a5646', '#b9a283', '#3d3129'
+IVORY = '#f1e6cc'
+STONE, STONE_DK, SNOW, GOLD, NAIL, INNER = '#8c857a', '#5f5a52', '#f4f4f0', '#e8b84a', '#efe2c4', '#8a6a58'
 graph = E.graph
 
 
@@ -26,6 +27,18 @@ def blobs(ctx):
 
 def brushes(ctx):
     return E.head_brushes(ctx)
+
+
+def fronds(ctx):
+    return E.tusks(ctx, IVORY)
+
+
+def displace(ctx, p, n):
+    # Crags: faceted, broken rock on the mountains (layered noise, sharpened), nothing elsewhere.
+    if p.z > 0.8 and abs(p.x) < 0.34 and -0.34 < p.y < 0.46:
+        f = noise.noise(p * 11) * 0.6 + noise.noise(p * 25) * 0.4
+        return -abs(f) * 0.03 + 0.012
+    return 0.0
 
 
 def paint(ctx, p, n):

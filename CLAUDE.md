@@ -385,6 +385,9 @@ scripts/       headless real-GPU checks (browser.mjs)
   blobs, brushes, fronds, paint(p,n)->colour or (colour, glow)) -> build_creature.py -> bake.py (colour, normal,
   glow maps) -> public/models. Glow map drives emissive in modelMaterial. Embercoil (Salamander Elemental) and
   Scaldrin (Steam Kappa) approved and live; their designs are the concept ids embercoil_b / scaldrin_a.
+- **Evolution look rule (2026-09-26):** Arnav: mid-stage evos must look "a little cool", not baby-cute. Base
+  forms keep big eyes + smile; stage 2 gets `faceIdle` (half lids, lowered brow, no smile, see face.js), smaller
+  eyes (~0.8), a brow shelf instead of cheek puffs, a strong signature (tusks, crags), darker palette.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

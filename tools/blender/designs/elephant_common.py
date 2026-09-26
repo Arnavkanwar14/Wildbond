@@ -43,8 +43,8 @@ def head_blobs(ctx):
         ('neckMass', (0, -0.43, 0.74), (0.26, 0.2, 0.24)),
         # The head sits just behind the game's eyes, so they rest on its surface.
         ('head', (0, e.y + 0.33, e.z - 0.03), (0.3, 0.31, 0.29)),
-        ('cheekL', (0.2, e.y + 0.2, e.z - 0.19), (0.12, 0.1, 0.1)),
-        ('cheekR', (-0.2, e.y + 0.2, e.z - 0.19), (0.12, 0.1, 0.1)),
+        # A heavier skull: a brow shelf over the eyes instead of chubby cheeks.
+        ('browShelf', (0, e.y + 0.14, e.z + 0.1), (0.27, 0.12, 0.08)),
     ]
     # Ear flaps: wide, thin, standing out from the sides of the head.
     for s in (1, -1):
@@ -52,7 +52,7 @@ def head_blobs(ctx):
     # Three round toenails at the front of each foot.
     for x, y in ((0.26, -0.32), (-0.26, -0.32), (0.25, 0.28), (-0.25, 0.28)):
         for k in (-1, 0, 1):
-            out.append(('nail', (x + k * 0.075, y - 0.11 + abs(k) * 0.03, 0.06), (0.055, 0.05, 0.05)))
+            out.append(('nail', (x + k * 0.075, y - 0.09 + abs(k) * 0.03, 0.06), (0.05, 0.045, 0.045)))
     return out
 
 
@@ -60,7 +60,18 @@ def head_brushes(ctx):
     out = []
     for s in (1, -1):
         ey = ctx['eyes'][s]
-        out.append((ey + V((0.02 * s, 0.04, 0.09)), 0.09, 0.028))   # brow
+        out.append((ey + V((0.02 * s, 0.03, 0.08)), 0.1, 0.045))    # heavy brow ridge
+        out.append((ey + V((0.1 * s, 0.06, -0.08)), 0.1, -0.02))   # lean cheek under the eye
+    return out
+
+
+def tusks(ctx, color):
+    """Two big ivory tusks from either side of the trunk root, sweeping down, out and up."""
+    e, out = eyes_mid(ctx), []
+    for s in (1, -1):
+        root = V((0.1 * s, e.y + 0.02, e.z - 0.2))
+        pts = [root, root + V((0.05 * s, -0.12, -0.14)), root + V((0.1 * s, -0.27, -0.13)), root + V((0.11 * s, -0.36, 0.0))]
+        out.append({'pts': [tuple(p) for p in pts], 'radii': [0.045, 0.04, 0.028, 0.006], 'root': color, 'tip': color, 'glow': 0.0})
     return out
 
 

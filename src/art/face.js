@@ -33,6 +33,8 @@ function attach(bone, mesh, at, quat = new THREE.Quaternion()) {
  * @param {object} spec the species
  */
 export function buildFace(rig, eyes, mats, spec, bodyGeo = null) {
+  // `faceIdle` overrides the resting expression: evolved forms rest stern, not smiling.
+  const idle = { ...cfg.expressions.idle, ...(spec.faceIdle || {}) };
   const plan = { ...cfg.plans.default, ...(cfg.plans[spec.plan] || {}), ...(spec.face || {}) };
   const bone = rig.bones.get(eyes.bone);
   rig.root.updateMatrixWorld(true);
@@ -84,8 +86,8 @@ export function buildFace(rig, eyes, mats, spec, bodyGeo = null) {
   const open = attach(bone, new THREE.Mesh(openGeo, inkMaterial()), mouthAt.clone().add(V(0, -size * 0.1, 0)), mouthQuat);
   for (const m of [line, open, ...brows]) m.castShadow = false;
 
-  const pose = { ...cfg.expressions.idle };
-  let target = cfg.expressions.idle;
+  const pose = { ...idle };
+  let target = idle;
   let holdUntil = -1;
   let last = null;
   let now = 0;
@@ -115,7 +117,7 @@ export function buildFace(rig, eyes, mats, spec, bodyGeo = null) {
 
   return {
     express(name, hold = 0) {
-      target = cfg.expressions[name] || cfg.expressions.idle;
+      target = cfg.expressions[name] || idle;
       holdUntil = hold > 0 ? now + hold : -1;
     },
     /** `time` is the creature's running clock in seconds. */
@@ -123,7 +125,7 @@ export function buildFace(rig, eyes, mats, spec, bodyGeo = null) {
       const dt = last === null ? 0 : Math.max(0, Math.min(0.1, time - last));
       last = time;
       now += dt;
-      if (holdUntil >= 0 && now >= holdUntil) { target = cfg.expressions.idle; holdUntil = -1; }
+      if (holdUntil >= 0 && now >= holdUntil) { target = idle; holdUntil = -1; }
       const k = 1 - Math.exp(-dt / cfg.easeSeconds);
       for (const key of ['lid', 'brow', 'browLift', 'curve', 'mouthOpen']) pose[key] = ease(pose[key], target[key], k);
       nextBlink -= dt;
