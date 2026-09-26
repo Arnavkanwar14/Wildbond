@@ -366,6 +366,11 @@ scripts/       headless real-GPU checks (browser.mjs)
   `sh tools/blender/rebuild.sh <id>` (dev server up). Serpent plan gained headShape/snout/eyeSpread/eyeForward,
   hornSize (swept horns), tailFlame (glow); quadruped gained stoneCap. Tuskit cheek tufts removed (outlined locks
   read as dark scribbles on a brown body). Next key creatures: the six stage-2 forms and Vaelgrim.
+- **Concept-first redesign (2026-09-26):** Arnav: polishing the old designs was not enough ("only texture and detail
+  improved"). New rule: each key creature gets 3 concept blockouts in data/concepts.json (dev-only, merged in
+  creatures.js when import.meta.env.DEV), reviewed with scripts/concepts.py, before any Blender build.
+  Cinderlet direction chosen: A "Hearth Newt" (lowbody plan: ember axolotl gills, kettle coals, raised chest,
+  toes, tail flame) -> concept cinderlet_a2 under review. Its evolutions (Embercoil, Scaldrin) must follow.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

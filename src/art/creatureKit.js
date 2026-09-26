@@ -86,6 +86,20 @@ export function addEyes(add, centre, size, spread, bones, { outward = 0, anime =
   }
 }
 
+/**
+ * A fire signature: a glowing teardrop with three tongues licking up and back, `size` m tall,
+ * at `at`, riding `bones`. `lean` tips it back (radians).
+ */
+export function addFlame(add, at, size, bones, color, lean = 0.35) {
+  add('glow', solid(ellipsoid(size * 0.45, size * 0.55, size * 0.45, at.x, at.y + size * 0.35, at.z - size * 0.1, 12), color), bones, 8);
+  for (let i = 0; i < 3; i += 1) {
+    const a = (i - 1) * 0.5;
+    const tongue = new THREE.ConeGeometry(size * (0.32 - Math.abs(a) * 0.1), size * (1.5 - Math.abs(a) * 0.5), 8).translate(0, size * 0.7, 0);
+    tongue.rotateZ(a).rotateX(-lean).translate(at.x, at.y + size * 0.45, at.z - size * 0.1);
+    add('glow', solid(tongue, color), bones, 8);
+  }
+}
+
 /** Orients a +Y-pointing primitive along `dir` and moves it to `at`. */
 export function aim(geo, dir, at) {
   geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.clone().normalize()));

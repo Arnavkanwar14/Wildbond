@@ -1,0 +1,202 @@
+{
+  "_comment": "Design concepts (dev only, merged into the creature builder when import.meta.env.DEV): quick blockouts of alternative designs for review before a species is rebuilt. Review: WILDBOND_IDS=<id> node scripts/browser.mjs scripts/checks/review.mjs",
+  "species": {
+    "cinderlet_a": {
+      "name": "Hearth Newt",
+      "type": "fire",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.46,
+        "hip": 0.07,
+        "girth": 0.17,
+        "headSize": 0.2,
+        "eyeSize": 1.35,
+        "leg": 0.1,
+        "legGirth": 0.055,
+        "sprawl": 0.1,
+        "tail": 0.36
+      },
+      "colors": {
+        "body": "#e0521f",
+        "belly": "#ffd79a",
+        "back": "#3a1c14",
+        "accent": "#ffb53a",
+        "eye": "#ffb53a",
+        "rim": "#ff8a3a",
+        "glow": "#ffa12a"
+      },
+      "parts": {
+        "coals": 5,
+        "paddleTail": true,
+        "tailFlame": 0.08
+      },
+      "eyes": {
+        "ring": "#7a2a0a",
+        "pupil": "#1a0a05"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.5,
+      "glowAccent": 0.2
+    },
+    "cinderlet_b": {
+      "name": "Kettle Wyrm",
+      "type": "fire",
+      "plan": "serpent",
+      "skin": "smooth",
+      "size": {
+        "length": 1.0,
+        "girth": 0.17,
+        "float": 0.52,
+        "headSize": 0.165,
+        "eyeSize": 1.3
+      },
+      "colors": {
+        "body": "#d2461e",
+        "belly": "#ffd28a",
+        "back": "#6e1c0c",
+        "accent": "#ffb23b",
+        "eye": "#ffb23b",
+        "rim": "#ff8a3a",
+        "glow": "#ffa630"
+      },
+      "parts": {
+        "whiskers": 0.22,
+        "hornSize": 1.4,
+        "hornNubs": true,
+        "headShape": [
+          0.95,
+          0.9,
+          1.0
+        ],
+        "snout": 1.1,
+        "eyeSpread": 0.46,
+        "eyeForward": 0.7,
+        "tailFlame": 0.1,
+        "flameMane": 5,
+        "backFins": 0,
+        "stripes": 5
+      },
+      "eyes": {
+        "ring": "#7a2a0a",
+        "pupil": "#1a0a05"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.5,
+      "glowAccent": 0.25
+    },
+    "cinderlet_c": {
+      "name": "Ember Drake",
+      "type": "fire",
+      "plan": "quadruped",
+      "skin": "smooth",
+      "size": {
+        "length": 0.5,
+        "hip": 0.24,
+        "girth": 0.17,
+        "headSize": 0.24,
+        "eyeSize": 1.3,
+        "leg": 0.22,
+        "legGirth": 0.08,
+        "paw": 0.08,
+        "neck": 0.09,
+        "tail": 0.5,
+        "ear": 0.1
+      },
+      "colors": {
+        "body": "#d84a20",
+        "belly": "#ffd08a",
+        "back": "#5a1a0c",
+        "accent": "#ffb23b",
+        "eye": "#ffb23b",
+        "rim": "#ff8a3a",
+        "glow": "#ffa630"
+      },
+      "parts": {
+        "pointedEars": true,
+        "horns": 0.16,
+        "wingNubs": 0.2,
+        "tailFlame": 0.09,
+        "snout": 0.9,
+        "headShape": [
+          1.05,
+          0.95,
+          1.0
+        ]
+      },
+      "eyes": {
+        "ring": "#7a2a0a",
+        "pupil": "#1a0a05"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.5,
+      "glowAccent": 0.2
+    },
+    "cinderlet_a2": {
+      "name": "Hearth Newt v2",
+      "type": "fire",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.44,
+        "hip": 0.1,
+        "girth": 0.18,
+        "headSize": 0.245,
+        "eyeSize": 1.45,
+        "leg": 0.14,
+        "legGirth": 0.065,
+        "sprawl": 0.1,
+        "tail": 0.36
+      },
+      "colors": {
+        "body": "#e3561f",
+        "belly": "#ffdca0",
+        "back": "#3a1c14",
+        "accent": "#ffb53a",
+        "eye": "#ffb53a",
+        "rim": "#ff8a3a",
+        "glow": "#ffa12a",
+        "speckle": "#4a1e10"
+      },
+      "parts": {
+        "coals": 3,
+        "coalSize": 1.35,
+        "paddleTail": true,
+        "tailFlame": 0.12,
+        "emberGills": 0.62,
+        "chestLift": 0.05,
+        "eyeUp": 0.42,
+        "eyeSpread": 0.47,
+        "toes": 3,
+        "speckles": 10
+      },
+      "eyes": {
+        "ring": "#7a2a0a",
+        "pupil": "#1a0a05"
+      },
+      "finish": {
+        "roughness": 0.8,
+        "sheen": 0.05,
+        "specular": 0.12
+      },
+      "rim": 0.12,
+      "eyeGlow": 0.5,
+      "glowAccent": 0.2
+    }
+  }
+}

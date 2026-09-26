@@ -3,7 +3,7 @@
 // parameters make each one its own animal.
 import * as THREE from 'three/webgpu';
 import {
-  V, ellipsoid, solid, paint, addEyes, emptyPieces, adder, creatureMaterials, aim,
+  V, ellipsoid, solid, paint, addEyes, emptyPieces, adder, creatureMaterials, aim, addFlame,
   defineSkeleton, assemble, rot, pos, clip, tube,
 } from '../creatureKit.js';
 
@@ -28,7 +28,8 @@ export function lowbody(spec) {
   const specs = [
     { name: 'root', parent: null, offset: [0, 0, 0], tail: [0, 0.05, 0] },
     { name: 'hips', parent: 'root', offset: [0, H + G * 0.35, -L * 0.3] },
-    { name: 'chest', parent: 'hips', offset: [0, frog ? G * 0.3 : 0.01, L * 0.58] },
+    // `chestLift` raises the front half: head held up, curious, instead of flat to the ground.
+    { name: 'chest', parent: 'hips', offset: [0, (frog ? G * 0.3 : 0.01) + (P.chestLift || 0), L * 0.58] },
     { name: 'head', parent: 'chest', offset: [0, HS * 0.25 + (frog ? G * 0.05 : 0), G * 0.55 + HS * 0.5], tail: [0, 0, HS * 1.2] },
     { name: 'jaw', parent: 'head', offset: [0, -HS * 0.38, HS * 0.15], tail: [0, -HS * 0.05, HS * 0.8] },
   ];
@@ -85,7 +86,7 @@ export function lowbody(spec) {
     }
   }
   if (frog) addEyes(add, headC.clone().add(V(0, HS * 0.62, HS * 0.1)), HS * 0.3 * (S.eyeSize || 1), HS * 0.55, ['head']);
-  else addEyes(add, headC.clone().add(V(0, HS * 0.26, HS * 0.62)), HS * 0.24 * (S.eyeSize || 1), HS * 0.5, ['head']);
+  else addEyes(add, headC.clone().add(V(0, HS * (P.eyeUp || 0.26), HS * 0.62)), HS * 0.24 * (S.eyeSize || 1), HS * (P.eyeSpread || 0.5), ['head'], { anime: spec.eyes || null });
 
   // Tail: tapering, or a flattened paddle for a swimmer.
   if (tailSegs) {
@@ -107,6 +108,13 @@ export function lowbody(spec) {
       add('body', paint(tube(pts, [lg * 1.3 * big, lg * big, lg * 0.8 * big, lg * 0.62], { radial: 10, samples: 14 }), spec.colors, { backAmount: 0.35 }), [up, lo, ft, pre === 'f' ? 'chest' : 'hips'], 4);
       const f = W(ft);
       add('body', paint(ellipsoid(lg * 1.4, lg * 0.42, lg * 1.7, f.x, lg * 0.4, f.z + lg * 0.9, 12), { ...spec.colors, body: spec.colors.back }, { backAmount: 0.2 }), [ft], 8);
+      if (P.toes) {
+        // Stubby round toes fanned at the front of each foot.
+        for (let k = 0; k < P.toes; k += 1) {
+          const a = (k / Math.max(1, P.toes - 1) - 0.5) * 1.3;
+          add('body', solid(ellipsoid(lg * 0.42, lg * 0.36, lg * 0.5, f.x + Math.sin(a) * lg * 1.35, lg * 0.36, f.z + lg * 0.9 + Math.cos(a) * lg * 1.55, 10), spec.colors.belly), [ft], 8);
+        }
+      }
     }
   }
 
@@ -199,6 +207,32 @@ export function lowbody(spec) {
       add('accent', solid(spike, spec.colors.back), [t < 0.5 ? 'hips' : 'chest'], 6);
     }
   }
+  if (P.emberGills) {
+    // Axolotl fronds sweeping back from behind the cheeks, each ending in a glowing ember: a
+    // small crown of flame that reads from any side.
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 3; i += 1) {
+        const base = headC.clone().add(V(s * HS * 0.8, HS * (0.3 - i * 0.24), -HS * 0.12));
+        const len = HS * P.emberGills * (1 - Math.abs(i - 1) * 0.18);
+        const dir = V(s * 1.0, 0.6 - i * 0.4, -0.22).normalize();   // outward, so they frame the face
+        const mid = base.clone().addScaledVector(dir, len * 0.55).add(V(0, len * 0.12, 0));
+        const tip = base.clone().addScaledVector(dir, len).add(V(0, len * 0.28, 0));
+        add('accent', solid(tube([base, mid, tip], [HS * 0.09, HS * 0.075, HS * 0.05], { radial: 8, samples: 10 }), spec.colors.back), ['head'], 8);
+        add('glow', solid(ellipsoid(HS * 0.1, HS * 0.13, HS * 0.1, tip.x, tip.y + HS * 0.03, tip.z, 10), spec.colors.accent), ['head'], 8);
+      }
+    }
+  }
+  if (P.coals) {
+    // A ridge of glowing coals down the back, each set in a dark cup: the kettle, humming.
+    for (let k = 0; k < P.coals; k += 1) {
+      const t = k / Math.max(1, P.coals - 1);
+      const at = along(0.1 + t * 0.8).add(V(0, G * 0.82, 0));
+      const r = G * (0.2 + 0.12 * Math.sin(t * Math.PI)) * (P.coalSize || 1);
+      add('accent', solid(ellipsoid(r * 1.25, r * 0.55, r * 1.25, at.x, at.y, at.z, 10), spec.colors.back), [t < 0.5 ? 'hips' : 'chest'], 8);
+      add('glow', solid(ellipsoid(r, r * 0.7, r, at.x, at.y + r * 0.35, at.z, 10), spec.colors.accent), [t < 0.5 ? 'hips' : 'chest'], 8);
+    }
+  }
+  if (P.tailFlame && tailSegs) addFlame(add, W(`tail${tailSegs - 1}`).add(V(0, 0, -S.tail / tailSegs)), P.tailFlame, [`tail${tailSegs - 1}`], spec.colors.accent);
   if (P.magma) {
     for (let k = 0; k < 10; k += 1) {
       const t = 0.1 + rng() * 0.8;

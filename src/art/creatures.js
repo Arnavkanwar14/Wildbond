@@ -6,12 +6,13 @@
 import * as THREE from 'three/webgpu';
 import data from '../../data/creatures.json';
 import wildData from '../../data/creatures-wild.json';
+import conceptData from '../../data/concepts.json';
 import { moth } from './plans/moth.js';
 import { puff } from './plans/puff.js';
 import { mushroom } from './plans/mushroom.js';
 import { lowbody } from './plans/lowbody.js';
 import {
-  V, ellipsoid, solid, paint, addEyes, emptyPieces, adder, creatureMaterials,
+  V, ellipsoid, solid, paint, addEyes, emptyPieces, adder, creatureMaterials, addFlame,
   defineSkeleton, assemble, rot, pos, clip, tube, aim,
 } from './creatureKit.js';
 import { mulberry32 } from '../world/noise.js';
@@ -78,16 +79,13 @@ function serpent(spec) {
     }
   }
   addEyes(add, headPos.clone().add(V(0, headSize * 0.22, headSize * (P.eyeForward || 0.58))), headSize * 0.24 * (spec.size.eyeSize || 1), headSize * (P.eyeSpread || 0.55), ['head'], { anime: spec.eyes || null });
-  if (P.tailFlame) {
-    // The fire signature: a flame at the tail tip, a glowing teardrop licking upward.
-    const tip = spinePts[0];
-    const f = P.tailFlame;
-    add('glow', solid(ellipsoid(f * 0.45, f * 0.55, f * 0.45, tip.x, tip.y + f * 0.35, tip.z - f * 0.1, 12), spec.colors.accent), ['s0'], 8);
-    for (let i = 0; i < 3; i += 1) {
-      const a = (i - 1) * 0.5;
-      const flame = new THREE.ConeGeometry(f * (0.32 - Math.abs(a) * 0.1), f * (1.5 - Math.abs(a) * 0.5), 8).translate(0, f * 0.7, 0);
-      flame.rotateZ(a).rotateX(-0.35).translate(tip.x, tip.y + f * 0.45, tip.z - f * 0.1);
-      add('glow', solid(flame, spec.colors.accent), ['s0'], 8);
+  if (P.tailFlame) addFlame(add, spinePts[0], P.tailFlame, ['s0'], spec.colors.accent);
+  if (P.flameMane) {
+    // A mane of small flames over the crown and down the back of the head.
+    for (let i = 0; i < P.flameMane; i += 1) {
+      const t = i / Math.max(1, P.flameMane - 1);
+      const at = headPos.clone().add(V((t - 0.5) * headSize * 0.9, headSize * (0.55 - Math.abs(t - 0.5) * 0.3), -headSize * (0.35 + Math.abs(t - 0.5) * 0.2)));
+      addFlame(add, at, headSize * (0.55 - Math.abs(t - 0.5) * 0.35), ['head'], spec.colors.accent, 0.9);
     }
   }
 
@@ -324,6 +322,20 @@ function quadruped(spec) {
   const bushy = spec.type === 'wind';
   const fluff = P.tailFluff || 1;
   add('body', paint(tube(tailPts, (bushy ? [0.03, 0.05, 0.07, 0.01] : [0.025, 0.02, 0.014, 0.004]).map((r) => r * fluff), { radial: 10, samples: 14 }), spec.colors), ['tail0', 'tail1', 'hips'], 4);
+  if (P.tailFlame) addFlame(add, tailPts[3], P.tailFlame, ['tail1'], spec.colors.accent);
+  if (P.wingNubs) {
+    // Little dragon wings: three fingers of a fan per side on the shoulders, too small to fly.
+    for (const s of [-1, 1]) {
+      const root = W('chest').add(V(s * S.girth * 0.5, S.girth * 0.75, -S.girth * 0.1));
+      for (let k = 0; k < 3; k += 1) {
+        const dir = V(s * (0.9 - k * 0.15), 0.55 + k * 0.25, -0.45 - k * 0.2).normalize();
+        const len = P.wingNubs * (1 - k * 0.2);
+        const blade = new THREE.ConeGeometry(S.girth * 0.22, len, 5).translate(0, len / 2, 0);
+        blade.scale(1, 1, 0.3);
+        add('accent', solid(aim(blade, dir, root), k ? spec.colors.back : spec.colors.accent), ['chest'], 8);
+      }
+    }
+  }
   if (P.tailTip) {
     const tip = W('tail1').lerp(tailPts[3], 0.75);
     add('body', solid(ellipsoid(0.05 * fluff, 0.07 * fluff, 0.06 * fluff, tip.x, tip.y, tip.z, 14), spec.colors.belly), ['tail1'], 6);
@@ -527,7 +539,8 @@ function quadruped(spec) {
 const PLANS = { serpent, quadruped, moth, puff, mushroom, lowbody };
 
 // Starter lines and the wild roster live in separate files; the builder sees one roster.
-const ALL = { ...data.species, ...wildData.species };
+// Design concepts (data/concepts.json) are dev-only blockouts for review, never in the game.
+const ALL = { ...data.species, ...wildData.species, ...(import.meta.env?.DEV ? conceptData.species : {}) };
 // Each spec knows its own id (skin patterns look it up); stamped once so the objects - which key
 // the per-species material and sculpt caches - stay the same objects.
 for (const [id, s] of Object.entries(ALL)) s.id = id;
