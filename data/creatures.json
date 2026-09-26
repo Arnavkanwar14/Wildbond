@@ -101,9 +101,9 @@
         "collar": true,
         "windFlecks": 6,
         "bigPaws": 1.15,
-        "cheekTufts": 3,
+        "cheekTufts": 2,
         "crest": 3,
-        "chestRuff": 5,
+        "chestRuff": 3,
         "innerEars": true,
         "socks": true,
         "tailTip": true,
@@ -115,8 +115,10 @@
           0.95
         ],
         "chain": 4,
-        "backFluff": 5,
-        "elbowTufts": true
+        "elbowTufts": true,
+        "cheekScale": 0.55,
+        "cheekColor": "body",
+        "ruffScale": 0.5
       },
       "rim": 0.12,
       "eyeGlow": 0.5,

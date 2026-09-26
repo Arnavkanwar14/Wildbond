@@ -8,7 +8,7 @@ export async function exportCreature(id) {
   const locks = [];
   captureLocks(locks);
   let c;
-  try { c = buildCreature(id); } finally { captureLocks(null); }
+  try { c = buildCreature(id, { authored: false }); } finally { captureLocks(null); }
   c.group.traverse((o) => {
     if (!o.isMesh) return;
     if (o.material === c.mats.body && !o.userData.outline) { o.material = new THREE.MeshStandardMaterial({ vertexColors: true }); o.name = 'body'; }

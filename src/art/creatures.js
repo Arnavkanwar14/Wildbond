@@ -229,7 +229,10 @@ function quadruped(spec) {
       for (let i = 0; i < P.cheekTufts; i += 1) {
         const k = i / Math.max(1, P.cheekTufts - 1);
         const at = h.clone().add(V(s * S.headSize * 0.78, -S.headSize * (0.15 + k * 0.35), S.headSize * (0.05 - k * 0.2)));
-        lock(at, V(s * 1, -0.25 - k * 0.45, -0.35), S.headSize * (0.62 - k * 0.15), S.headSize * 0.15, spec.colors.belly, ['head']);
+        // `cheekScale` shrinks the tufts; `cheekColor` picks a colour key (the head's own colour
+        // reads as fluffy cheeks, the pale one as a beard).
+        const cs = P.cheekScale || 1;
+        lock(at, V(s * 1, -0.25 - k * 0.45, -0.35), S.headSize * (0.62 - k * 0.15) * cs, S.headSize * 0.15 * cs, spec.colors[P.cheekColor || 'belly'], ['head']);
       }
     }
   }
@@ -261,7 +264,9 @@ function quadruped(spec) {
     const c = W('chest').lerp(W('neck'), 0.5).add(V(0, -S.girth * 0.15, S.girth * 0.75));
     for (let i = 0; i < P.chestRuff; i += 1) {
       const a = (i / Math.max(1, P.chestRuff - 1) - 0.5) * 1.6;
-      lock(c.clone().add(V(Math.sin(a) * S.girth * 0.55, -Math.abs(a) * S.girth * 0.2, 0)), V(Math.sin(a) * 0.5, -0.8, 0.6), S.girth * 0.85, S.girth * 0.28, spec.colors.belly, ['chest', 'neck']);
+      // `ruffScale` < 1 makes a short, wide bib instead of long hanging fingers.
+      const rs = P.ruffScale || 1;
+      lock(c.clone().add(V(Math.sin(a) * S.girth * 0.55, -Math.abs(a) * S.girth * 0.2, 0)), V(Math.sin(a) * 0.5, -0.8, 0.6), S.girth * 0.85 * rs, S.girth * 0.28 * (0.6 + rs * 0.4) / Math.max(0.6, rs), spec.colors.belly, ['chest', 'neck']);
     }
   }
 
@@ -647,14 +652,14 @@ function useModel(built, spec, gltf) {
   built.modelMesh = mesh;
 }
 
-/** Builds one creature by species id. */
-export function buildCreature(id) {
+/** Builds one creature by species id. `authored: false` skips its model (the Blender export). */
+export function buildCreature(id, { authored = true } = {}) {
   const spec = ALL[id];
   if (!spec) throw new Error(`unknown species "${id}"`);
   const plan = PLANS[spec.plan];
   if (!plan) throw new Error(`no body plan "${spec.plan}" for ${id}`);
   const built = plan(spec);
-  if (models.has(id)) useModel(built, spec, models.get(id));
+  if (models.has(id) && authored) useModel(built, spec, models.get(id));
   // Outlines on the body only: on thin accent parts (filaments, quills, whiskers) they read as
   // scribbles. Eyes, wings and glow stay clean.
   const outlined = [];
