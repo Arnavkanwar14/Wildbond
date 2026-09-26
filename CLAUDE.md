@@ -361,6 +361,11 @@ scripts/       headless real-GPU checks (browser.mjs)
   to the procedural skeleton by bone name. Eyes/face/chain stay procedural. Review: scripts/checks/review.mjs +
   scripts/sheet.py. Gotcha: a check's own import('/src/art/creatures.js') is a separate module instance - call
   preloadModels() there too. Waiting on Arnav's verdict (authored vs procedural) before other species.
+- **Cinderlet + Tuskit authored (2026-09-26):** Arnav approved the Blender route for key creatures. Scripts are now
+  per-species via `authoring` in creatures.json ({nose, surface: fur|scales, grooves}); run
+  `sh tools/blender/rebuild.sh <id>` (dev server up). Serpent plan gained headShape/snout/eyeSpread/eyeForward,
+  hornSize (swept horns), tailFlame (glow); quadruped gained stoneCap. Tuskit cheek tufts removed (outlined locks
+  read as dark scribbles on a brown body). Next key creatures: the six stage-2 forms and Vaelgrim.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,

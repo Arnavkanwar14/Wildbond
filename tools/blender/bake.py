@@ -22,7 +22,8 @@ LOCK_RATIO = 0.18
 
 bpy.ops.wm.open_mainfile(filepath=HI)
 ob = bpy.data.objects
-hi, base, locks, nose = ob[f'{ID}_hi'], ob[f'{ID}_base'], ob[f'{ID}_locks'], ob['nose']
+hi, base, locks, nose = ob[f'{ID}_hi'], ob[f'{ID}_base'], ob.get(f'{ID}_locks'), ob.get('nose')
+extras = [o for o in (locks, nose) if o]
 src = max((o for o in ob if o.type == 'MESH' and o.name.startswith('body')), key=lambda o: len(o.data.vertices))
 arm = next(o for o in ob if o.type == 'ARMATURE')
 
@@ -46,20 +47,25 @@ dec = lo_body.modifiers.new('dec', 'DECIMATE')
 dec.ratio = min(1.0, BODY_FACES / len(lo_body.data.polygons))
 only(lo_body)
 bpy.ops.object.modifier_apply(modifier='dec')
-lo_locks = dup(locks, 'lo_locks')
-dec = lo_locks.modifiers.new('dec', 'DECIMATE')
-dec.ratio = LOCK_RATIO
-only(lo_locks)
-bpy.ops.object.modifier_apply(modifier='dec')
-lo_nose = dup(nose, 'lo_nose')
-only(lo_body, lo_locks, lo_nose, active=lo_body)
-bpy.ops.object.join()
+parts = [lo_body]
+if locks:
+    lo_locks = dup(locks, 'lo_locks')
+    dec = lo_locks.modifiers.new('dec', 'DECIMATE')
+    dec.ratio = LOCK_RATIO
+    only(lo_locks)
+    bpy.ops.object.modifier_apply(modifier='dec')
+    parts.append(lo_locks)
+if nose:
+    parts.append(dup(nose, 'lo_nose'))
+only(*parts, active=lo_body)
+if len(parts) > 1:
+    bpy.ops.object.join()
 lo = bpy.context.active_object
 lo.vertex_groups.clear()
 for m in list(lo.modifiers):
     lo.modifiers.remove(m)
 lo.data.shade_smooth()
-for o in (lo, hi, locks, nose):
+for o in [lo, hi, *extras]:
     o.hide_render = False
 print('[bake] low mesh', len(lo.data.vertices), 'verts', sum(len(p.vertices) - 2 for p in lo.data.polygons), 'tris')
 
@@ -109,7 +115,7 @@ bake.margin = 6
 
 def bake_into(node, kind, **kw):
     nt.nodes.active = node
-    only(hi, locks, nose, lo, active=lo)
+    only(hi, *extras, lo, active=lo)
     bpy.ops.object.bake(type=kind, **kw)
 
 bake_into(col_node, 'DIFFUSE', pass_filter={'COLOR'})

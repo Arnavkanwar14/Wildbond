@@ -59,18 +59,37 @@ function serpent(spec) {
   const radius = (t) => girth * (0.05 + 0.95 * Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.6) * (1 - 0.35 * THREE.MathUtils.smoothstep(t, 0.75, 1)));
   add('body', paint(tube(bodyPts, radius, { radial: 14, samples: 48, flatten: 0.86 }), spec.colors, { stripes: spec.parts.stripes }), [...spineNames, 'head'], 3);
 
-  // Head: skull, snout, horn nubs, eyes.
-  add('body', paint(ellipsoid(headSize * 0.9, headSize * 0.72, headSize * 1.05, headPos.x, headPos.y, headPos.z), spec.colors), ['head'], 8);
-  add('body', paint(ellipsoid(headSize * 0.55, headSize * 0.42, headSize * 0.7, headPos.x, headPos.y - headSize * 0.18, headPos.z + headSize * 0.85), spec.colors), ['head'], 8);
-  if (spec.parts.hornNubs) {
+  // Head: skull, snout, horn nubs, eyes. `headShape` scales the skull, `snout` the snout, and
+  // `eyeSpread` < 0.55 turns the eyes from the sides of the head toward the front.
+  const P = spec.parts;
+  const [hx, hy, hz] = P.headShape || [1, 1, 1];
+  const sn = P.snout || 1;
+  add('body', paint(ellipsoid(headSize * 0.9 * hx, headSize * 0.72 * hy, headSize * 1.05 * hz, headPos.x, headPos.y, headPos.z), spec.colors), ['head'], 8);
+  add('body', paint(ellipsoid(headSize * 0.55 * sn, headSize * 0.42 * sn, headSize * 0.7 * sn, headPos.x, headPos.y - headSize * 0.18, headPos.z + headSize * (0.85 + (sn - 1) * 0.3)), spec.colors), ['head'], 8);
+  if (P.hornNubs) {
     for (const s of [-1, 1]) {
-      const horn = new THREE.ConeGeometry(headSize * 0.16, headSize * 0.6, 8);
-      horn.rotateX(-0.9);
-      horn.translate(headPos.x + s * headSize * 0.45, headPos.y + headSize * 0.62, headPos.z - headSize * 0.35);
+      // `hornSize` > 1 grows the nubs into small swept-back horns.
+      const hs = P.hornSize || 1;
+      const b = headPos.clone().add(V(s * headSize * 0.42, headSize * 0.55, -headSize * 0.3));
+      const horn = hs > 1
+        ? tube([b, b.clone().add(V(s * headSize * 0.1 * hs, headSize * 0.25 * hs, -headSize * 0.25 * hs)), b.clone().add(V(s * headSize * 0.14 * hs, headSize * 0.32 * hs, -headSize * 0.55 * hs))], [headSize * 0.15, headSize * 0.1, 0.003], { radial: 10, samples: 12 })
+        : new THREE.ConeGeometry(headSize * 0.16, headSize * 0.6, 8).rotateX(-0.9).translate(b.x + 0 * s, b.y + headSize * 0.07, b.z - headSize * 0.05);
       add('accent', solid(horn, spec.colors.accent), ['head'], 8);
     }
   }
-  addEyes(add, headPos.clone().add(V(0, headSize * 0.22, headSize * 0.58)), headSize * 0.24 * (spec.size.eyeSize || 1), headSize * 0.55, ['head']);
+  addEyes(add, headPos.clone().add(V(0, headSize * 0.22, headSize * (P.eyeForward || 0.58))), headSize * 0.24 * (spec.size.eyeSize || 1), headSize * (P.eyeSpread || 0.55), ['head'], { anime: spec.eyes || null });
+  if (P.tailFlame) {
+    // The fire signature: a flame at the tail tip, a glowing teardrop licking upward.
+    const tip = spinePts[0];
+    const f = P.tailFlame;
+    add('glow', solid(ellipsoid(f * 0.45, f * 0.55, f * 0.45, tip.x, tip.y + f * 0.35, tip.z - f * 0.1, 12), spec.colors.accent), ['s0'], 8);
+    for (let i = 0; i < 3; i += 1) {
+      const a = (i - 1) * 0.5;
+      const flame = new THREE.ConeGeometry(f * (0.32 - Math.abs(a) * 0.1), f * (1.5 - Math.abs(a) * 0.5), 8).translate(0, f * 0.7, 0);
+      flame.rotateZ(a).rotateX(-0.35).translate(tip.x, tip.y + f * 0.45, tip.z - f * 0.1);
+      add('glow', solid(flame, spec.colors.accent), ['s0'], 8);
+    }
+  }
 
   // The carried feature: absurdly long whiskers, curling back along the body.
   for (const side of ['L', 'R']) {
@@ -416,6 +435,14 @@ function quadruped(spec) {
     const top = W('spine').lerp(W('chest'), 0.55).add(V(0, S.girth * 0.9 + (P.hump || 0), 0));
     add('accent', solid(tube([top, top.clone().add(V(0, S.girth * 0.45, -0.01)), top.clone().add(V(0, S.girth * 0.9, -0.02))], [0.018, 0.015, 0.012], { radial: 6, samples: 4 }), '#6b4a2e'), ['chest', 'spine'], 6);
     add('accent', solid(ellipsoid(S.girth * 0.45, S.girth * 0.38, S.girth * 0.45, top.x, top.y + S.girth * 1.05, top.z, 12), spec.colors.accent), ['chest', 'spine'], 6);
+  }
+  if (P.stoneCap) {
+    // A rounded stone set into the crown: the calf that is "heavy as a stone".
+    const c = h.clone().add(V(0, S.headSize * 0.82, -S.headSize * 0.1));
+    const stone = new THREE.DodecahedronGeometry(S.headSize * P.stoneCap, 1);
+    stone.scale(1.15, 0.55, 1);
+    stone.translate(c.x, c.y, c.z);
+    add('accent', solid(stone, '#7d7468'), ['head'], 8);
   }
   if (P.plates) {
     // Stone plates over the back, overlapping like a shell.

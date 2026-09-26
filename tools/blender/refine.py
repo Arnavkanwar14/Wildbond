@@ -13,6 +13,13 @@ from mathutils import Vector, kdtree
 
 ID = sys.argv[sys.argv.index('--') + 1]
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+# Per-species settings: data/creatures*.json `authoring` = { nose: bool, surface: 'fur' | 'scales',
+# grooves: strength multiplier }.
+import json as _json
+_species = {}
+for _f in ('creatures.json', 'creatures-wild.json'):
+    _species.update(_json.load(open(os.path.join(ROOT, 'data', _f), encoding='utf-8'))['species'])
+AUTH = {'nose': False, 'surface': 'fur', 'grooves': 1.0, **_species[ID].get('authoring', {})}
 SRC = os.path.join(ROOT, 'assets', 'creatures', f'{ID}-source.glb')
 OUT = os.path.join(ROOT, 'assets', 'creatures', f'{ID}-hi.blend')
 REVIEW = os.path.join(ROOT, 'review')
@@ -112,8 +119,9 @@ brush(hi, mid + UP * er * 0.7 + FWD * er * 0.2, er * 0.9, -er * 0.14)           
 # The snout tip: the most forward point on the centre line below the eyes. Flatten it a little;
 # the nose itself is a separate dark piece set on it.
 cands = [hi.matrix_world @ v.co for v in hi.data.vertices if abs(v.co.x) < er * 0.3 and mid.z - er * 3.5 < v.co.z < mid.z - er * 0.6]
-nose = min(cands, key=lambda p: p.y)
-brush(hi, nose, er * 0.7, -er * 0.12)
+nose = min(cands, key=lambda p: p.y) if cands else mid - UP * er * 1.5
+if AUTH['nose']:
+    brush(hi, nose, er * 0.7, -er * 0.12)
 smooth(hi, 0.3, 1)
 print('[refine] nose', nose)
 
@@ -130,18 +138,20 @@ def paint_all(obj, rgba):
         d.color = rgba
 
 # --- the nose ------------------------------------------------------------------------------------
-# A rounded inverted triangle: a flattened sphere, wider at the top, pressed onto the snout.
-bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1)
-nz = bpy.context.active_object
-nz.name = 'nose'
-for v in nz.data.vertices:
-    t = (v.co.z + 1) / 2                      # 0 bottom .. 1 top
-    v.co.x *= 0.55 + 0.45 * t
-nz.scale = (er * 0.42, er * 0.2, er * 0.26)
-nz.location = nose + UP * er * 0.18 + FWD * er * 0.12   # proud of the snout, so the bake sees it
-bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-paint_all(nz, hex_rgb('#1a2230'))
-bpy.ops.object.shade_smooth()
+nz = None
+if AUTH['nose']:
+    # A rounded inverted triangle: a flattened sphere, wider at the top, pressed onto the snout.
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=1)
+    nz = bpy.context.active_object
+    nz.name = 'nose'
+    for v in nz.data.vertices:
+        t = (v.co.z + 1) / 2                      # 0 bottom .. 1 top
+        v.co.x *= 0.55 + 0.45 * t
+    nz.scale = (er * 0.42, er * 0.2, er * 0.26)
+    nz.location = nose + UP * er * 0.18 + FWD * er * 0.12   # proud of the snout, so the bake sees it
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    paint_all(nz, hex_rgb('#1a2230'))
+    bpy.ops.object.shade_smooth()
 
 # The smooth body before grooves: tools/blender/bake.py reduces this to the game mesh and bakes
 # the grooved one onto it.
@@ -154,9 +164,9 @@ base.hide_render = True
 # --- fur grooves ---------------------------------------------------------------------------------
 # Elongated Voronoi cells read as combed clumps: stretched along the body on the torso and tail,
 # down the limb on the legs. Masked off the face so the eyes and muzzle stay clean.
-thigh = arm.matrix_world @ arm.data.bones['thighL'].head_local
-leg_top = thigh.z - 0.03
-ears = [(arm.matrix_world @ arm.data.bones[n].head_local, arm.matrix_world @ arm.data.bones[n].tail_local) for n in ('earL', 'earR')]
+bones = arm.data.bones
+leg_top = (arm.matrix_world @ bones['thighL'].head_local).z - 0.03 if 'thighL' in bones else -1e9
+ears = [(arm.matrix_world @ arm.data.bones[n].head_local, arm.matrix_world @ arm.data.bones[n].tail_local) for n in ('earL', 'earR') if n in bones]
 body_g = hi.vertex_groups.new(name='furBody')
 leg_g = hi.vertex_groups.new(name='furLegs')
 for v in hi.data.vertices:
@@ -187,8 +197,26 @@ def grooves(group, stretch, strength, scale):
     bpy.context.view_layer.objects.active = hi
     bpy.ops.object.modifier_apply(modifier=mod.name)
 
-grooves('furBody', (0.05, 1.0, 0.05), 0.0045, 0.35)
-grooves('furLegs', (0.05, 0.05, 1.0), 0.0035, 0.35)
+G = AUTH['grooves']
+if AUTH['surface'] == 'scales':
+    # Scales: the edges between Voronoi cells (F2 - F1) pressed in, cells a little long along the body.
+    tex = bpy.data.textures.new('scales', 'VORONOI')
+    tex.distance_metric = 'DISTANCE'
+    tex.color_mode = 'INTENSITY'
+    tex.weight_1, tex.weight_2 = -1.0, 1.0
+    tex.noise_scale = 0.022
+    tex.contrast = 2.0
+    axis = bpy.data.objects.new('axis_scales', None)
+    bpy.context.collection.objects.link(axis)
+    axis.scale = (1.0, 1.4, 1.0)
+    mod = hi.modifiers.new('scales', 'DISPLACE')
+    mod.texture, mod.texture_coords, mod.texture_coords_object = tex, 'OBJECT', axis
+    mod.strength, mod.mid_level, mod.vertex_group = 0.0035 * G, 0.15, 'furBody'
+    bpy.context.view_layer.objects.active = hi
+    bpy.ops.object.modifier_apply(modifier='scales')
+else:
+    grooves('furBody', (0.05, 1.0, 0.05), 0.0045 * G, 0.35)
+    grooves('furLegs', (0.05, 0.05, 1.0), 0.0035 * G, 0.35)
 smooth(hi, 0.3, 1)
 
 # --- fur locks -----------------------------------------------------------------------------------
@@ -197,6 +225,7 @@ smooth(hi, 0.3, 1)
 import json
 locks = json.load(open(os.path.join(ROOT, 'assets', 'creatures', f'{ID}-locks.json')))
 lock_objs = []
+locks_obj = None
 for i, L in enumerate(locks):
     pts = [Vector((p[0], -p[2], p[1])) for p in L['pts']]
     d0 = (pts[1] - pts[0]).normalized()
@@ -231,15 +260,16 @@ for i, L in enumerate(locks):
     paint_all(ob, hex_rgb(L['hex']))
     ob['bone'] = L['bone']
     lock_objs.append(ob)
-bpy.ops.object.select_all(action='DESELECT')
-for ob in lock_objs:
-    ob.select_set(True)
-bpy.context.view_layer.objects.active = lock_objs[0]
-bpy.ops.object.join()
-locks_obj = bpy.context.active_object
-locks_obj.name = f'{ID}_locks'
-bpy.ops.object.shade_smooth()
-print('[refine] locks', len(locks), 'verts', len(locks_obj.data.vertices))
+if lock_objs:
+    bpy.ops.object.select_all(action='DESELECT')
+    for ob in lock_objs:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = lock_objs[0]
+    bpy.ops.object.join()
+    locks_obj = bpy.context.active_object
+    locks_obj.name = f'{ID}_locks'
+    bpy.ops.object.shade_smooth()
+    print('[refine] locks', len(locks), 'verts', len(locks_obj.data.vertices))
 
 # --- look & review renders -----------------------------------------------------------------------
 mat = bpy.data.materials.new('clay')
@@ -252,7 +282,7 @@ nt.links.new(attr.outputs['Color'], bsdf.inputs['Base Color'])
 bsdf.inputs['Roughness'].default_value = 0.85
 hi.data.materials.clear()
 hi.data.materials.append(mat)
-for extra in (locks_obj, nz):
+for extra in [o for o in (locks_obj, nz) if o]:
     extra.data.materials.clear()
     extra.data.materials.append(mat)
 ref_mat = bpy.data.materials.new('eyes')
