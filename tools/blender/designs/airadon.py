@@ -9,7 +9,7 @@ import elephant_common as E
 VOXEL = 0.012
 BODY, BELLY, BACK = '#aaa396', '#d8d1c2', '#7c756a'
 IVORY, GOLD, GOLD_GLOW = '#f6eed8', '#f0c050', '#c08a10'
-STONE, STONE_DK, SNOW, CLOUD, NAIL, INNER = '#8a8478', '#5a554c', '#f8f8f4', '#f4f6fa', '#f2ead4', '#9a8a7a'
+STONE, STONE_DK, SNOW, CLOUD, NAIL, INNER = '#5e6474', '#3c4050', '#f8f8f4', '#f4f6fa', '#f2ead4', '#9a8a7a'
 SUMMIT = V((0, 0.02, 1.02))
 CLOUD_Z = 0.98
 graph = E.graph
@@ -19,7 +19,7 @@ def blobs(ctx):
     out = E.head_blobs(ctx)
     out += [
         # One great summit with two shoulders, rock heaped round its feet.
-        ('peakSummit', tuple(SUMMIT), (0.3, 0.56)),
+        ('peakSummit', tuple(SUMMIT + V((0, 0, 0.12))), (0.32, 0.8)),
         ('peakShoulder', (0.17, 0.24, 0.92), (0.18, 0.3, (0.3, -0.35, 0))),
         ('peakShoulder', (-0.16, -0.2, 0.92), (0.17, 0.28, (-0.3, 0.3, 0))),
         ('rock', (0.22, -0.02, 0.84), (0.15, 0.17, 0.1)),
@@ -76,7 +76,7 @@ def paint(ctx, p, n):
     if p.z > 0.8 and abs(p.x) < 0.42 and -0.42 < p.y < 0.5:
         if _cloud(p):
             return CLOUD
-        if p.z > 1.3:
+        if p.z > 1.42:
             return SNOW
         # A vein of gold crystal winding up the summit.
         a = math.atan2(p.y - SUMMIT.y, p.x - SUMMIT.x)

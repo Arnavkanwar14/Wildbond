@@ -159,10 +159,15 @@
         "berry": "#c8324a"
       },
       "parts": {
-        "quills": 90,
-        "berries": 6
+        "quills": 0,
+        "berries": 0
       },
-      "rim": 0.12
+      "rim": 0.12,
+      "model": "/models/bramblehog.glb",
+      "authoring": {
+        "design": "bramblehog",
+        "note": "hand-built: tools/blender/designs/bramblehog.py"
+      }
     },
     "rillfin": {
       "name": "Rillfin",
@@ -346,13 +351,18 @@
         "pointedEars": true,
         "collar": true,
         "bigPaws": 1.1,
-        "mane": 16,
-        "horns": 0.75,
-        "plates": 5
+        "mane": 0,
+        "horns": 0,
+        "plates": 0
       },
       "rim": 0.22,
       "eyeGlow": 1.4,
-      "glowAccent": 0.7
+      "glowAccent": 0.7,
+      "model": "/models/vaelgrim.glb",
+      "authoring": {
+        "design": "vaelgrim",
+        "note": "hand-built (collar and chains stay procedural): tools/blender/designs/vaelgrim.py"
+      }
     }
   }
 }
