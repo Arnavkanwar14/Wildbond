@@ -27,8 +27,8 @@ export default async function (page) {
     const head = c.group.getObjectByName('head'); const hp = head ? head.getWorldPosition(new V()) : base.clone().add(new V(0, r * 0.6, r * 0.3));
     window.__views = {
       face: () => g.fly.lookFrom(hp.clone().add(new V(r * 0.12, r * 0.04, r * 0.75)), hp),
-      three: () => { const mid = base.clone().add(new V(0, r * 0.4, 0)); g.fly.lookFrom(mid.clone().add(new V(r * 1.3, r * 0.55, r * 1.6)), mid); },
-      side: () => { const mid = base.clone().add(new V(0, r * 0.4, 0)); g.fly.lookFrom(mid.clone().add(new V(r * 2.2, r * 0.1, 0)), mid); },
+      three: () => { const mid = base.clone().add(new V(0, Math.max(r * 0.4, hp.y - base.y - r * 0.3), 0)); g.fly.lookFrom(mid.clone().add(new V(r * 1.3, r * 0.55, r * 1.6)), mid); },
+      side: () => { const mid = base.clone().add(new V(0, Math.max(r * 0.4, hp.y - base.y - r * 0.3), 0)); g.fly.lookFrom(mid.clone().add(new V(r * 2.2, r * 0.1, 0)), mid); },
     };
     window.__sil = (on) => { c.group.traverse((o) => { if (!o.isMesh) return; if (on) { o.userData.m = o.material; o.material = window.__black ??= new g.THREE.MeshBasicNodeMaterial({ color: '#000' }); } else if (o.userData.m) o.material = o.userData.m; }); };
     return r; })()`, 60000);

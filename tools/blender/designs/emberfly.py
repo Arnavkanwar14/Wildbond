@@ -9,7 +9,7 @@ from mathutils import Vector as V, noise
 VOXEL = 0.004
 SMOOTH = 20
 BROWN, BROWN_DK, FACE, COLLAR, COLLAR_TIP = '#5a2e18', '#361a0c', '#8a5a36', '#e8a24a', '#ffd27a'
-PAPER, PAPER_GLOW, RIB, CAP = '#ffc46a', '#ff9a2a', '#6a2a10', '#3a1c0c'
+PAPER, PAPER_GLOW, RIB, CAP = '#e8483a', '#ff6a2a', '#8a2016', '#1e120c'   # a red chochin, not a striped insect
 HEAD = V((0, -0.104, 1.076))
 
 
@@ -61,7 +61,7 @@ def paint(ctx, p, n):
         return CAP
     if 0.058 < p.y <= 0.236:
         # Paper between dark ribs; the fire shows through the paper.
-        if abs(math.sin((p.y - 0.06) * 60)) < 0.16:
+        if abs(math.sin((p.y - 0.06) * 40)) < 0.07:
             return RIB
         return (PAPER, PAPER_GLOW)
     if 0.04 < p.y <= 0.058:

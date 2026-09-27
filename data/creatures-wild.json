@@ -190,11 +190,16 @@
         "speckle": "#1f4f5e"
       },
       "parts": {
-        "gills": true,
+        "gills": false,
         "paddleTail": true,
-        "speckles": 26
+        "speckles": 0
       },
-      "rim": 0.18
+      "rim": 0.18,
+      "model": "/models/rillfin.glb",
+      "authoring": {
+        "design": "rillfin",
+        "note": "hand-built: tools/blender/designs/rillfin.py"
+      }
     },
     "mirebloom": {
       "name": "Mirebloom",
@@ -224,11 +229,16 @@
       },
       "parts": {
         "frogLegs": true,
-        "lilyPad": true,
-        "flower": true,
-        "speckles": 14
+        "lilyPad": false,
+        "flower": false,
+        "speckles": 0
       },
-      "rim": 0.12
+      "rim": 0.12,
+      "model": "/models/mirebloom.glb",
+      "authoring": {
+        "design": "mirebloom",
+        "note": "hand-built: tools/blender/designs/mirebloom.py"
+      }
     },
     "pebblehorn": {
       "name": "Pebblehorn",
@@ -255,10 +265,15 @@
         "shell": "#6f675c"
       },
       "parts": {
-        "shellPlates": 8,
-        "horns": true
+        "shellPlates": 0,
+        "horns": false
       },
-      "rim": 0.1
+      "rim": 0.1,
+      "model": "/models/pebblehorn.glb",
+      "authoring": {
+        "design": "pebblehorn",
+        "note": "hand-built: tools/blender/designs/pebblehorn.py"
+      }
     },
     "cragmaw": {
       "name": "Cragmaw",
@@ -286,13 +301,18 @@
         "glow": "#ff6a2a"
       },
       "parts": {
-        "crest": 11,
+        "crest": 0,
         "magma": true,
-        "jaw": true,
+        "jaw": false,
         "tailBands": 5
       },
       "rim": 0.15,
-      "eyeGlow": 1.4
+      "eyeGlow": 1.4,
+      "model": "/models/cragmaw.glb",
+      "authoring": {
+        "design": "cragmaw",
+        "note": "hand-built: tools/blender/designs/cragmaw.py"
+      }
     },
     "vaelgrim": {
       "name": "Vaelgrim",
