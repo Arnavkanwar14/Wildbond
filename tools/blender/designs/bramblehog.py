@@ -27,7 +27,7 @@ def blobs(ctx):
         ('thicket', tuple(dome), (0.2, 0.24, 0.13)),
         ('head', (0, e.y + 0.1, e.z - 0.03), (0.12, 0.12, 0.1)),
         ('snout', (0, e.y + 0.01, e.z - 0.06), (0.06, 0.06, 0.045)),
-        ('nose', (0, e.y - 0.045, e.z - 0.05), (0.022, 0.018, 0.018)),
+        ('nose', (0, e.y - 0.045, e.z - 0.05), (0.014, 0.011, 0.011)),
     ]
     for k in range(10):
         a = k * 2.39996
@@ -54,7 +54,7 @@ def displace(ctx, p, n):
 
 def _berries(ctx):
     dome = _dome(ctx)
-    return [dome + V((math.cos(a) * 0.15, math.sin(a) * 0.17, 0.06)) for a in (0.4, 1.7, 2.9, 4.1, 5.3)]
+    return [dome + V((math.cos(a) * 0.1, math.sin(a) * 0.12, 0.13)) for a in (0.4, 1.7, 2.9, 4.1, 5.3)]
 
 
 def fronds(ctx):
@@ -64,11 +64,11 @@ def fronds(ctx):
         a = k / 7 * math.tau + 0.2
         d = V((math.cos(a), math.sin(a) * 1.2, 0))
         root = dome + d * 0.1 + V((0, 0, 0.08))
-        pts = [tuple(root), tuple(root + d * 0.05 + V((0, 0, 0.07))), tuple(root + d * 0.11 + V((0, 0, 0.06))), tuple(root + d * 0.13 + V((0, 0, 0.0)))]
-        out.append({'pts': pts, 'radii': [0.011, 0.01, 0.009, 0.004], 'root': VINE, 'tip': VINE, 'glow': 0.0})
+        pts = [tuple(root), tuple(root + d * 0.04 + V((0, 0, 0.035))), tuple(root + d * 0.08 + V((0, 0, 0.035))), tuple(root + d * 0.1 + V((0, 0, 0.01)))]
+        out.append({'pts': pts, 'radii': [0.012, 0.012, 0.011, 0.006], 'root': VINE, 'tip': LEAF, 'glow': 0.0})
     # Ripe berries on short stalks.
     for b in _berries(ctx):
-        out.append({'pts': [tuple(b - V((0, 0, 0.02))), tuple(b), tuple(b + V((0, 0, 0.012)))], 'radii': [0.008, 0.022, 0.01],
+        out.append({'pts': [tuple(b - V((0, 0, 0.02))), tuple(b), tuple(b + V((0, 0, 0.012)))], 'radii': [0.008, 0.03, 0.016],
                     'root': VINE, 'tip': BERRY, 'glow': 0.5})
     return out
 
@@ -77,7 +77,7 @@ def paint(ctx, p, n):
     e, dome = L.eyes_mid(ctx), _dome(ctx)
     if p.z < 0.03:
         return TOE
-    if (p - V((0, e.y - 0.045, e.z - 0.05))).length < 0.03:
+    if (p - V((0, e.y - 0.05, e.z - 0.05))).length < 0.018:
         return '#2a1a12'
     if p.z > dome.z - 0.04 and n.z > -0.05 and p.y > e.y + 0.14:
         f = noise.noise(p * 26)

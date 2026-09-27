@@ -457,3 +457,7 @@ limit, one stalled. That work is done inline, in stage order; their reserved pat
   and `game.battle.autoChoose`; `game.battle.log` holds the event types played.
 - The headless loop runs `requestAnimationFrame`, so `game.bench()` measures its own frames plus
   the game loop's unless the check calls `game.loop.stop()` first.
+- Evolution tree (Arnav 2026-09-26): each starter branches into two mid forms, and each mid form has exactly one final form (level 26, docs/designs/finals.md). A final uses its mid form's skeleton, and `spec.scale` 1.25 grows it in game on the root bone.
+- No AI 3D generators (Tripo, Hunyuan, SD): Arnav said no again on 2026-09-28. Every creature is hand-built in tools/blender/designs/*.py. Wild lowbody species share lowbody_common.py, which reads their exported bones.
+- A hand-built body replaces only meshes on the body material. Accent/glow parts (lowbody crest, horns, gills, lily pad; puff filaments; mushroom spots; quadruped mane/horns/plates) still draw, so set them to 0/false when the sculpt carries them. `filaments` and `spots` now use `??` so 0 works.
+- The headless game boot times out (5 min) while several Blender bakes run, so run review/export checks one at a time after the builds. The review camera now aims at a hovering creature's head.
