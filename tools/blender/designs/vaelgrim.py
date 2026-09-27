@@ -45,7 +45,8 @@ def blobs(ctx):
         ('haunch', (0, 0.52, 1.0), (0.38, 0.36, 0.38)),
         ('neckMass', (0, -0.82, 1.38), (0.3, 0.3, 0.36)),
         # The mossy mane: a heavy ruff over neck and shoulders.
-        ('mane', (0, -0.78, 1.52), (0.46, 0.38, 0.36)),
+        ('mane', (0, -0.76, 1.56), (0.54, 0.44, 0.42)),
+        ('maneBack', (0, -0.45, 1.4), (0.44, 0.3, 0.3)),
         ('skull', (0, e.y + 0.4, e.z - 0.08), (0.42, 0.42, 0.38)),
         ('muzzle', (0, e.y + 0.02, e.z - 0.24), (0.2, 0.3, 0.15)),
         ('jaw', (0, e.y + 0.08, e.z - 0.34), (0.17, 0.24, 0.08)),
@@ -90,7 +91,7 @@ def paint(ctx, p, n):
     if (p - V((0, e.y - 0.26, e.z - 0.19))).length < 0.09:
         return NOSE
     # The mossy mane.
-    if (((p.x / 0.47) ** 2 + ((p.y + 0.78) / 0.39) ** 2 + ((p.z - 1.52) / 0.37) ** 2) < 1.08) and n.z > -0.3:
+    if ((((p.x / 0.55) ** 2 + ((p.y + 0.76) / 0.45) ** 2 + ((p.z - 1.56) / 0.43) ** 2) < 1.08) or (((p.x / 0.45) ** 2 + ((p.y + 0.45) / 0.31) ** 2 + ((p.z - 1.4) / 0.31) ** 2) < 1.08)) and n.z > -0.3:
         return MOSS if noise.noise(p * 6) > -0.15 else MOSS_DK
     # Gold rune spirals on shoulder and haunch.
     for cy, cz in ((-0.55, 1.05), (0.52, 1.0)):

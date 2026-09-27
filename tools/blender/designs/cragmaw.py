@@ -38,8 +38,8 @@ def blobs(ctx):
     ]
     # The rock crest: broken spikes leaning back.
     for k, b in enumerate(_spine(ctx)):
-        h = 0.11 - 0.008 * abs(k - 3)
-        out.append(('peakSpike', tuple(b), (0.04, h, (-0.5, 0, 0))))
+        h = 0.18 - 0.014 * abs(k - 3)
+        out.append(('peakSpike', tuple(b + V((0, 0, 0.03))), (0.05, h, (-0.45, 0, 0))))
     out += L.feet(ctx, (0.05, 0.06, 0.028))
     return out
 
