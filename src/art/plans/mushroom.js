@@ -45,7 +45,7 @@ export function mushroom(spec) {
   add('body', paint(cap, { body: spec.colors.cap, belly: spec.colors.gill, back: spec.colors.capTop }, { backAmount: 0.5 }), ['cap'], 8);
 
   // Glowing spots, spread over the dome.
-  const spots = P.spots || 9;
+  const spots = P.spots ?? 9;   // 0: a hand-built cap paints its own
   for (let i = 0; i < spots; i += 1) {
     const a = i * 2.39996;
     const t = 0.25 + (i / spots) * 0.6;

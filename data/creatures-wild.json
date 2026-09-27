@@ -21,10 +21,15 @@
         "leaf": "#7fae55"
       },
       "parts": {
-        "filaments": 64
+        "filaments": 0
       },
       "rim": 0.15,
-      "eyeGlow": 0.3
+      "eyeGlow": 0.3,
+      "model": "/models/thistlewisp.glb",
+      "authoring": {
+        "design": "thistlewisp",
+        "note": "hand-built: tools/blender/designs/thistlewisp.py"
+      }
     },
     "emberfly": {
       "name": "Emberfly",
@@ -50,10 +55,15 @@
         "glow": "#ffb04a"
       },
       "parts": {
-        "lantern": true
+        "lantern": false
       },
       "rim": 0.2,
-      "wingGlow": 0.12
+      "wingGlow": 0.12,
+      "model": "/models/emberfly.glb",
+      "authoring": {
+        "design": "emberfly",
+        "note": "hand-built body (wings and antennae stay procedural): tools/blender/designs/emberfly.py"
+      }
     },
     "hollowmoth": {
       "name": "Hollowmoth",
@@ -84,7 +94,12 @@
       "rim": 0.28,
       "eyeGlow": 1.2,
       "wingGlow": 0.18,
-      "wingOpacity": 0.82
+      "wingOpacity": 0.82,
+      "model": "/models/hollowmoth.glb",
+      "authoring": {
+        "design": "hollowmoth",
+        "note": "hand-built body (wings and antennae stay procedural): tools/blender/designs/hollowmoth.py"
+      }
     },
     "glowcap": {
       "name": "Glowcap",
@@ -108,11 +123,16 @@
         "gill": "#e8d3a6"
       },
       "parts": {
-        "spots": 11
+        "spots": 0
       },
       "rim": 0.18,
       "glowAccent": 1.3,
-      "pulseAccent": 1.4
+      "pulseAccent": 1.4,
+      "model": "/models/glowcap.glb",
+      "authoring": {
+        "design": "glowcap",
+        "note": "hand-built: tools/blender/designs/glowcap.py"
+      }
     },
     "bramblehog": {
       "name": "Bramblehog",

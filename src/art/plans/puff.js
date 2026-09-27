@@ -30,7 +30,7 @@ export function puff(spec) {
   addEyes(add, c.clone().add(V(0, r * 0.1, r * 0.78)), r * 0.22 * (S.eyeSize || 1), r * 0.36, ['core']);
 
   // Seed filaments on a Fibonacci sphere (upper part), each with a tiny parachute tip.
-  const count = P.filaments || 60;
+  const count = P.filaments ?? 60;   // 0: a hand-built body carries its own
   const golden = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < count; i += 1) {
     const y = 1 - (i / (count - 1)) * 1.55;          // from the top down to just below the equator
