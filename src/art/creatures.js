@@ -584,7 +584,7 @@ for (const [id, s] of Object.entries(ALL)) s.id = id;
  * Breathing, squash-and-stretch and a look-at on top of the clips. The spring lives on the root
  * bone's scale, which no clip animates, so it never fights the animation.
  */
-function procedural(built) {
+function procedural(built, k = 1) {
   const root = built.bones.get('root');
   const head = built.bones.get('head') || null;
   const M = motion;
@@ -615,7 +615,8 @@ function procedural(built) {
       const breath = speed < 0.1 ? Math.sin(t * M.breath.rate) * M.breath.amount : 0;
       const sy = 1 + x + breath;
       const sxz = 1 / Math.sqrt(Math.max(0.2, sy));
-      root.scale.set(sxz, sy, sxz);
+      // `spec.scale` (final forms) grows the whole creature on the same skeleton.
+      root.scale.set(sxz * k, sy * k, sxz * k);
       // Head look-at, relative to how the clip has already posed the head.
       if (head) {
         let wantYaw = 0;
@@ -695,7 +696,8 @@ const models = new Map();
 export async function preloadModels() {
   const loader = new GLTFLoader();
   await Promise.all(Object.entries(ALL).filter(([, s]) => s.model).map(async ([id, s]) => {
-    models.set(id, await loader.loadAsync(s.model));
+    // A body not baked yet keeps its procedural one instead of stopping the boot.
+    try { models.set(id, await loader.loadAsync(s.model)); } catch { console.warn(`no model yet for ${id}: ${s.model}`); }
   }));
 }
 
@@ -743,7 +745,7 @@ export function buildCreature(id, { authored = true } = {}) {
   // The face and the procedural motion ride along with the secondary motion every caller already
   // runs each frame (after the clip has posed the skeleton, so they layer on top of it).
   const face = built.group.userData.face || null;
-  const body = procedural(built);
+  const body = procedural(built, spec.scale || 1);
   const secondary = built.secondary;
   built.secondary = (t, speed) => { secondary(t, speed); body.update(t, speed); face?.update(t); };
   return { id, spec, ...built, face, kick: body.kick, lookAt: body.lookAt };

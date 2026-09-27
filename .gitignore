@@ -6,3 +6,6 @@ review/
 assets/creatures/*
 !assets/creatures/*-source.glb
 !assets/creatures/*-locks.json
+
+# Local secrets (API keys); see .env.example.
+.env

@@ -1,15 +1,129 @@
 {
   "_comment": "Branching evolution, earned by play and never rolled (docs/GAME-PLAN.md, Creatures). Once a creature reaches `level`, the first branch in order whose condition is met evolves it after a won battle; until then it waits. The rarer condition is listed first. Conditions read the creature's tallies, and the journal shows every branch's progress. stat: typeShare (share of its moves used of `type`, after minUses), zoneFights (battles in `zone`), neverFainted, or any tally counted up to atLeast.",
-  "cinderlet": { "level": 14, "branches": [
-    { "to": "scaldrin", "label": "Win 3 battles in the rain", "stat": "winsRain", "atLeast": 3 },
-    { "to": "embercoil", "label": "Use mostly fire moves", "stat": "typeShare", "type": "fire", "atLeast": 0.5, "minUses": 10 }
-  ] },
-  "tuskit": { "level": 14, "branches": [
-    { "to": "mosstusk", "label": "Fight 5 battles in Mossglen", "stat": "zoneFights", "zone": "mossglen", "atLeast": 5 },
-    { "to": "boulderhide", "label": "Never faint", "stat": "neverFainted" }
-  ] },
-  "zephling": { "level": 14, "branches": [
-    { "to": "duskmaw", "label": "Win 3 battles at night", "stat": "winsNight", "atLeast": 3 },
-    { "to": "galefang", "label": "Use mostly wind moves", "stat": "typeShare", "type": "wind", "atLeast": 0.5, "minUses": 10 }
-  ] }
+  "cinderlet": {
+    "level": 14,
+    "branches": [
+      {
+        "to": "scaldrin",
+        "label": "Win 3 battles in the rain",
+        "stat": "winsRain",
+        "atLeast": 3
+      },
+      {
+        "to": "embercoil",
+        "label": "Use mostly fire moves",
+        "stat": "typeShare",
+        "type": "fire",
+        "atLeast": 0.5,
+        "minUses": 10
+      }
+    ]
+  },
+  "tuskit": {
+    "level": 14,
+    "branches": [
+      {
+        "to": "mosstusk",
+        "label": "Fight 5 battles in Mossglen",
+        "stat": "zoneFights",
+        "zone": "mossglen",
+        "atLeast": 5
+      },
+      {
+        "to": "boulderhide",
+        "label": "Never faint",
+        "stat": "neverFainted"
+      }
+    ]
+  },
+  "zephling": {
+    "level": 14,
+    "branches": [
+      {
+        "to": "duskmaw",
+        "label": "Win 3 battles at night",
+        "stat": "winsNight",
+        "atLeast": 3
+      },
+      {
+        "to": "galefang",
+        "label": "Use mostly wind moves",
+        "stat": "typeShare",
+        "type": "wind",
+        "atLeast": 0.5,
+        "minUses": 10
+      }
+    ]
+  },
+  "embercoil": {
+    "level": 26,
+    "branches": [
+      {
+        "to": "salamagnus",
+        "label": "Use mostly fire moves (again)",
+        "stat": "typeShare",
+        "type": "fire",
+        "atLeast": 0.5,
+        "minUses": 40
+      }
+    ]
+  },
+  "scaldrin": {
+    "level": 26,
+    "branches": [
+      {
+        "to": "thermarch",
+        "label": "Win 10 battles in the rain",
+        "stat": "winsRain",
+        "atLeast": 10
+      }
+    ]
+  },
+  "boulderhide": {
+    "level": 26,
+    "branches": [
+      {
+        "to": "airadon",
+        "label": "Land 15 Perfect hits",
+        "stat": "perfects",
+        "atLeast": 15
+      }
+    ]
+  },
+  "mosstusk": {
+    "level": 26,
+    "branches": [
+      {
+        "to": "zaratusk",
+        "label": "Fight 20 battles in Mossglen",
+        "stat": "zoneFights",
+        "zone": "mossglen",
+        "atLeast": 20
+      }
+    ]
+  },
+  "galefang": {
+    "level": 26,
+    "branches": [
+      {
+        "to": "zenithowl",
+        "label": "Use mostly wind moves (again)",
+        "stat": "typeShare",
+        "type": "wind",
+        "atLeast": 0.5,
+        "minUses": 40
+      }
+    ]
+  },
+  "duskmaw": {
+    "level": 26,
+    "branches": [
+      {
+        "to": "lunavore",
+        "label": "Win 12 battles at night",
+        "stat": "winsNight",
+        "atLeast": 12
+      }
+    ]
+  }
 }

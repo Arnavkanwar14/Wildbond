@@ -474,5 +474,167 @@
         "glimmer"
       ]
     ]
+  },
+  "salamagnus": {
+    "hp": 84,
+    "atk": 112,
+    "def": 76,
+    "spd": 100,
+    "catchRate": 45,
+    "xpYield": 240,
+    "surge": "wyrmfire-coil",
+    "learnset": [
+      [
+        1,
+        "flame-lash"
+      ],
+      [
+        1,
+        "cinder-rain"
+      ],
+      [
+        1,
+        "rock-butt"
+      ],
+      [
+        26,
+        "quake-stomp"
+      ]
+    ]
+  },
+  "thermarch": {
+    "hp": 92,
+    "atk": 96,
+    "def": 84,
+    "spd": 94,
+    "catchRate": 45,
+    "xpYield": 240,
+    "surge": "scalding-coil",
+    "learnset": [
+      [
+        1,
+        "flame-lash"
+      ],
+      [
+        1,
+        "rill-surge"
+      ],
+      [
+        1,
+        "undertow"
+      ],
+      [
+        26,
+        "cinder-rain"
+      ]
+    ]
+  },
+  "airadon": {
+    "hp": 115,
+    "atk": 98,
+    "def": 118,
+    "spd": 45,
+    "catchRate": 45,
+    "xpYield": 240,
+    "surge": "tusk-rampart",
+    "learnset": [
+      [
+        1,
+        "rock-butt"
+      ],
+      [
+        1,
+        "quake-stomp"
+      ],
+      [
+        1,
+        "mud-kick"
+      ],
+      [
+        26,
+        "undertow"
+      ]
+    ]
+  },
+  "zaratusk": {
+    "hp": 112,
+    "atk": 94,
+    "def": 106,
+    "spd": 56,
+    "catchRate": 45,
+    "xpYield": 240,
+    "surge": "overgrowth-charge",
+    "learnset": [
+      [
+        1,
+        "rock-butt"
+      ],
+      [
+        1,
+        "thorn-snare"
+      ],
+      [
+        1,
+        "bramble-burst"
+      ],
+      [
+        26,
+        "quake-stomp"
+      ]
+    ]
+  },
+  "zenithowl": {
+    "hp": 86,
+    "atk": 106,
+    "def": 74,
+    "spd": 122,
+    "catchRate": 45,
+    "xpYield": 240,
+    "surge": "chainbreaker-howl",
+    "learnset": [
+      [
+        1,
+        "razor-draft"
+      ],
+      [
+        1,
+        "gale-fang"
+      ],
+      [
+        1,
+        "gust"
+      ],
+      [
+        26,
+        "lumen-pulse"
+      ]
+    ]
+  },
+  "lunavore": {
+    "hp": 88,
+    "atk": 112,
+    "def": 76,
+    "spd": 110,
+    "catchRate": 45,
+    "xpYield": 240,
+    "surge": "night-howl",
+    "learnset": [
+      [
+        1,
+        "shade-bite"
+      ],
+      [
+        1,
+        "hollow-wail"
+      ],
+      [
+        1,
+        "razor-draft"
+      ],
+      [
+        26,
+        "gale-fang"
+      ]
+    ]
   }
 }
