@@ -43,9 +43,8 @@ def head_blobs(ctx):
         ('neckMass', (0, -0.43, 0.74), (0.26, 0.2, 0.24)),
         # The head sits just behind the game's eyes, so they rest on its surface.
         ('head', (0, e.y + 0.33, e.z - 0.03), (0.3, 0.31, 0.29)),
-        # A heavier skull: a brow shelf over the eyes instead of chubby cheeks.
-        ('browShelf', (0, e.y + 0.14, e.z + 0.1), (0.27, 0.12, 0.08)),
-    ]
+    # A heavier skull: a brow boss over each eye instead of chubby cheeks.
+    ] + [('brow', tuple(ctx['eyes'][s] + V((-0.01 * s, 0.1, 0.08))), (0.12, 0.1, 0.07)) for s in (1, -1)]
     # Ear flaps: wide, thin, standing out from the sides of the head.
     for s in (1, -1):
         out.append(('ear', (0.38 * s, e.y + 0.38, e.z + 0.02), (0.17, 0.04, 0.2)))
@@ -62,6 +61,7 @@ def head_brushes(ctx):
         ey = ctx['eyes'][s]
         out.append((ey + V((0.02 * s, 0.03, 0.08)), 0.1, 0.045))    # heavy brow ridge
         out.append((ey + V((0.1 * s, 0.06, -0.08)), 0.1, -0.02))   # lean cheek under the eye
+    out.append((eyes_mid(ctx) + V((0, 0.06, 0.08)), 0.07, -0.02))   # a dip between the brows
     return out
 
 

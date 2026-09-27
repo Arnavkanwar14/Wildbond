@@ -50,8 +50,7 @@ def blobs(ctx):
         ('head', (0, e.y + 0.21, e.z - 0.08), (0.29, 0.28, 0.24)),
         ('snout', (0, e.y + 0.03, e.z - 0.15), (0.21, 0.17, 0.12)),
         ('tailPuff', (0, 1.0, 0.3), (0.13, 0.12, 0.12)),
-        ('browShelf', (0, e.y + 0.12, e.z + 0.07), (0.24, 0.1, 0.07)),
-    ]
+    ] + [('brow', tuple(ctx['eyes'][s] + V((-0.01 * s, 0.09, 0.06))), (0.1, 0.09, 0.06)) for s in (1, -1)]
     for c, r in STONES:
         out.append(('stone', c, r))
     for x, y, z in FORE + HIND:
@@ -66,6 +65,7 @@ def brushes(ctx):
         ey = ctx['eyes'][s]
         out.append((ey + V((0.02 * s, 0.035, 0.08)), 0.085, 0.022))   # soft brow
         out.append((ey + V((0.08 * s, 0.05, -0.1)), 0.11, 0.0))       # no chubby cheeks
+    out.append((e + V((0, 0.02, 0.05)), 0.06, -0.018))                  # dip between the brows
     # The sara: a raised stone rim round a sunken bowl in the crown.
     for k in range(16):
         a = k / 16 * math.tau

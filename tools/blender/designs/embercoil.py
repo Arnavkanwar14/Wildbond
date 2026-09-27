@@ -43,8 +43,7 @@ def blobs(ctx):
         ('head', (0, e.y + 0.2, e.z - 0.07), (0.25, 0.28, 0.22)),
         ('snout', (0, e.y + 0.0, e.z - 0.13), (0.19, 0.2, 0.12)),
         ('chestPuff', (0, -0.36, 0.52), (0.19, 0.14, 0.16)),
-        ('browShelf', (0, e.y + 0.12, e.z + 0.08), (0.22, 0.1, 0.07)),
-    ]
+    ] + [('brow', tuple(ctx['eyes'][s] + V((-0.01 * s, 0.09, 0.07))), (0.1, 0.09, 0.06)) for s in (1, -1)]
     # Three round toes fanned at the front of every foot, fused into it by the remesh.
     for s, (x, y, z) in FORE + HIND:
         for k in (-1, 0, 1):

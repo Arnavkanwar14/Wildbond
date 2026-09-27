@@ -45,13 +45,12 @@ def body_blobs(ctx):
         ('skull', (0, e.y + 0.2, e.z - 0.05), (0.21, 0.2, 0.19)),
         ('muzzle', (0, e.y - 0.02, e.z - 0.12), (0.1, 0.15, 0.08)),
         ('jaw', (0, e.y + 0.03, e.z - 0.18), (0.085, 0.12, 0.05)),
-        ('browShelf', (0, e.y + 0.08, e.z + 0.07), (0.18, 0.08, 0.05)),
         ('nose', (0, e.y - 0.16, e.z - 0.09), (0.035, 0.028, 0.026)),
         # A full brush tail: three swelling puffs along the tail line.
         # A full brush tail: one long tapered mass, thicker toward the end, like a fox brush.
         ('tailRoot', (0, 0.5, 0.63), (0.07, 0.13, 0.07)),
         ('tailBrush', (0, 0.7, 0.69), (0.1, 0.18, 0.1)),
-    ]
+    ] + [('brow', tuple(ctx['eyes'][s] + V((-0.01 * s, 0.06, 0.06))), (0.065, 0.07, 0.045)) for s in (1, -1)]
     for s, x in ((1, 0.155), (-1, -0.155)):
         for y in (-0.34, 0.24):
             out.append(('paw', (x, y - 0.03, 0.045), (0.07, 0.09, 0.045)))
@@ -70,6 +69,7 @@ def head_brushes(ctx):
         ey = ctx['eyes'][s]
         out.append((ey + V((0.02 * s, 0.02, 0.06)), 0.07, 0.03))    # brow ridge
         out.append((ey + V((0.07 * s, 0.05, -0.06)), 0.07, -0.012))  # lean cheek
+    out.append((eyes_mid(ctx) + V((0, 0.04, 0.06)), 0.05, -0.015))   # a dip between the brows
     return out
 
 
