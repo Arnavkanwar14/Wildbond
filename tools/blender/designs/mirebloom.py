@@ -56,6 +56,21 @@ def fronds(ctx):
         out.append({'pts': pts, 'radii': [0.012, 0.02, 0.006], 'root': PETAL, 'tip': PETAL_TIP, 'glow': 0.15})
     out.append({'pts': [tuple(c), tuple(c + V((0, 0, 0.02))), tuple(c + V((0, 0, 0.03)))], 'radii': [0.014, 0.016, 0.006],
                 'root': HEART, 'tip': HEART, 'glow': 1.0})
+    # Drooping lily-leaf ears: a marsh sprite, not a frog.
+    e = L.eyes_mid(ctx)
+    for s in (1, -1):
+        b = V((0.17 * s, e.y + 0.14, e.z - 0.02))
+        pts = [b, b + V((0.07 * s, 0.03, 0.0)), b + V((0.14 * s, 0.06, -0.05)), b + V((0.18 * s, 0.08, -0.11))]
+        out.append({'pts': [tuple(q) for q in pts], 'radii': [0.02, 0.045, 0.04, 0.006], 'root': PAD_DK, 'tip': PAD, 'glow': 0.0})
+    # A reed tail: a stalk ending in a velvet cattail head.
+    h = L.bone(ctx, 'hips')
+    pts = [h + V((0, 0.12, 0.02)), h + V((0, 0.2, 0.08)), h + V((0, 0.24, 0.17)), h + V((0, 0.25, 0.22)), h + V((0, 0.25, 0.28))]
+    out.append({'pts': [tuple(q) for q in pts], 'radii': [0.02, 0.012, 0.01, 0.028, 0.022], 'root': PAD_DK, 'tip': '#7a4a2a', 'glow': 0.0})
+    # A mossy fringe along the jaw, like a beard of weed.
+    for k in range(7):
+        x = (k - 3) * 0.05
+        b = V((x, e.y + 0.02 + abs(x) * 0.5, e.z - 0.15))
+        out.append({'pts': [tuple(b), tuple(b + V((0, -0.01, -0.03))), tuple(b + V((0, 0.0, -0.05)))], 'radii': [0.014, 0.012, 0.004], 'root': PAD_DK, 'tip': SPECK, 'glow': 0.0})
     return out
 
 
