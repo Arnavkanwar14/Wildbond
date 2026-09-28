@@ -20,17 +20,25 @@ signature feature that reads from across the field.
 
 Evolution: level 26, plus one condition that deepens what the branch was earned by.
 
-## Salamagnus (from Embercoil): the Salamander King
-**Myth.** The salamander of alchemy and heraldry, crowned and unharmed at the heart of the blaze.
-**Signature.** A five-flame crown. The coals become a ridge of obsidian spines with burning tips.
-The inner furnace breaks wide open through the flanks, and a forge-heart glows through a grille on
-the chest. The tail torch becomes a real blaze.
+**Line identities (Arnav, 2026-09-28): the finals deliver each line's creature.** The Hearth line
+ends in **Chinese dragons (lóng)**: long serpent bodies on the "nine resemblances" (stag antlers,
+camel head, snake neck, carp scales, eagle claws, tiger soles, cow ears, whiskers, a pearl under
+the jaw), built on their own long skeleton, 1.2x (dragon_common.py). The Tusk line ends in
+**Behemoths** (Job 40: "bones like tubes of bronze, limbs like bars of iron", "tail like a
+cedar"): pillar legs with bronze bands, bronze rib plates, a cedar tail, 1.5x. The Chain line ends
+in **Fenrir-scale wolves**: a huge head and jaw with fangs, a deep chest and ruff, great forepaws,
+bound not by the chain but by **Gleipnir**, the silk ribbon, snapped, 1.6x (wolf_common.py).
+
+## Salamagnus (from Embercoil): the Torch Dragon
+**Myth.** Zhulong, the red torch dragon of Chinese myth, and the salamander unharmed in the blaze.
+**Signature.** A crimson lóng: ember-tipped antlers, flame whiskers, a mane and dorsal ridge of fire
+(Cinderlet's gills and coals grown up), a flame tuft for its tail light, a molten pearl.
 **Evolves:** mostly fire moves again, over 40 uses.
 
-## Thermarch (from Scaldrin): the Kappa King
-**Myth.** Kuzenbo, king of the kappa, and the hot springs of Japanese folk tales.
-**Signature.** A kappa's shell grows over the back, and a terraced hot spring sits on the shell
-with steam columns rising. The head dish becomes a stone crown rim.
+## Thermarch (from Scaldrin): the Dragon King
+**Myth.** Longwang, the dragon kings of the waters who command rain; the kappa's dish became its pearl.
+**Signature.** A jade-teal lóng: pearl-white antlers, steam whiskers, a mane and dorsal ridge of
+steam, a steam tuft, and the pearl of the waters still warm with the hearth fire inside.
 **Evolves:** 10 wins in the rain.
 
 ## Airadon (from Boulderhide): the King of the Directions
