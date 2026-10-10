@@ -34,6 +34,17 @@ function mulberry32(seed) {
   };
 }
 const rng = mulberry32(7);
+/**
+ * One fight, then the same fight with the sides swapped, counting `a`'s wins out of two. The
+ * player side picks its best move while the foe runs the engine's own AI, so a single-direction
+ * result measured who got to be the player (it read 99% for a species its opponent hard-counters).
+ */
+function duel(a, b, level) {
+  const first = fight(a, b, level);
+  const second = fight(b, a, level);
+  return { wins: (first.won ? 1 : 0) + (second.won ? 0 : 1), turns: [first.turns, second.turns] };
+}
+
 function fight(a, b, level) {
   const battle = new Battle({ roster, rules, party: [roster.create(a, level)], foes: [roster.create(b, level)], rng, cards: 0, wild: true, canFlee: false });
   const drive = (gen) => {
@@ -98,7 +109,7 @@ const pairs = [['embercoil', 'scaldrin', LEVEL], ['boulderhide', 'mosstusk', LEV
 for (const [a, b, lv] of pairs) {
   let w = 0;
   const t = [];
-  for (let i = 0; i < FIGHTS; i += 1) { const r = fight(a, b, lv); if (r.won) w += 1; t.push(r.turns); }
+  for (let i = 0; i < FIGHTS / 2; i += 1) { const r = duel(a, b, lv); w += r.wins; t.push(...r.turns); }
   console.log(`   ${a.padEnd(11)} vs ${b.padEnd(11)} ${pct(w / FIGHTS)}  median ${median(t)} turns`);
   if (w / FIGHTS < 0.35 || w / FIGHTS > 0.65) problems.push(`${a} vs ${b}: ${pct(w / FIGHTS)} (want 35-65%)`);
 }
@@ -114,7 +125,7 @@ for (const a of pool) {
   const t = [];
   for (const b of pool) {
     if (a === b) continue;
-    for (let i = 0; i < FIGHTS / 4; i += 1) { const r = fight(a, b, LEVEL); if (r.won) w += 1; n += 1; t.push(r.turns); }
+    for (let i = 0; i < FIGHTS / 8; i += 1) { const r = duel(a, b, LEVEL); w += r.wins; n += 2; t.push(...r.turns); }
   }
   rate[a] = w / n;
   turnsOf[a] = median(t);

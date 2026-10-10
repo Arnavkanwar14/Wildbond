@@ -1,8 +1,8 @@
 {
   "fire": {
     "fire": 1.0,
-    "water": 0.5,
-    "grass": 2.0,
+    "water": 0.65,
+    "grass": 1.7,
     "wind": 1.0,
     "earth": 1.0,
     "origin": 1.0,
@@ -10,9 +10,9 @@
     "neutral": 1.0
   },
   "water": {
-    "fire": 2.0,
+    "fire": 1.7,
     "water": 1.0,
-    "grass": 0.5,
+    "grass": 0.65,
     "wind": 1.0,
     "earth": 1.0,
     "origin": 1.0,
@@ -20,11 +20,11 @@
     "neutral": 1.0
   },
   "grass": {
-    "fire": 0.5,
-    "water": 2.0,
+    "fire": 0.65,
+    "water": 1.7,
     "grass": 1.0,
     "wind": 1.0,
-    "earth": 2.0,
+    "earth": 1.7,
     "origin": 1.0,
     "void": 1.0,
     "neutral": 1.0
@@ -32,17 +32,17 @@
   "wind": {
     "fire": 1.0,
     "water": 1.0,
-    "grass": 2.0,
+    "grass": 1.7,
     "wind": 1.0,
     "earth": 1.0,
     "origin": 1.0,
-    "void": 0.5,
+    "void": 0.65,
     "neutral": 1.0
   },
   "earth": {
     "fire": 1.0,
-    "water": 2.0,
-    "grass": 0.5,
+    "water": 1.7,
+    "grass": 0.65,
     "wind": 1.0,
     "earth": 1.0,
     "origin": 1.0,
@@ -56,16 +56,16 @@
     "wind": 1.0,
     "earth": 1.0,
     "origin": 1.0,
-    "void": 2.0,
+    "void": 1.7,
     "neutral": 1.0
   },
   "void": {
     "fire": 1.0,
     "water": 1.0,
     "grass": 1.0,
-    "wind": 2.0,
+    "wind": 1.7,
     "earth": 1.0,
-    "origin": 2.0,
+    "origin": 1.7,
     "void": 1.0,
     "neutral": 1.0
   },

@@ -9,11 +9,12 @@ import { gradePress, catchChance } from '../src/battle/formulas.js';
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), 'utf8'));
 const rules = load('battle');
+const types = load('types');
 const roster = new Roster({
   designs: { ...load('creatures').species, ...load('creatures-wild').species },
   stats: load('species-stats'),
   moves: load('moves'),
-  types: load('types'),
+  types,
   progression: load('progression'),
   evolution: load('evolution'),
 });
@@ -115,7 +116,8 @@ test('move buttons show effectiveness against the creature out', () => {
   const b = battle({ party: [roster.create('zephling', 5)], foes: [roster.create('bramblehog', 5)] });
   drive(b.start());
   const gust = b.options().moves.find((m) => m.id === 'gust');
-  assert.equal(gust.multiplier, 2, 'wind beats grass');
+  assert.equal(gust.multiplier, types.wind.grass, 'wind beats grass');
+  assert.ok(types.wind.grass > 1, 'the chart still favours wind over grass');
 });
 
 test('the foe shows its intent before the player chooses', () => {
@@ -200,9 +202,12 @@ test('burn and root tick at the end of the turn; root feeds the rooter', () => {
 });
 
 test('victory pays experience; losing every creature is a defeat', () => {
-  const strong = battle({ party: [roster.create('zephling', 30)], foes: [roster.create('thistlewisp', 2)] });
+  // A creature holds four moves, so a level-30 zephling has long since dropped quick-jab for the
+  // coverage moves it learns later; use whatever it actually knows.
+  const champion = roster.create('zephling', 30);
+  const strong = battle({ party: [champion], foes: [roster.create('thistlewisp', 2)] });
   drive(strong.start());
-  const events = drive(strong.turn({ kind: 'move', moveId: 'quick-jab' }));
+  const events = drive(strong.turn({ kind: 'move', moveId: champion.moves[0] }));
   assert.equal(strong.result, 'win');
   assert.ok(events.some((e) => e.type === 'xp' && e.amount > 0));
 

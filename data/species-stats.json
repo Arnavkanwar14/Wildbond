@@ -28,6 +28,14 @@
       [
         13,
         "cinder-rain"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -59,6 +67,14 @@
       [
         13,
         "quake-stomp"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -94,6 +110,14 @@
       [
         13,
         "gale-fang"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -119,8 +143,16 @@
         "cinder-rain"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
         18,
         "rock-butt"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -146,16 +178,24 @@
         "rill-surge"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
         18,
         "undertow"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
   "boulderhide": {
-    "hp": 90,
-    "atk": 78,
-    "def": 92,
-    "spd": 38,
+    "hp": 94,
+    "atk": 81,
+    "def": 96,
+    "spd": 40,
     "catchRate": 45,
     "xpYield": 150,
     "surge": "tusk-rampart",
@@ -171,6 +211,18 @@
       [
         14,
         "quake-stomp"
+      ],
+      [
+        14,
+        "duststorm"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -188,24 +240,28 @@
         "leaf-nip"
       ],
       [
-        1,
-        "rock-butt"
-      ],
-      [
         14,
         "thorn-snare"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
         17,
         "bramble-burst"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
   "galefang": {
-    "hp": 70,
-    "atk": 86,
-    "def": 60,
-    "spd": 96,
+    "hp": 73,
+    "atk": 89,
+    "def": 62,
+    "spd": 100,
     "catchRate": 45,
     "xpYield": 150,
     "surge": "chainbreaker-howl",
@@ -221,6 +277,14 @@
       [
         14,
         "gale-fang"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -244,14 +308,18 @@
       [
         14,
         "hollow-wail"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
   "thistlewisp": {
-    "hp": 38,
-    "atk": 36,
-    "def": 34,
-    "spd": 76,
+    "hp": 52,
+    "atk": 48,
+    "def": 46,
+    "spd": 103,
     "catchRate": 190,
     "xpYield": 40,
     "learnset": [
@@ -266,14 +334,22 @@
       [
         6,
         "leaf-nip"
+      ],
+      [
+        14,
+        "razor-draft"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
   "emberfly": {
-    "hp": 40,
-    "atk": 52,
-    "def": 36,
-    "spd": 70,
+    "hp": 43,
+    "atk": 56,
+    "def": 39,
+    "spd": 76,
     "catchRate": 150,
     "xpYield": 52,
     "learnset": [
@@ -288,6 +364,10 @@
       [
         8,
         "flame-lash"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
@@ -314,14 +394,22 @@
       [
         9,
         "bramble-burst"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
   "rillfin": {
-    "hp": 56,
-    "atk": 50,
-    "def": 54,
-    "spd": 66,
+    "hp": 59,
+    "atk": 53,
+    "def": 57,
+    "spd": 70,
     "catchRate": 150,
     "xpYield": 56,
     "learnset": [
@@ -336,6 +424,10 @@
       [
         6,
         "rill-surge"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
@@ -358,6 +450,10 @@
       [
         6,
         "thorn-snare"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
@@ -380,6 +476,10 @@
       [
         7,
         "rock-butt"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
@@ -402,6 +502,10 @@
       [
         9,
         "hollow-wail"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
@@ -424,14 +528,18 @@
       [
         8,
         "lumen-pulse"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
   "cragmaw": {
-    "hp": 66,
-    "atk": 76,
-    "def": 70,
-    "spd": 44,
+    "hp": 61,
+    "atk": 71,
+    "def": 65,
+    "spd": 41,
     "catchRate": 70,
     "xpYield": 90,
     "learnset": [
@@ -446,6 +554,14 @@
       [
         10,
         "quake-stomp"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -472,6 +588,10 @@
       [
         1,
         "glimmer"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
@@ -495,6 +615,14 @@
       [
         1,
         "rock-butt"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ],
       [
         26,
@@ -524,6 +652,14 @@
         "undertow"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
+      ],
+      [
         26,
         "cinder-rain"
       ]
@@ -549,6 +685,18 @@
       [
         1,
         "mud-kick"
+      ],
+      [
+        14,
+        "duststorm"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ],
       [
         26,
@@ -578,16 +726,24 @@
         "bramble-burst"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
+      ],
+      [
         26,
         "quake-stomp"
       ]
     ]
   },
   "zenithowl": {
-    "hp": 86,
-    "atk": 106,
-    "def": 74,
-    "spd": 122,
+    "hp": 83,
+    "atk": 103,
+    "def": 72,
+    "spd": 118,
     "catchRate": 45,
     "xpYield": 240,
     "surge": "chainbreaker-howl",
@@ -603,6 +759,14 @@
       [
         1,
         "gust"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ],
       [
         26,
@@ -632,16 +796,24 @@
         "razor-draft"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
+      ],
+      [
         26,
         "gale-fang"
       ]
     ]
   },
   "galeclock": {
-    "hp": 51,
-    "atk": 49,
-    "def": 46,
-    "spd": 103,
+    "hp": 57,
+    "atk": 55,
+    "def": 52,
+    "spd": 115,
     "catchRate": 95,
     "xpYield": 64,
     "learnset": [
@@ -658,8 +830,16 @@
         "leaf-nip"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
         18,
         "gale-fang"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -684,8 +864,16 @@
         "flame-lash"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
         18,
         "cinder-rain"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -708,6 +896,10 @@
       [
         9,
         "hollow-wail"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
@@ -730,6 +922,10 @@
       [
         8,
         "lumen-pulse"
+      ],
+      [
+        16,
+        "headbutt"
       ]
     ]
   },
@@ -756,6 +952,14 @@
       [
         9,
         "bramble-burst"
+      ],
+      [
+        16,
+        "headbutt"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -780,8 +984,16 @@
         "rill-surge"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
         18,
         "undertow"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -806,8 +1018,16 @@
         "thorn-snare"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
         18,
         "bramble-burst"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
@@ -832,16 +1052,24 @@
         "rock-butt"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
         18,
         "quake-stomp"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   },
   "lindmaw": {
-    "hp": 89,
-    "atk": 103,
-    "def": 94,
-    "spd": 59,
+    "hp": 71,
+    "atk": 83,
+    "def": 75,
+    "spd": 47,
     "catchRate": 35,
     "xpYield": 144,
     "learnset": [
@@ -858,8 +1086,16 @@
         "quake-stomp"
       ],
       [
+        16,
+        "headbutt"
+      ],
+      [
         18,
         "cinder-rain"
+      ],
+      [
+        18,
+        "crash-charge"
       ]
     ]
   }

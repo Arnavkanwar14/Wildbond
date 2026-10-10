@@ -388,6 +388,19 @@ scripts/       headless real-GPU checks (browser.mjs)
 - **Evolution look rule (2026-09-26):** Arnav: mid-stage evos must look "a little cool", not baby-cute. Base
   forms keep big eyes + smile; stage 2 gets `faceIdle` (half lids, lowered brow, no smile, see face.js), smaller
   eyes (~0.8), a brow shelf instead of cheek puffs, a strong signature (tusks, crags), darker palette.
+- **Roster rebalance (2026-10-10):** `scripts/sim-roster.mjs` reported 10 problems; now
+  "Everything inside the targets". Fixes: (1) the check itself fought each pair ONE way, and only
+  the player side picks its best move while the foe runs the engine AI - so it measured who was
+  player (zenithowl read 99% against the type that counters it). `duel()` now plays both sides and
+  averages; trust nothing from the old one-way numbers. (2) Single-type learnsets meant a counter
+  type was an auto-loss (boulderhide 1% vs mosstusk): new neutral moves Headbutt (60, learned 16)
+  for every species and Crash Charge (85, 18) for anything with an 80+ move, plus Duststorm (wind
+  65) for the earth bulls boulderhide/airadon. Headbutt at 12 let a Lv12 wild one-shot a Lv5
+  starter - keep it at 16. (3) Type multipliers softened 2.0/0.5 -> 1.7/0.65. (4) Stat trims
+  (lindmaw, cragmaw, zenithowl) and lifts (thistlewisp, rillfin, emberfly, galeclock, boulderhide,
+  galefang); mosstusk lost its earth coverage move. NOTE: four move slots means added moves push
+  old ones out (a Lv30 zephling no longer knows quick-jab) - a learnset sort must keep each
+  level's original order, or the UI's move order changes.
 - **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
   villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
   E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
