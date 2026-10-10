@@ -7,10 +7,10 @@
 import * as THREE from 'three/webgpu';
 import {
   attribute, texture, positionWorld, normalWorld, vec2, vec3, vec4, float, int,
-  transformNormalToView, abs, pow, normalize, mx_noise_float, smoothstep, mix, color,
+  transformNormalToView, abs, pow, normalize, mx_noise_float, smoothstep, mix, color, length,
 } from 'three/tsl';
 import { SPLAT } from './heightfield.js';
-import { stylize, brush } from '../render/stylized.js';
+import { stylize, brush, brushCells } from '../render/stylized.js';
 import { wetness } from './weather.js';
 
 export function buildTerrain(field, surfaces, scene) {
@@ -40,6 +40,7 @@ export function buildTerrain(field, surfaces, scene) {
   const wB = attribute('splatB', 'vec3');
   const weights = [wA.x, wA.y, wA.z, wB.x, wB.y, wB.z];
   const ROCK = SPLAT.indexOf('rock');
+  const ROAD = SPLAT.indexOf('road');
 
   const world = positionWorld;
   const nW = normalWorld;
@@ -94,7 +95,23 @@ export function buildTerrain(field, surfaces, scene) {
     .mul(smoothstep(-0.2, 0.3, macroN)).mul(M.amount);
   const snow = smoothstep(S.height, S.height + S.fade, world.y.add(macroN.mul(S.noise)))
     .mul(smoothstep(S.flat[0], S.flat[1], nW.y));
-  const ground = mix(mix(albedo.mul(macro), color(M.color).mul(macro), moss), color(S.color), snow);
+  const ground0 = mix(mix(albedo.mul(macro), color(M.color).mul(macro), moss), color(S.color), snow);
+  // The village square is cobbled: the baked brush's cells are the stones, their edges the
+  // mortar. One texture read, and only where the square's packed-dirt road layer is painted.
+  const C = surfaces.cfg.cobble;
+  const plaza = (field.cfg.plazas || [])[0];
+  let paved = ground0;
+  if (plaza && C) {
+    const toCentre = length(world.xz.sub(vec2(plaza.centre[0], plaza.centre[1])));
+    const inSquare = float(1).sub(smoothstep(plaza.radius * C.inner, plaza.radius, toCentre)).mul(weights[ROAD]).mul(C.amount);
+    const cells = brushCells(world.xz, C.scale);
+    // cells is 0 at a cell's heart and 1 at its edge, so the joints are the HIGH values.
+    const stone = float(1).sub(smoothstep(C.mortar[0], C.mortar[1], cells));   // 1 on a stone, 0 in a joint
+    const cobble = color(C.color).mul(float(C.shadeLow).add(stone.mul(1 - C.shadeLow)))
+      .mul(mx_noise_float(world.xz.mul(C.tintScale)).mul(C.tint).add(1));
+    paved = mix(ground0, cobble, inSquare);
+  }
+  const ground = paved;
   // Rain darkens the ground and gives it a sheen (weather.js wetness).
   material.colorNode = vec4(ground.mul(brush(world, 'terrain', nW)).mul(float(1).sub(wetness.mul(0.3))), 1);
   stylize(material);

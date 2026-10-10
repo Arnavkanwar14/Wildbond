@@ -114,5 +114,19 @@
       0.82
     ],
     "roughness": 0.55
+  },
+  "cobble": {
+    "_comment": "Emberwick square's cobbles (E1): the baked brush's cell field is read once; cells inside mortar are stones, outside are joints. inner: share of the plaza radius that is fully paved before it fades to dirt; amount: strongest mix over the road layer; scale: cells per metre; shadeLow: how dark a joint is. Test: scripts/checks/e1-wayside.mjs square view. The painterly brush's warp made the stones squirm like worms; cobbles use the unwarped bake.",
+    "color": "#8e8578",
+    "scale": 1.6,
+    "mortar": [
+      0.42,
+      0.62
+    ],
+    "shadeLow": 0.5,
+    "inner": 0.72,
+    "amount": 0.9,
+    "tint": 0.1,
+    "tintScale": 0.25
   }
 }

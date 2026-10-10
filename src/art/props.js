@@ -117,4 +117,29 @@ export function washingLine(colors, r) {
   return { geo: kit.merge(), radius: 0 };
 }
 
-export const PROPS = { barrel, crate, crateStack, sacks, flowerTub, stall, noticeBoard, washingLine };
+/**
+ * A road signpost: a leaning post with one pointing board per road that leaves the junction
+ * (HANDOFF E1). `arms` are yaws in world space; the board points along each one.
+ */
+export function signpost(colors, r, arms = []) {
+  const kit = new Kit(colors);
+  const h = 2.0 + r() * 0.25;
+  kit.cylinder('timber', 0.07, 0.09, h, 0, h / 2, 0, 8, { rz: (r() - 0.5) * 0.07 });
+  kit.box('stone', 0.42, 0.14, 0.42, 0, 0.07, 0);
+  arms.forEach((yaw, i) => {
+    const y = h - 0.26 - i * 0.42;
+    const board = new THREE.BoxGeometry(1.0, 0.24, 0.06);
+    // The pointed end: a square turned 45 degrees, half sunk into the board's end.
+    const tip = new THREE.BoxGeometry(0.17, 0.17, 0.06).rotateZ(Math.PI / 4);
+    tip.translate(0.5, 0, 0);
+    board.translate(0.5, 0, 0);
+    for (const g of [board, tip]) {
+      g.rotateY(yaw);
+      g.translate(0, y, 0);
+      kit.push(g, 'timber');
+    }
+  });
+  return { geo: kit.merge(), radius: 0.16 };
+}
+
+export const PROPS = { barrel, crate, crateStack, sacks, flowerTub, stall, noticeBoard, washingLine, signpost };

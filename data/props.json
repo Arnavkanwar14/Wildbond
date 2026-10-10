@@ -1,0 +1,52 @@
+{
+  "_comment": "Wayside props placed from the map (src/world/scatter.js, HANDOFF E1). signposts: offset m to the side of a junction, skipped within clearProps m of a hand-placed village prop. stones: a line of flat rocks across a road's river crossing, spacing m apart, reaching beyond m past the river's half width, placed only where the water is at least minDepth deep, their tops rise m above the surface. shape: the rocks.js recipe for one slab.",
+  "seed": 3307,
+  "signposts": {
+    "offset": 3.2,
+    "clearProps": 4.0
+  },
+  "stones": {
+    "spacing": 1.7,
+    "beyond": 1.2,
+    "jitter": 0.35,
+    "minDepth": 0.15,
+    "rise": 0.12,
+    "shape": {
+      "detail": 1,
+      "cuts": [
+        8,
+        12
+      ],
+      "cutDepth": [
+        0.22,
+        0.45
+      ],
+      "stretch": [
+        [
+          1.1,
+          1.5
+        ],
+        [
+          0.3,
+          0.45
+        ],
+        [
+          1.0,
+          1.35
+        ]
+      ],
+      "base": 0.3,
+      "bury": 0.02,
+      "size": [
+        0.55,
+        0.85
+      ],
+      "colors": [
+        "#6d6a62"
+      ],
+      "moss": "#4c6231",
+      "mossUp": 0.8,
+      "mossAmount": 0.5
+    }
+  }
+}

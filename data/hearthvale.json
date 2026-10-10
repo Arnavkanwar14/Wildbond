@@ -207,7 +207,12 @@
     "depth": 3.4,
     "waterDepth": 2.0,
     "sandWidth": 4.0,
-    "_comment": " First point [-93.9,-223.8] added 2026-09-19 (D5): the channel now starts 10 m up the slope under the waterfall, so the source has carved banks instead of a water slab over flat grass."
+    "_comment": " First point [-93.9,-223.8] added 2026-09-19 (D5): the channel now starts 10 m up the slope under the waterfall, so the source has carved banks instead of a water slab over flat grass.",
+    "ford": {
+      "_comment": "Where a road crosses the river the bed rises to depth m below the surface over radius m, so the crossing is a wadeable ford with stepping stones (src/world/scatter.js).",
+      "depth": 0.4,
+      "radius": 7
+    }
   },
   "roads": [
     {

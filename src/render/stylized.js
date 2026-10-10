@@ -72,7 +72,8 @@ export function stylize(material) {
 // F1 distance, as mx_worley_noise_float returns.
 const BRUSH = cfg.brushTexture;
 let brushTex = null;
-function bakeBrush() {
+const cellTex = new Map();
+function bakeBrush(warpAmount = BRUSH.warp) {
   const n = BRUSH.size;
   const T = BRUSH.cells;
   const rand = (i, j, k) => {
@@ -92,8 +93,8 @@ function bakeBrush() {
       const u = (x / n) * T;
       const v = (y / n) * T;
       const [wx, wy] = warp(u, v);
-      const qx = u + wx * BRUSH.warp;
-      const qy = v + wy * BRUSH.warp;
+      const qx = u + wx * warpAmount;
+      const qy = v + wy * warpAmount;
       const cx = Math.floor(qx);
       const cy = Math.floor(qy);
       let best = 9;
@@ -130,6 +131,15 @@ export function brush(position, which, normal = normalLocal) {
     .add(texture(brushTex, p.xz).r.mul(wn.y))
     .add(texture(brushTex, p.xy).r.mul(wn.z));
   return float(1 - b.amount / 2).add(cells.mul(b.amount));
+}
+
+/**
+ * A raw cell field (0 at a cell's heart, 1 at its edges) sampled flat on the ground. `warp` 0
+ * gives round cells - cobbles; the painterly default warp makes them squirm.
+ */
+export function brushCells(xz, scale, warp = 0) {
+  if (!cellTex.has(warp)) cellTex.set(warp, bakeBrush(warp));
+  return texture(cellTex.get(warp), xz.mul(scale / BRUSH.cells)).r;
 }
 
 export const bindPosition = positionGeometry;

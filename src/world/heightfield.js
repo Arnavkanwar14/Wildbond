@@ -137,6 +137,27 @@ export function buildHeightfield(cfg) {
     return lerp(riverProfile[i], riverProfile[i + 1], f - i) - river.depth;
   };
 
+  // Where a road's centre line crosses the river's: the ford points.
+  const ford = cfg.river.ford;
+  const fords = [];
+  if (ford) {
+    const cross = (p1, p2, p3, p4) => {
+      const den = (p1[0] - p2[0]) * (p3[1] - p4[1]) - (p1[1] - p2[1]) * (p3[0] - p4[0]);
+      if (Math.abs(den) < 1e-9) return null;
+      const t = ((p1[0] - p3[0]) * (p3[1] - p4[1]) - (p1[1] - p3[1]) * (p3[0] - p4[0])) / den;
+      const u = ((p1[0] - p3[0]) * (p1[1] - p2[1]) - (p1[1] - p3[1]) * (p1[0] - p2[0])) / den;
+      return t < 0 || t > 1 || u < 0 || u > 1 ? null : [p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])];
+    };
+    for (const road of cfg.roads) {
+      for (let i = 0; i < road.points.length - 1; i += 1) {
+        for (let j = 0; j < river.points.length - 1; j += 1) {
+          const at = cross(road.points[i], road.points[i + 1], river.points[j], river.points[j + 1]);
+          if (at) fords.push(at);
+        }
+      }
+    }
+  }
+
   const roadCentre = cfg.roads.map((road) => road.points.map(([x, z]) => rawHeight(x, z)));
   const plazas = (cfg.plazas || []).map((pl) => ({ ...pl, height: rawHeight(pl.centre[0], pl.centre[1]) }));
 
@@ -187,7 +208,15 @@ export function buildHeightfield(cfg) {
       // The river: carve a bed that follows the downstream profile, sand the banks.
       const { d: rd, along: ra } = polylineDistance(x, z, river.points);
       if (rd < river.halfWidth + river.bank) {
-        const bed = riverBedAt(ra);
+        let bed = riverBedAt(ra);
+        // A ford where a road meets the water: the bed rises to a shallow bar you can wade,
+        // which is what makes the stepping stones there stand proud (src/world/scatter.js).
+        if (ford) {
+          for (const c of fords) {
+            const near = 1 - smoothstep(ford.radius * 0.45, ford.radius, Math.hypot(x - c[0], z - c[1]));
+            if (near > 0) bed = lerp(bed, riverSurfaceAt(ra) - ford.depth, near);
+          }
+        }
         const k = 1 - smoothstep(river.halfWidth * 0.5, river.halfWidth + river.bank, rd);
         h = lerp(h, Math.min(h, bed), k);
         const sand = 1 - smoothstep(river.halfWidth, river.halfWidth + river.sandWidth, rd);
