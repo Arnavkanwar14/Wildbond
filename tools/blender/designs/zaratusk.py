@@ -17,7 +17,7 @@ graph = E.graph
 
 
 def blobs(ctx):
-    out = E.head_blobs(ctx)
+    out = E.head_blobs(ctx) + E.behemoth_blobs(ctx)
     out += [
         ('hill', (0, 0.03, 0.84), (0.4, 0.46, 0.22)),
         ('mound', (0.22, 0.3, 0.82), (0.16, 0.15, 0.11)),
@@ -40,7 +40,7 @@ def brushes(ctx):
 
 def fronds(ctx):
     e = E.eyes_mid(ctx)
-    out = E.tusks(ctx, IVORY)
+    out = E.tusks(ctx, IVORY) + E.cedar_tail(ctx, BARK, LEAF_DK)
     # The trunk: thick, a little twisted, rising from the island into the canopy.
     out.append({'pts': [tuple(TREE + V((0, 0, -0.1))), tuple(TREE + V((0.03, 0.01, 0.1))), tuple(TREE + V((-0.02, 0, 0.26))), tuple(TREE + V((0, 0, 0.4)))],
                 'radii': [0.09, 0.065, 0.055, 0.05], 'root': BARK, 'tip': BARK, 'glow': 0.0})
@@ -70,6 +70,8 @@ def paint(ctx, p, n):
         return NAIL
     if E.is_ear_inner(ctx, p, n):
         return INNER
+    if E.is_bronze(p, n) and p.z < 0.72:
+        return E.BRONZE if n.z > -0.2 else E.BRONZE_DK
     for f in FRUITS:
         if (p - V(f)).length < 0.065:
             return (FRUIT, FRUIT_GLOW)

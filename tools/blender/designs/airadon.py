@@ -16,7 +16,7 @@ graph = E.graph
 
 
 def blobs(ctx):
-    out = E.head_blobs(ctx)
+    out = E.head_blobs(ctx) + E.behemoth_blobs(ctx)
     out += [
         # One great summit with two shoulders, rock heaped round its feet.
         ('peakSummit', tuple(SUMMIT + V((0, 0, 0.12))), (0.32, 0.8)),
@@ -43,7 +43,7 @@ def brushes(ctx):
 
 def fronds(ctx):
     # Four tusks: the great pair, and a shorter pair set above and outside them.
-    out = E.tusks(ctx, IVORY)
+    out = E.tusks(ctx, IVORY) + E.cedar_tail(ctx, '#5a4a3a', '#4a6a3a')
     e = E.eyes_mid(ctx)
     for s in (1, -1):
         root = V((0.17 * s, e.y + 0.06, e.z - 0.12))
@@ -71,6 +71,8 @@ def paint(ctx, p, n):
         return NAIL
     if E.is_ear_inner(ctx, p, n):
         return INNER
+    if E.is_bronze(p, n):
+        return (E.BRONZE, '#3a2408') if n.z > -0.2 else E.BRONZE_DK
     if (p - V((0, e.y + 0.16, e.z + 0.2))).length < 0.085:
         return (GOLD, GOLD_GLOW)
     if p.z > 0.8 and abs(p.x) < 0.42 and -0.42 < p.y < 0.5:

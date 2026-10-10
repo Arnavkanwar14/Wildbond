@@ -636,5 +636,231 @@
         "gale-fang"
       ]
     ]
+  },
+  "galeclock": {
+    "hp": 51,
+    "atk": 49,
+    "def": 46,
+    "spd": 103,
+    "catchRate": 95,
+    "xpYield": 64,
+    "learnset": [
+      [
+        1,
+        "gust"
+      ],
+      [
+        1,
+        "quick-jab"
+      ],
+      [
+        6,
+        "leaf-nip"
+      ],
+      [
+        18,
+        "gale-fang"
+      ]
+    ]
+  },
+  "obakandle": {
+    "hp": 54,
+    "atk": 70,
+    "def": 49,
+    "spd": 94,
+    "catchRate": 75,
+    "xpYield": 83,
+    "learnset": [
+      [
+        1,
+        "ember"
+      ],
+      [
+        1,
+        "quick-jab"
+      ],
+      [
+        8,
+        "flame-lash"
+      ],
+      [
+        18,
+        "cinder-rain"
+      ]
+    ]
+  },
+  "oneirmoth": {
+    "hp": 78,
+    "atk": 78,
+    "def": 59,
+    "spd": 94,
+    "catchRate": 45,
+    "xpYield": 115,
+    "learnset": [
+      [
+        1,
+        "shade-bite"
+      ],
+      [
+        1,
+        "gust"
+      ],
+      [
+        9,
+        "hollow-wail"
+      ]
+    ]
+  },
+  "ringelder": {
+    "hp": 76,
+    "atk": 73,
+    "def": 76,
+    "spd": 68,
+    "catchRate": 30,
+    "xpYield": 128,
+    "learnset": [
+      [
+        1,
+        "glimmer"
+      ],
+      [
+        1,
+        "leaf-nip"
+      ],
+      [
+        8,
+        "lumen-pulse"
+      ]
+    ]
+  },
+  "briarwarden": {
+    "hp": 89,
+    "atk": 73,
+    "def": 81,
+    "spd": 46,
+    "catchRate": 70,
+    "xpYield": 93,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "leaf-nip"
+      ],
+      [
+        5,
+        "thorn-snare"
+      ],
+      [
+        9,
+        "bramble-burst"
+      ]
+    ]
+  },
+  "fossegrim": {
+    "hp": 76,
+    "atk": 68,
+    "def": 73,
+    "spd": 89,
+    "catchRate": 75,
+    "xpYield": 90,
+    "learnset": [
+      [
+        1,
+        "splash-jet"
+      ],
+      [
+        1,
+        "quick-jab"
+      ],
+      [
+        6,
+        "rill-surge"
+      ],
+      [
+        18,
+        "undertow"
+      ]
+    ]
+  },
+  "lotusage": {
+    "hp": 94,
+    "atk": 59,
+    "def": 92,
+    "spd": 54,
+    "catchRate": 85,
+    "xpYield": 88,
+    "learnset": [
+      [
+        1,
+        "leaf-nip"
+      ],
+      [
+        1,
+        "splash-jet"
+      ],
+      [
+        6,
+        "thorn-snare"
+      ],
+      [
+        18,
+        "bramble-burst"
+      ]
+    ]
+  },
+  "monocrag": {
+    "hp": 81,
+    "atk": 73,
+    "def": 94,
+    "spd": 40,
+    "catchRate": 75,
+    "xpYield": 99,
+    "learnset": [
+      [
+        1,
+        "tackle"
+      ],
+      [
+        1,
+        "mud-kick"
+      ],
+      [
+        7,
+        "rock-butt"
+      ],
+      [
+        18,
+        "quake-stomp"
+      ]
+    ]
+  },
+  "lindmaw": {
+    "hp": 89,
+    "atk": 103,
+    "def": 94,
+    "spd": 59,
+    "catchRate": 35,
+    "xpYield": 144,
+    "learnset": [
+      [
+        1,
+        "rock-butt"
+      ],
+      [
+        1,
+        "ember"
+      ],
+      [
+        10,
+        "quake-stomp"
+      ],
+      [
+        18,
+        "cinder-rain"
+      ]
+    ]
   }
 }

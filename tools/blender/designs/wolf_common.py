@@ -80,3 +80,43 @@ def is_nose(ctx, p):
 
 def is_paw(p):
     return p.z < 0.08
+
+
+# --- Fenrir (the Chain line's finals, docs/designs/finals.md): the wolf whose jaws gape from earth
+# to sky, bound not by iron but by Gleipnir, a silk ribbon of six impossible things - now snapped.
+def fenrir_blobs(ctx):
+    """A huge head and jaw, a deep chest and shoulder ruff, and great forepaws over the shared body."""
+    e = eyes_mid(ctx)
+    out = [
+        ('chestKeel', (0, -0.3, 0.6), (0.22, 0.2, 0.24)),
+        ('ruff', (0, -0.32, 0.8), (0.24, 0.2, 0.18)),
+        ('skullBig', (0, e.y + 0.2, e.z - 0.03), (0.24, 0.22, 0.2)),
+        ('jawBig', (0, e.y + 0.0, e.z - 0.17), (0.11, 0.16, 0.06)),
+    ]
+    for s in (1, -1):
+        out.append(('bigPaw', (0.155 * s, -0.4, 0.05), (0.09, 0.11, 0.055)))
+        out.append(('foreArm', (0.155 * s, -0.3, 0.32), (0.085, 0.09, 0.14)))
+    return out
+
+
+def fangs(ctx, color='#f4efe4'):
+    e, out = eyes_mid(ctx), []
+    for s in (1, -1):
+        b = V((0.045 * s, e.y - 0.1, e.z - 0.13))
+        out.append({'pts': [tuple(b), tuple(b + V((0, -0.005, -0.03))), tuple(b + V((0, 0.0, -0.055)))], 'radii': [0.014, 0.01, 0.002], 'root': color, 'tip': color, 'glow': 0.0})
+    return out
+
+
+def gleipnir(ctx, color, glow=1.0):
+    """The snapped silk ribbon: a loop round the neck with a torn end streaming back, and a
+    ribbon wound round the left foreleg."""
+    out = []
+    c, r = V((0, -0.36, 0.76)), 0.27
+    loop = [c + V((math.cos(a) * r, math.sin(a) * 0.06, math.sin(a) * r * 0.9 + 0.02 * math.cos(a * 3))) for a in [k / 14 * math.tau * 0.92 for k in range(14)]]
+    out.append({'pts': [tuple(p) for p in loop], 'radii': [0.028] * 14, 'root': color, 'tip': color, 'glow': glow})
+    end = loop[-1]
+    tail = [end + V((0.02 * math.sin(t * 6), 0.3 * t, -0.08 * t + 0.03 * math.sin(t * 9))) for t in (0, 0.25, 0.5, 0.75, 1.0)]
+    out.append({'pts': [tuple(p) for p in tail], 'radii': [0.02, 0.02, 0.018, 0.014, 0.004], 'root': color, 'tip': color, 'glow': glow})
+    leg = [V((0.155 + 0.105 * math.cos(a), -0.3 + 0.105 * math.sin(a), 0.22 + a * 0.02)) for a in [k / 10 * math.tau * 1.6 for k in range(10)]]
+    out.append({'pts': [tuple(p) for p in leg], 'radii': [0.022] * 10, 'root': color, 'tip': color, 'glow': glow})
+    return out

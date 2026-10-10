@@ -1,6 +1,7 @@
 # The grown Tuskit body shared by Boulderhide and Mosstusk: a heavy barrel on four pillar legs
 # with round toenailed feet, a real trunk, big ear flaps, a short tail with a tuft. Blender space:
 # -Y forward, +Z up; positions follow the quadruped skeleton exported for these species.
+import math
 from mathutils import Vector as V
 
 
@@ -83,3 +84,35 @@ def is_ear_inner(ctx, p, n):
     e = eyes_mid(ctx)
     # The front face of each flap, inset from its rim.
     return abs(abs(p.x) - 0.38) < 0.13 and abs(p.z - (e.z + 0.02)) < 0.16 and abs(p.y - (e.y + 0.38)) < 0.05 and n.y < -0.6
+
+
+# --- Behemoth (the Tusk line's finals, docs/designs/finals.md): Job 40, "his bones are tubes of
+# bronze, his limbs like bars of iron... he makes his tail stiff like a cedar". ---------------------
+BRONZE, BRONZE_DK = '#c8923a', '#8a5e22'
+
+
+def behemoth_blobs(ctx):
+    """Pillar legs, a shoulder hump and heavy haunches over the shared body."""
+    out = [('hump', (0, -0.18, 0.86), (0.36, 0.3, 0.2)), ('haunchMass', (0, 0.3, 0.8), (0.36, 0.28, 0.18))]
+    for x, y in ((0.26, -0.31), (-0.26, -0.31), (0.25, 0.29), (-0.25, 0.29)):
+        out.append(('pillar', (x, y, 0.26), (0.19, 0.19, 0.24)))
+    return out
+
+
+def cedar_tail(ctx, bark, leaf):
+    """A long stiff tail like a cedar trunk, ending in a tuft of cedar sprays."""
+    pts = [V((0, 0.5, 0.62)), V((0, 0.72, 0.6)), V((0, 0.95, 0.54)), V((0, 1.12, 0.5)), V((0, 1.24, 0.52))]
+    out = [{'pts': [tuple(p) for p in pts], 'radii': [0.11, 0.095, 0.075, 0.055, 0.03], 'root': bark, 'tip': bark, 'glow': 0.0}]
+    end = pts[-1]
+    for dx, dz in ((0, 0.12), (0.08, 0.02), (-0.08, 0.02), (0.05, -0.07), (-0.05, -0.07)):
+        q = [end, end + V((dx * 0.6, 0.07, dz * 0.6)), end + V((dx, 0.14, dz))]
+        out.append({'pts': [tuple(p) for p in q], 'radii': [0.03, 0.035, 0.006], 'root': leaf, 'tip': leaf, 'glow': 0.0})
+    return out
+
+
+def is_bronze(p, n):
+    """Bronze bands round the legs (bars of iron, tubes of bronze) and rib plates on the flanks."""
+    leg = p.z < 0.5 and any(abs(p.x - x) < 0.22 and abs(p.y - y) < 0.22 for x, y in ((0.26, -0.31), (-0.26, -0.31), (0.25, 0.29), (-0.25, 0.29)))
+    if leg and (0.14 < p.z < 0.19 or 0.33 < p.z < 0.38):
+        return True
+    return abs(n.x) > 0.65 and 0.5 < p.z < 0.8 and -0.25 < p.y < 0.3 and math.sin(p.y * 22) > 0.82

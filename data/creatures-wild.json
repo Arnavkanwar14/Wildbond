@@ -363,6 +363,396 @@
         "design": "vaelgrim",
         "note": "hand-built (collar and chains stay procedural): tools/blender/designs/vaelgrim.py"
       }
+    },
+    "galeclock": {
+      "name": "Galeclock",
+      "type": "wind",
+      "plan": "puff",
+      "size": {
+        "core": 0.16,
+        "hover": 0.62,
+        "filamentLength": 0.2,
+        "eyeSize": 1.1
+      },
+      "colors": {
+        "body": "#f1ece0",
+        "belly": "#e2d9c6",
+        "back": "#c9bea4",
+        "accent": "#8fd9c9",
+        "eye": "#3fb8a6",
+        "rim": "#dffcf5",
+        "leaf": "#7fae55"
+      },
+      "parts": {
+        "filaments": 0
+      },
+      "rim": 0.15,
+      "eyeGlow": 0.3,
+      "model": "/models/galeclock.glb",
+      "authoring": {
+        "design": "galeclock",
+        "note": "hand-built: tools/blender/designs/galeclock.py"
+      },
+      "evolvesFrom": "thistlewisp",
+      "scale": 1.3,
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.26,
+        "browLift": -0.12,
+        "curve": 0.0
+      }
+    },
+    "obakandle": {
+      "name": "Obakandle",
+      "type": "fire",
+      "plan": "moth",
+      "skin": "smooth",
+      "size": {
+        "body": 0.12,
+        "wingSpan": 0.58,
+        "hover": 1.05,
+        "eyeSize": 1.06,
+        "flapRate": 17
+      },
+      "colors": {
+        "body": "#6b3a1f",
+        "belly": "#d9a15a",
+        "back": "#3b1f10",
+        "accent": "#ffb347",
+        "eye": "#ffe08a",
+        "rim": "#ffa050",
+        "wing": "#c77a3b",
+        "wingSpot": "#ffd27a",
+        "glow": "#ffb04a"
+      },
+      "parts": {
+        "lantern": false
+      },
+      "rim": 0.2,
+      "wingGlow": 0.12,
+      "model": "/models/obakandle.glb",
+      "authoring": {
+        "design": "obakandle",
+        "note": "hand-built: tools/blender/designs/obakandle.py"
+      },
+      "evolvesFrom": "emberfly",
+      "scale": 1.3,
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.26,
+        "browLift": -0.12,
+        "curve": 0.0
+      }
+    },
+    "oneirmoth": {
+      "name": "Oneirmoth",
+      "type": "void",
+      "plan": "moth",
+      "skin": "smooth",
+      "size": {
+        "body": 0.16,
+        "wingSpan": 0.85,
+        "hover": 1.25,
+        "eyeSize": 0.94,
+        "flapRate": 12
+      },
+      "colors": {
+        "body": "#241c33",
+        "belly": "#4a3d63",
+        "back": "#120d1c",
+        "accent": "#a58be0",
+        "eye": "#d9c7ff",
+        "rim": "#8a6ad0",
+        "wing": "#2f2542",
+        "wingSpot": "#a58be0",
+        "glow": "#9f7cf0"
+      },
+      "parts": {
+        "torn": true
+      },
+      "rim": 0.28,
+      "eyeGlow": 1.2,
+      "wingGlow": 0.18,
+      "wingOpacity": 0.82,
+      "model": "/models/oneirmoth.glb",
+      "authoring": {
+        "design": "oneirmoth",
+        "note": "hand-built: tools/blender/designs/oneirmoth.py"
+      },
+      "evolvesFrom": "hollowmoth",
+      "scale": 1.3,
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.26,
+        "browLift": -0.12,
+        "curve": 0.0
+      }
+    },
+    "ringelder": {
+      "name": "Ringelder",
+      "type": "origin",
+      "plan": "mushroom",
+      "skin": "smooth",
+      "size": {
+        "stemHeight": 0.22,
+        "capRadius": 0.21,
+        "eyeSize": 1.02
+      },
+      "colors": {
+        "body": "#efe3c8",
+        "belly": "#f6eedb",
+        "back": "#d9c8a4",
+        "accent": "#ffd76a",
+        "eye": "#3a2a12",
+        "rim": "#ffe39a",
+        "cap": "#c28f2a",
+        "capTop": "#8f5f1a",
+        "gill": "#e8d3a6"
+      },
+      "parts": {
+        "spots": 0
+      },
+      "rim": 0.18,
+      "glowAccent": 1.3,
+      "pulseAccent": 1.4,
+      "model": "/models/ringelder.glb",
+      "authoring": {
+        "design": "ringelder",
+        "note": "hand-built: tools/blender/designs/ringelder.py"
+      },
+      "evolvesFrom": "glowcap",
+      "scale": 1.3,
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.26,
+        "browLift": -0.12,
+        "curve": 0.0
+      }
+    },
+    "briarwarden": {
+      "name": "Briarwarden",
+      "type": "grass",
+      "plan": "lowbody",
+      "size": {
+        "length": 0.4,
+        "girth": 0.17,
+        "hip": 0.1,
+        "headSize": 0.11,
+        "leg": 0.1,
+        "legGirth": 0.035,
+        "sprawl": 0.06,
+        "tail": 0.04,
+        "eyeSize": 1.06
+      },
+      "colors": {
+        "body": "#6f5c3e",
+        "belly": "#c2a67a",
+        "back": "#3e4a26",
+        "accent": "#6b8f37",
+        "eye": "#1a1410",
+        "rim": "#c9e09a",
+        "berry": "#c8324a"
+      },
+      "parts": {
+        "quills": 0,
+        "berries": 0
+      },
+      "rim": 0.12,
+      "model": "/models/briarwarden.glb",
+      "authoring": {
+        "design": "briarwarden",
+        "note": "hand-built: tools/blender/designs/briarwarden.py"
+      },
+      "evolvesFrom": "bramblehog",
+      "scale": 1.3,
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.26,
+        "browLift": -0.12,
+        "curve": 0.0
+      }
+    },
+    "fossegrim": {
+      "name": "Fossegrim",
+      "type": "water",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.6,
+        "girth": 0.1,
+        "hip": 0.09,
+        "headSize": 0.1,
+        "leg": 0.1,
+        "legGirth": 0.025,
+        "sprawl": 0.08,
+        "tail": 0.42,
+        "eyeSize": 1.15
+      },
+      "colors": {
+        "body": "#3f8fa1",
+        "belly": "#c4e6df",
+        "back": "#245d6e",
+        "accent": "#ff9fb2",
+        "eye": "#10242a",
+        "rim": "#9fe6ff",
+        "speckle": "#1f4f5e"
+      },
+      "parts": {
+        "gills": false,
+        "paddleTail": true,
+        "speckles": 0
+      },
+      "rim": 0.18,
+      "model": "/models/fossegrim.glb",
+      "authoring": {
+        "design": "fossegrim",
+        "note": "hand-built: tools/blender/designs/fossegrim.py"
+      },
+      "evolvesFrom": "rillfin",
+      "scale": 1.3,
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.26,
+        "browLift": -0.12,
+        "curve": 0.0
+      }
+    },
+    "lotusage": {
+      "name": "Lotusage",
+      "type": "grass",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.34,
+        "girth": 0.19,
+        "hip": 0.08,
+        "headSize": 0.15,
+        "leg": 0.12,
+        "legGirth": 0.04,
+        "sprawl": 0.08,
+        "tail": 0,
+        "eyeSize": 1.06
+      },
+      "colors": {
+        "body": "#5f8f3f",
+        "belly": "#dde6ad",
+        "back": "#3d6a2b",
+        "accent": "#f2a6c2",
+        "eye": "#20180f",
+        "rim": "#d8f0a0",
+        "pad": "#4f8a3a",
+        "speckle": "#3a5f28"
+      },
+      "parts": {
+        "frogLegs": true,
+        "lilyPad": false,
+        "flower": false,
+        "speckles": 0
+      },
+      "rim": 0.12,
+      "model": "/models/lotusage.glb",
+      "authoring": {
+        "design": "lotusage",
+        "note": "hand-built: tools/blender/designs/lotusage.py"
+      },
+      "evolvesFrom": "mirebloom",
+      "scale": 1.3,
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.26,
+        "browLift": -0.12,
+        "curve": 0.0
+      }
+    },
+    "monocrag": {
+      "name": "Monocrag",
+      "type": "earth",
+      "plan": "lowbody",
+      "size": {
+        "length": 0.55,
+        "girth": 0.19,
+        "hip": 0.2,
+        "headSize": 0.13,
+        "leg": 0.2,
+        "legGirth": 0.05,
+        "sprawl": 0.04,
+        "tail": 0.06,
+        "eyeSize": 0.98
+      },
+      "colors": {
+        "body": "#7c7062",
+        "belly": "#b8ab98",
+        "back": "#4d453c",
+        "accent": "#ddd0b8",
+        "eye": "#1a1410",
+        "rim": "#e6d6bd",
+        "shell": "#6f675c"
+      },
+      "parts": {
+        "shellPlates": 0,
+        "horns": false
+      },
+      "rim": 0.1,
+      "model": "/models/monocrag.glb",
+      "authoring": {
+        "design": "monocrag",
+        "note": "hand-built: tools/blender/designs/monocrag.py"
+      },
+      "evolvesFrom": "pebblehorn",
+      "scale": 1.3,
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.26,
+        "browLift": -0.12,
+        "curve": 0.0
+      }
+    },
+    "lindmaw": {
+      "name": "Lindmaw",
+      "type": "earth",
+      "plan": "lowbody",
+      "skin": "smooth",
+      "size": {
+        "length": 0.95,
+        "girth": 0.15,
+        "hip": 0.14,
+        "headSize": 0.17,
+        "leg": 0.16,
+        "legGirth": 0.045,
+        "sprawl": 0.12,
+        "tail": 0.75,
+        "eyeSize": 0.72
+      },
+      "colors": {
+        "body": "#3b3634",
+        "belly": "#6d625a",
+        "back": "#1e1b1a",
+        "accent": "#ff6a2a",
+        "eye": "#ffb347",
+        "rim": "#ff8a4a",
+        "glow": "#ff6a2a"
+      },
+      "parts": {
+        "crest": 0,
+        "magma": true,
+        "jaw": false,
+        "tailBands": 5
+      },
+      "rim": 0.15,
+      "eyeGlow": 1.4,
+      "model": "/models/lindmaw.glb",
+      "authoring": {
+        "design": "lindmaw",
+        "note": "hand-built: tools/blender/designs/lindmaw.py"
+      },
+      "evolvesFrom": "cragmaw",
+      "scale": 1.3,
+      "faceIdle": {
+        "lid": 0.3,
+        "brow": 0.26,
+        "browLift": -0.12,
+        "curve": 0.0
+      }
     }
   }
 }

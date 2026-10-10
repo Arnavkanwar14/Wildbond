@@ -125,5 +125,107 @@
         "atLeast": 12
       }
     ]
+  },
+  "thistlewisp": {
+    "level": 18,
+    "branches": [
+      {
+        "to": "galeclock",
+        "label": "Win 8 battles by day",
+        "stat": "winsDay",
+        "atLeast": 8
+      }
+    ]
+  },
+  "emberfly": {
+    "level": 18,
+    "branches": [
+      {
+        "to": "obakandle",
+        "label": "Use mostly fire moves",
+        "stat": "typeShare",
+        "type": "fire",
+        "atLeast": 0.5,
+        "minUses": 20
+      }
+    ]
+  },
+  "hollowmoth": {
+    "level": 18,
+    "branches": [
+      {
+        "to": "oneirmoth",
+        "label": "Win 8 battles at night",
+        "stat": "winsNight",
+        "atLeast": 8
+      }
+    ]
+  },
+  "glowcap": {
+    "level": 18,
+    "branches": [
+      {
+        "to": "ringelder",
+        "label": "Win 12 battles",
+        "stat": "wins",
+        "atLeast": 12
+      }
+    ]
+  },
+  "bramblehog": {
+    "level": 18,
+    "branches": [
+      {
+        "to": "briarwarden",
+        "label": "Fight 10 battles in Mossglen",
+        "stat": "zoneFights",
+        "zone": "mossglen",
+        "atLeast": 10
+      }
+    ]
+  },
+  "rillfin": {
+    "level": 18,
+    "branches": [
+      {
+        "to": "fossegrim",
+        "label": "Win 6 battles in the rain",
+        "stat": "winsRain",
+        "atLeast": 6
+      }
+    ]
+  },
+  "mirebloom": {
+    "level": 18,
+    "branches": [
+      {
+        "to": "lotusage",
+        "label": "Win 6 battles in the rain",
+        "stat": "winsRain",
+        "atLeast": 6
+      }
+    ]
+  },
+  "pebblehorn": {
+    "level": 18,
+    "branches": [
+      {
+        "to": "monocrag",
+        "label": "Land 8 Perfect hits",
+        "stat": "perfects",
+        "atLeast": 8
+      }
+    ]
+  },
+  "cragmaw": {
+    "level": 18,
+    "branches": [
+      {
+        "to": "lindmaw",
+        "label": "Win 15 battles",
+        "stat": "wins",
+        "atLeast": 15
+      }
+    ]
   }
 }

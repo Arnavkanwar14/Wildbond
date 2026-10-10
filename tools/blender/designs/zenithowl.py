@@ -17,7 +17,7 @@ graph = W.graph
 
 def blobs(ctx):
     e = W.eyes_mid(ctx)
-    return W.body_blobs(ctx) + W.ears(ctx, 0.3) + [
+    return W.body_blobs(ctx) + W.fenrir_blobs(ctx) + W.ears(ctx, 0.3) + [
         # A deeper chest and heavier shoulders to carry the wings.
         ('chestKeel', (0, -0.36, 0.6), (0.17, 0.14, 0.18)),
         ('shoulderL', (0.12, -0.22, 0.72), (0.1, 0.14, 0.09)),
@@ -34,7 +34,7 @@ def brushes(ctx):
 
 
 def fronds(ctx):
-    out = G.fronds(ctx)
+    out = G.fronds(ctx) + W.fangs(ctx) + W.gleipnir(ctx, '#ffd25a')
 
     def ribbon(root, d, length, r, wave, lift):
         d = V(d).normalized()

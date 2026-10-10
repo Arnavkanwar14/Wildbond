@@ -21,7 +21,7 @@ def _halo(ctx):
 
 def blobs(ctx):
     c, r = _halo(ctx)
-    return W.body_blobs(ctx) + W.ears(ctx, 0.45) + [
+    return W.body_blobs(ctx) + W.fenrir_blobs(ctx) + W.ears(ctx, 0.45) + [
         ('chestKeel', (0, -0.36, 0.6), (0.17, 0.14, 0.18)),
         ('neckRuff', (0, -0.3, 0.8), (0.17, 0.15, 0.13)),
         # The eclipsed moon: a dark disc standing behind the head.
@@ -35,7 +35,7 @@ def brushes(ctx):
 
 def fronds(ctx):
     e, (c, r) = W.eyes_mid(ctx), _halo(ctx)
-    out = D.fronds(ctx)
+    out = D.fronds(ctx) + W.fangs(ctx) + W.gleipnir(ctx, '#e8e0ff')
     # The corona: four glowing arcs round the disc's rim, a little proud of it.
     for q in range(4):
         pts = []
