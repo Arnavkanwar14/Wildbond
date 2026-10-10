@@ -401,10 +401,30 @@ scripts/       headless real-GPU checks (browser.mjs)
   galefang); mosstusk lost its earth coverage move. NOTE: four move slots means added moves push
   old ones out (a Lv30 zephling no longer knows quick-jab) - a learnset sort must keep each
   level's original order, or the UI's move order changes.
-- **NEXT:** POLISH-PLAN done (P1-P8). Continue `docs/HANDOFF-PLAN.md` at G3 content (G1, G2 done; F done; Phase E done: E2 life, E4 landmarks, E5 walls; E1 props and E3
-  villagers done in P8; E1 road signposts/stepping stones and cobble square still open), then E4,
-  E5, F (F1 fixes unreachable Scaldrin), G. Optional leftovers: D2 (tube trunks, ferns, logs,
-  mushrooms, far LOD), D3 (Cinder riser lips, far macro colour).
+- **E1 wayside done (2026-10-10):** `src/world/scatter.js` places props from the map itself and
+  merges them into the village mesh/material (one draw, no new shader): a signpost at every road
+  junction (arms point along each road) and stepping stones where a road crosses the river. The
+  crossing is now a FORD - `hearthvale.river.ford` raises the bed to 0.4 m under the surface over
+  a 7 m radius, because the river is 3 m deep there and stones just drowned. Emberwick square is
+  cobbled: `surfaces.cobble` reads the baked brush's cell field ONCE (no per-pixel noise) where
+  the plaza's road layer is painted. Two gotchas: the painterly bake is domain-warped, so cobbles
+  need `brushCells(xz, scale, 0)` (the unwarped bake) or the stones squirm; and the cell field is
+  0 at a cell's heart, 1 at its edge, so joints are the HIGH values.
+- **Do not edit watched source while a long headless check runs (2026-10-10):** editing main.js
+  mid-run made Vite reload the page and killed a 6-minute g3-slice ("Inspected target navigated
+  or closed"). Park source edits, or run the check first.
+- **Guardian retuned (2026-10-10):** the rebalance softened type multipliers but `sim-roster`
+  EXCLUDES vaelgrim from the round robin, so the boss silently got harder: a g3-slice run lost to
+  it twice before winning, and a lone Lv13 lead won only 22-27%. New section 4b sims each starter
+  lead at 13 vs vaelgrim at its own level (band 40-85%). Vaelgrim hp 170->150, def 80->72,
+  atk 66->62, phase boosts 1.15/1.3 -> 1.1/1.2. MEASURED: raising its spd 58 -> 66 crossed a
+  turn-order threshold and halved cinderlet's odds (50% -> 25%) - move boss speed in small steps.
+  After: 43/52/83% and the egg-0 slice calms it on the FIRST try, 5.3 simulated minutes.
+- **NEXT:** every phase of `docs/HANDOFF-PLAN.md` (A-G) and POLISH-PLAN (P1-P8) is done, and all
+  nine wild evolutions are built. Open: re-run `EGG=0|1|2 g3-slice` after any balance change (the 2026-10-10
+  rebalance and guardian retune are verified for egg 0 only: run eggs 1 and 2); C4 proportions pass (data-only, judge
+  in the lineup). Optional leftovers: D2 (tube trunks, ferns, logs, mushrooms, far LOD), D3
+  (Cinder riser lips, far macro colour), E1 extra clutter. Nothing else in the plans is unbuilt.
 
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage

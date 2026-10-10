@@ -258,10 +258,10 @@
     ]
   },
   "galefang": {
-    "hp": 73,
-    "atk": 89,
-    "def": 62,
-    "spd": 100,
+    "hp": 75,
+    "atk": 92,
+    "def": 64,
+    "spd": 103,
     "catchRate": 45,
     "xpYield": 150,
     "surge": "chainbreaker-howl",
@@ -566,9 +566,9 @@
     ]
   },
   "vaelgrim": {
-    "hp": 170,
-    "atk": 66,
-    "def": 80,
+    "hp": 150,
+    "atk": 62,
+    "def": 72,
     "spd": 58,
     "catchRate": 0,
     "xpYield": 260,

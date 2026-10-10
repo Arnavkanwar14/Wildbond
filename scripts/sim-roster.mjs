@@ -139,6 +139,26 @@ for (const [name, st] of [['wild', 0], ['starter', 1], ['mid', 2], ['final', 3]]
   for (const id of group) if (rate[id] - mean > 0.25 || mean - rate[id] > 0.25) problems.push(`${id}: ${pct(rate[id])} overall vs its stage's mean ${pct(mean)}`);
 }
 
+// --- 4b. the guardian ------------------------------------------------------------------------
+// Vaelgrim is excluded from the round robin (it is a boss, not a catchable species), so it used
+// to escape every balance change: the 2026-10-10 type softening made it beat the g3-slice run
+// twice before the win. A lead creature at the level the slice reaches, against it, at its level.
+console.log('\n4b. The guardian at the level a slice run reaches');
+for (const lead of ['cinderlet', 'tuskit', 'zephling']) {
+  let w = 0;
+  const t = [];
+  for (let i = 0; i < FIGHTS / 2; i += 1) {
+    const r = fight(lead, 'vaelgrim', 13);
+    if (r.won) w += 1;
+    t.push(r.turns);
+  }
+  const rateVs = w / (FIGHTS / 2);
+  console.log(`   ${lead.padEnd(11)} vs vaelgrim ${pct(rateVs)}  median ${median(t)} turns`);
+  // A lead of the type the guardian is weak to should win often; the band only catches a boss
+  // that is hopeless or a pushover for everyone.
+  if (rateVs < 0.4 || rateVs > 0.85) problems.push(`${lead} vs vaelgrim: ${pct(rateVs)} (want 40-85%)`);
+}
+
 // --- 5. type chart ---------------------------------------------------------------------------------
 console.log('\n5. Type chart (hits hard / resists)');
 for (const t of Object.keys(types).filter((k) => !k.startsWith('_'))) {
