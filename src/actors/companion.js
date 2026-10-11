@@ -2,11 +2,13 @@
 // up to keep pace, sits still when you stop, and teleports back if it is ever left far behind
 // (after a fast-travel, or when it cannot follow across water).
 import { blocked } from './obstacle.js';
+import { polylineDistance } from '../world/heightfield.js';
+import WATER from '../../data/water.json';
 import * as THREE from 'three/webgpu';
 import { takeCreature, releaseCreature } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 
-const FOLLOW = { back: 1.7, side: 0.9, catchUp: 2.6, maxSpeed: 8.5, teleport: 24, settle: 0.45 };
+const FOLLOW = { back: 1.7, side: 0.9, catchUp: 2.6, maxSpeed: 8.5, teleport: 24, settle: 0.45, maxWade: 0.12 };
 
 export class Companion {
   constructor({ scene, field, player, speciesId, physics = null }) {
@@ -37,15 +39,33 @@ export class Companion {
     this.place();
   }
 
-  /** The point the companion wants to be at: behind the apprentice's shoulder. */
+  /** How deep the water is at a point, 0 on dry land. */
+  wade(x, z) {
+    const river = this.field.cfg.river;
+    const { d, along } = polylineDistance(x, z, river.points);
+    // The water mesh overhangs the banks (water.json overhang), so the visible edge is wider
+    // than halfWidth; a companion "on the bank" by the narrow test still stood in the shallows.
+    if (d > river.halfWidth + WATER.overhang) return 0;
+    return Math.max(0, this.field.riverSurfaceAt(along) - this.field.heightAt(x, z));
+  }
+
+  /**
+   * The point the companion wants to be at: behind the apprentice's shoulder - but on the other
+   * shoulder, or straight behind, if that one is standing in the river up to its chin.
+   */
   slot() {
     const f = this.player.facing;
     const p = this.player.position;
-    return new THREE.Vector3(
-      p.x - Math.sin(f) * FOLLOW.back + Math.cos(f) * FOLLOW.side,
+    const at = (side) => new THREE.Vector3(
+      p.x - Math.sin(f) * FOLLOW.back + Math.cos(f) * FOLLOW.side * side,
       0,
-      p.z - Math.cos(f) * FOLLOW.back - Math.sin(f) * FOLLOW.side,
+      p.z - Math.cos(f) * FOLLOW.back - Math.sin(f) * FOLLOW.side * side,
     );
+    for (const side of [1, -1, 0]) {
+      const spot = at(side);
+      if (this.wade(spot.x, spot.z) <= FOLLOW.maxWade) return spot;
+    }
+    return at(0);
   }
 
   place() {

@@ -459,6 +459,11 @@ scripts/       headless real-GPU checks (browser.mjs)
   STILL OPEN: Mossglen under canopy is the dimmest zone because a shadowed surface gets no light
   but ambient; a proper fix is a shadow floor inside `stylize()` (mix a little light colour back
   into the shade band), which is a renderer change and wants its own session.
+- **Companion keeps out of the water (2026-10-12):** it trailed into the river at the Silverrun
+  bank. `Companion.slot()` now tries the other shoulder, then straight behind, skipping any spot
+  where `wade()` is deeper than FOLLOW.maxWade. The test must use `halfWidth + water.overhang`:
+  the water mesh overhangs the banks, so a spot that is "dry" by halfWidth alone is still visibly
+  in the shallows.
 - **NEXT:** every phase of `docs/HANDOFF-PLAN.md` (A-G) and POLISH-PLAN (P1-P8) is done, and all
   nine wild evolutions are built. Open: re-run `EGG=0|1|2 g3-slice` after any balance change (all three eggs verified 2026-10-11); C4 proportions pass (data-only, judge
   in the lineup). Optional leftovers: D2 (tube trunks, ferns, logs, mushrooms, far LOD), D3
