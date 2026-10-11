@@ -52,9 +52,14 @@ export class FollowCamera {
 
     let distance = this.distance;
     const hit = this.physics.ray(this.focus, back, this.distance + cfg.collisionPadding, this.exclude);
-    if (hit) distance = Math.max(cfg.minDistance * 0.5, hit.distance - cfg.collisionPadding);
+    // Never closer than minDistance: a slope right behind the apprentice used to pull the camera
+    // to 1 m, which is inside him (the screen filled with his shoulder on the Cinder Steps).
+    if (hit) distance = Math.max(cfg.minDistance, hit.distance - cfg.collisionPadding);
 
     const desired = this.focus.clone().addScaledVector(back, distance);
+    // Pushed in, the camera climbs and looks down over his head instead of through it.
+    const squeeze = 1 - Math.min(1, (distance - cfg.minDistance) / Math.max(0.001, this.distance - cfg.minDistance));
+    desired.y += squeeze * cfg.closeLift;
     const floor = this.field.heightAt(desired.x, desired.z) + cfg.groundClearance;
     if (desired.y < floor) desired.y = floor;
 

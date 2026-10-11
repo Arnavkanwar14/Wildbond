@@ -1,5 +1,5 @@
 {
-  "_comment": "Third-person camera. Starting values; test: walking the Mossglen tree line never puts the camera inside a trunk or canopy, and turning 180 degrees at a run never loses the character off-screen.",
+  "_comment": "Third-person camera. Starting values; test: walking the Mossglen tree line never puts the camera inside a trunk or canopy, and turning 180 degrees at a run never loses the character off-screen. closeLift (2026-10-11): metres the camera rises as an obstacle squeezes it from `distance` down to minDistance, so it looks down over the apprentice instead of ending up inside him; minDistance is now a hard floor (it used to be halved on a hit).",
   "distance": 4.4,
   "minDistance": 2.0,
   "maxDistance": 12.0,
@@ -11,5 +11,6 @@
   "positionSharpness": 14,
   "lookAhead": 0.18,
   "collisionPadding": 0.35,
-  "groundClearance": 0.45
+  "groundClearance": 0.45,
+  "closeLift": 1.8
 }
