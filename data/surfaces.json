@@ -40,14 +40,15 @@
       "pattern": "litter",
       "tile": 2.8,
       "grain": 10,
-      "base": "#3a4a2a",
-      "accent": "#5d6b33",
-      "dark": "#1f241a",
+      "base": "#67713f",
+      "accent": "#879251",
+      "dark": "#434d2b",
       "roughness": [
         0.8,
         0.98
       ],
-      "normal": 0.9
+      "normal": 0.9,
+      "_comment": "2026-10-11: the Mossglen floor read near-black. Not shadows, not AO, not the grade (each toggled off in turn and it stayed dark) - the colours themselves were dark (#3a4a2a base) and a hex that dark becomes very dark once converted to linear light. Lifted two stops."
     },
     {
       "name": "rock",

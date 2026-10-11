@@ -448,6 +448,17 @@ scripts/       headless real-GPU checks (browser.mjs)
   him. TRIED AND REJECTED: a three-ray collision fan to catch trunks the centre ray slips past -
   it squeezed the camera at every trunk in Mossglen (near top-down through the whole forest),
   which is worse than the occasional trunk in frame. The note is in followCamera.js.
+- **Polish round 3 (2026-10-11/12):** grass blades 0.058 m on an elliptical profile read as tulip
+  leaves from the follow camera; now 0.040 m with `grass.taper` 0.85 and spacing 0.165 - it reads
+  as grass AND costs less (narrower blades = less fill: grass is ~0.4 ms in the meadow view).
+  Forest floor lifted (#67713f base) and day sky ambient warmed to #cfd9d2 at 1.0, because
+  SHADED ground is lit by the hemisphere light alone and a cold blue sky made it read blue-grey.
+  MEASURED while hunting that: at runtime `renderer.shadowMap.enabled = false` and
+  `aoPass.scale.value = 0` DO NOT change the image (shadows and AO live in the compiled node
+  graph), so those toggles are useless as probes - hide the caster meshes instead.
+  STILL OPEN: Mossglen under canopy is the dimmest zone because a shadowed surface gets no light
+  but ambient; a proper fix is a shadow floor inside `stylize()` (mix a little light colour back
+  into the shade band), which is a renderer change and wants its own session.
 - **NEXT:** every phase of `docs/HANDOFF-PLAN.md` (A-G) and POLISH-PLAN (P1-P8) is done, and all
   nine wild evolutions are built. Open: re-run `EGG=0|1|2 g3-slice` after any balance change (all three eggs verified 2026-10-11); C4 proportions pass (data-only, judge
   in the lineup). Optional leftovers: D2 (tube trunks, ferns, logs, mushrooms, far LOD), D3

@@ -1,5 +1,5 @@
 {
-  "_comment": "The stylized surface (src/render/stylized.js). ramp: light steps on dot(N,L) - shade below lo, a mid tone between lo and hi, full light above hi, each step feathered. lo - feather must stay above 0. minDot guards the rescale near the terminator. cool: the shade side's fill, tinted by the sky's ambient colour each frame. outline: hull width in metres (creatures, apprentice), darken is the creature outline's share of its body colour. brush: painted strokes as a multiplier around 1 (amount = contrast), scale in cycles per metre. Starting values; test: one golden-hour shot of the lineup with a cottage behind reads as one art style, no creature body pixel is specular-white. creatureSpecular: F0 scale on creature bodies (1.0 read as plastic toys under the noon sky). sculpt: creature bodies re-meshed as one smooth surface - grid cells across the body's longest side, blend radius in cells, pieces thinner than minRadiusCells cells stay separate, colorSoftness scales how far colours bleed across a blend.",
+  "_comment": "The stylized surface (src/render/stylized.js). ramp: light steps on dot(N,L) - shade below lo, a mid tone between lo and hi, full light above hi, each step feathered. lo - feather must stay above 0. minDot guards the rescale near the terminator. cool: the shade side's fill, tinted by the sky's ambient colour each frame. outline: hull width in metres (creatures, apprentice), darken is the creature outline's share of its body colour. brush: painted strokes as a multiplier around 1 (amount = contrast), scale in cycles per metre. Starting values; test: one golden-hour shot of the lineup with a cottage behind reads as one art style, no creature body pixel is specular-white. creatureSpecular: F0 scale on creature bodies (1.0 read as plastic toys under the noon sky). sculpt: creature bodies re-meshed as one smooth surface - grid cells across the body's longest side, blend radius in cells, pieces thinner than minRadiusCells cells stay separate, colorSoftness scales how far colours bleed across a blend. cool.amount 0.22 -> 0.34 on 2026-10-11: shaded ground under the Mossglen canopy fell to near-black, because the cel ramp's shade band contributes no direct light and the cool fill was all that lifted it.",
   "ramp": {
     "lo": 0.16,
     "hi": 0.52,
@@ -9,7 +9,7 @@
   },
   "cool": {
     "tint": "#6f86b8",
-    "amount": 0.22
+    "amount": 0.34
   },
   "outline": {
     "creature": 0.009,

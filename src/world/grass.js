@@ -156,7 +156,8 @@ export function buildGrass(fieldTex, scene, trample = null) {
     const lean = float(cfg.bend).add(wind).mul(t).mul(t).mul(h);
 
     // A rounded leaf, not a spike: an elliptical width profile, and a wider head on flowers.
-    const width = float(cfg.bladeWidth * L.width).mul(pow(float(1).sub(t.mul(t)), 0.5)).mul(alive)
+    // Taper: 0.5 is an ellipse, which stays wide almost to the tip and read as tulip leaves.
+    const width = float(cfg.bladeWidth * L.width).mul(pow(float(1).sub(t.mul(t)), cfg.taper)).mul(alive)
       .mul(mix(float(1), float(cfg.flowers.headWidth), flower.mul(smoothstep(0.55, 0.85, t))));
     const side = positionLocal.x.mul(width);
     const cy = cos(yaw);

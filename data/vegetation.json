@@ -435,13 +435,13 @@
   },
   "grass": {
     "radius": 32,
-    "spacing": 0.19,
+    "spacing": 0.165,
     "fadeStart": 0.72,
     "bladeHeight": [
-      0.26,
-      0.66
+      0.22,
+      0.72
     ],
-    "bladeWidth": 0.058,
+    "bladeWidth": 0.04,
     "segments": 4,
     "bend": 0.28,
     "densityCut": 0.22,
@@ -450,8 +450,8 @@
       "tip": "#8fb14f",
       "meadowRoot": "#3f5424",
       "meadowTip": "#a9c45a",
-      "forestRoot": "#1e2a16",
-      "forestTip": "#5f7a3a"
+      "forestRoot": "#2b3b20",
+      "forestTip": "#6d8a46"
     },
     "wind": {
       "strength": 0.42,
@@ -488,7 +488,7 @@
       0.28
     ],
     "aheadFraction": 0.55,
-    "_comment": "radius 46 -> 32 and the square offset ahead of the camera (aheadFraction of the radius) on 2026-09-19: 293k blades -> 142k for the same density in view. Test: Sunmeadow reads as a full meadow from the follow camera and p95 fits the budget. 2026-09-19 v2: rounded elliptical blades 0.058 m wide at 0.19 m spacing (spikes read as wheat), Worley clumps scale blade height 0.6-1.2x, wildflowers on chance (grass) to meadowChance (meadow) of blades with a wider coloured head. Meadow colours #55592a/#b7b85e -> #3f5424/#a9c45a and greenInMeadow 0.58 -> 0.72 (read as straw at noon; test: scripts/checks/tone.mjs Sunmeadow screenshot reads yellow-green, not olive).",
+    "_comment": "radius 46 -> 32 and the square offset ahead of the camera (aheadFraction of the radius) on 2026-09-19: 293k blades -> 142k for the same density in view. Test: Sunmeadow reads as a full meadow from the follow camera and p95 fits the budget. 2026-09-19 v2: rounded elliptical blades 0.058 m wide at 0.19 m spacing (spikes read as wheat), Worley clumps scale blade height 0.6-1.2x, wildflowers on chance (grass) to meadowChance (meadow) of blades with a wider coloured head. Meadow colours #55592a/#b7b85e -> #3f5424/#a9c45a and greenInMeadow 0.58 -> 0.72 (read as straw at noon; test: scripts/checks/tone.mjs Sunmeadow screenshot reads yellow-green, not olive). 2026-10-11 close-up pass: 0.058 m blades on an elliptical profile read as a field of tulip leaves from the follow camera; 0.040 m wide, taper 0.85 (pointier), spacing 0.19 -> 0.165 to keep coverage, and a wider height range.",
     "clumps": {
       "scale": 0.55,
       "height": [
@@ -506,6 +506,7 @@
         "#f4cf45",
         "#e994c2"
       ]
-    }
+    },
+    "taper": 0.85
   }
 }
