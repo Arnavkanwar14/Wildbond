@@ -441,6 +441,13 @@ scripts/       headless real-GPU checks (browser.mjs)
   MEASURED: at 18.3 the sun is already 4.6 deg BELOW the horizon (night mode, moonlight 0.3), and
   audit frame times swing 12 -> 16 ms purely with the laptop's power state (GPU at 1147 of
   2100 MHz on battery) - always A/B inside one session before blaming a change.
+- **Polish round 2 - camera (2026-10-11):** on the Cinder Steps the follow camera sat INSIDE the
+  apprentice (the screen filled with his shoulder): a slope behind him pulled the ray hit short
+  and the code allowed `minDistance * 0.5` = 1 m from his shoulder. Now minDistance is a hard
+  floor and `camera.closeLift` (1.8 m) raises the camera as it is squeezed, so it looks down over
+  him. TRIED AND REJECTED: a three-ray collision fan to catch trunks the centre ray slips past -
+  it squeezed the camera at every trunk in Mossglen (near top-down through the whole forest),
+  which is worse than the occasional trunk in frame. The note is in followCamera.js.
 - **NEXT:** every phase of `docs/HANDOFF-PLAN.md` (A-G) and POLISH-PLAN (P1-P8) is done, and all
   nine wild evolutions are built. Open: re-run `EGG=0|1|2 g3-slice` after any balance change (all three eggs verified 2026-10-11); C4 proportions pass (data-only, judge
   in the lineup). Optional leftovers: D2 (tube trunks, ferns, logs, mushrooms, far LOD), D3

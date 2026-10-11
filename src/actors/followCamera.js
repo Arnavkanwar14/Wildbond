@@ -52,6 +52,10 @@ export class FollowCamera {
 
     let distance = this.distance;
     const hit = this.physics.ray(this.focus, back, this.distance + cfg.collisionPadding, this.exclude);
+    // Tried and rejected (2026-10-11): a three-ray fan (centre plus two 0.45 m side rays) to
+    // catch trunks that slip past the centre line. It made the camera squeeze at every nearby
+    // trunk in Mossglen, i.e. a near top-down view through the whole forest - far worse than the
+    // occasional trunk in frame. One ray it stays.
     // Never closer than minDistance: a slope right behind the apprentice used to pull the camera
     // to 1 m, which is inside him (the screen filled with his shoulder on the Cinder Steps).
     if (hit) distance = Math.max(cfg.minDistance, hit.distance - cfg.collisionPadding);
