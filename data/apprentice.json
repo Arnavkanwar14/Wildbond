@@ -60,5 +60,18 @@
     "color": "#bcd4ff",
     "strength": 0.35,
     "power": 3
+  },
+  "hair": {
+    "_comment": "Back-of-head hair (2026-10-11): the follow camera shows the back almost always, and a single smooth sphere read as a bald ball. locks: overlapping strands across the back, spread radians either side, hanging dropMid m (plus dropCentre in the middle); nape: the shorter ragged hairline below them; tail: a short tied tail with a scarf-gold band. Test: scripts/checks/p3-apprentice.mjs and the audit's follow-camera shots.",
+    "locks": 7,
+    "lockRadius": 0.042,
+    "spread": 1.15,
+    "dropMid": 0.052,
+    "dropCentre": 0.022,
+    "nape": 5,
+    "napeRadius": 0.028,
+    "napeDrop": 0.105,
+    "tailRadius": 0.035,
+    "tailDrop": 0.145
   }
 }

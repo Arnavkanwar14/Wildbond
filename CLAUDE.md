@@ -429,6 +429,18 @@ scripts/       headless real-GPU checks (browser.mjs)
   4b runs 240 fights and tuning moves in steps of 2-3. Slice results, all FIRST-try boss wins:
   egg0 5.4 min, egg1 6.7, egg2 5.1. Egg 1 (tuskit, 6-turn fights) varies 5.8-6.7 min run to run
   because the bot's wild-encounter route varies - over 6 min there is route luck, not difficulty.
+- **Polish round 1 (2026-10-11, review-then-fix on scripts/checks/audit.mjs shots):**
+  (1) The apprentice's HAIR, not his face, was the problem: the follow camera shows the back of
+  his head almost always and it was one smooth sphere - a bald brown ball. `apprentice.hair` adds
+  7 overlapping back locks, a 5-lump ragged nape and a short tied tail with a scarf-gold band.
+  (2) NIGHT was daylight-green under a red sky. Cause (found by toggling each light source at
+  18.3, not by guessing): the sky's prefiltered ENVIRONMENT, `envIntensity` 0.22-0.28 below the
+  horizon. Now 0.05-0.14 at night; dusk reads as silhouettes with the lantern pooling gold on the
+  grass. Exposure and sun/ambient tweaks did nothing visible first - the IBL was the whole story.
+  A/B in one session: the change costs 0 ms (16.8 vs 16.9).
+  MEASURED: at 18.3 the sun is already 4.6 deg BELOW the horizon (night mode, moonlight 0.3), and
+  audit frame times swing 12 -> 16 ms purely with the laptop's power state (GPU at 1147 of
+  2100 MHz on battery) - always A/B inside one session before blaming a change.
 - **NEXT:** every phase of `docs/HANDOFF-PLAN.md` (A-G) and POLISH-PLAN (P1-P8) is done, and all
   nine wild evolutions are built. Open: re-run `EGG=0|1|2 g3-slice` after any balance change (all three eggs verified 2026-10-11); C4 proportions pass (data-only, judge
   in the lineup). Optional leftovers: D2 (tube trunks, ferns, logs, mushrooms, far LOD), D3

@@ -130,6 +130,27 @@ function buildGeometry(rig) {
   const tuft = new THREE.ConeGeometry(0.03, 0.13, 8);
   add('hair', at(tuft, 0.02, HEAD.y + HR + 0.05, HEAD.z - 0.02, -0.7, 0, -0.35), ['head'], 8);
 
+  // The back of the head is what the follow camera shows nearly all the time, and one smooth
+  // sphere read as a bald brown ball. Overlapping locks give it a silhouette, a ragged nape
+  // ends the hairline, and a short tied tail with a gold band (the scarf's colour) names him.
+  const H = look.hair;
+  for (let i = 0; i < H.locks; i += 1) {
+    const u = (i / (H.locks - 1)) * 2 - 1;                       // -1 left .. 1 right
+    const sweep = u * H.spread;
+    const drop = H.dropMid + (1 - Math.abs(u)) * H.dropCentre;
+    add('hair', blob(H.lockRadius, Math.sin(sweep) * HR * 1.02, HEAD.y - drop, HEAD.z - Math.cos(sweep) * HR * 0.95,
+      0.8, 1.45, 0.75, [0.35 - Math.abs(u) * 0.2, sweep, -u * 0.25]), ['head', 'neck'], 8);
+  }
+  for (let i = 0; i < H.nape; i += 1) {
+    const u = (i / (H.nape - 1)) * 2 - 1;
+    const sweep = u * H.spread * 0.8;
+    add('hair', blob(H.napeRadius, Math.sin(sweep) * HR * 0.92, HEAD.y - H.napeDrop - Math.abs(u) * 0.012, HEAD.z - Math.cos(sweep) * HR * 0.88,
+      1, 0.8, 0.8, [0.5, sweep, 0]), ['head', 'neck'], 8);
+  }
+  const hairTail = blob(H.tailRadius, 0, HEAD.y - H.tailDrop, HEAD.z - HR * 1.02, 0.85, 1.5, 0.85, [0.45, 0, 0], 12);
+  add('hair', hairTail, ['head', 'neck'], 6);
+  add('scarf', at(new THREE.TorusGeometry(H.tailRadius * 0.82, 0.009, 6, 14), 0, HEAD.y - H.tailDrop + H.tailRadius * 0.55, HEAD.z - HR * 1.02, Math.PI / 2 - 0.45), ['head', 'neck'], 6);
+
   // The jacket: shoulders to mid-thigh, open down the front, lined in the accent colour, with
   // the hood down and bunched on the shoulders.
   const J = look.proportions;
