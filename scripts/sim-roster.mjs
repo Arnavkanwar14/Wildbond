@@ -147,12 +147,13 @@ console.log('\n4b. The guardian at the level a slice run reaches');
 for (const lead of ['cinderlet', 'tuskit', 'zephling']) {
   let w = 0;
   const t = [];
-  for (let i = 0; i < FIGHTS / 2; i += 1) {
+  // 60 fights swung a lead's rate by 6 points run to run; 240 keeps the tuning honest.
+  for (let i = 0; i < FIGHTS * 2; i += 1) {
     const r = fight(lead, 'vaelgrim', 13);
     if (r.won) w += 1;
     t.push(r.turns);
   }
-  const rateVs = w / (FIGHTS / 2);
+  const rateVs = w / (FIGHTS * 2);
   console.log(`   ${lead.padEnd(11)} vs vaelgrim ${pct(rateVs)}  median ${median(t)} turns`);
   // A lead of the type the guardian is weak to should win often; the band only catches a boss
   // that is hopeless or a pushover for everyone.
