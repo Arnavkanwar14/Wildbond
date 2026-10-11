@@ -420,9 +420,17 @@ scripts/       headless real-GPU checks (browser.mjs)
   atk 66->62, phase boosts 1.15/1.3 -> 1.1/1.2. MEASURED: raising its spd 58 -> 66 crossed a
   turn-order threshold and halved cinderlet's odds (50% -> 25%) - move boss speed in small steps.
   After: 43/52/83% and the egg-0 slice calms it on the FIRST try, 5.3 simulated minutes.
+- **Guardian, honest numbers (2026-10-11):** section 4b first simmed vaelgrim at the PLAYER's
+  level 13; it actually fights at `guardian.level` 14 with phase boosts, so the sim flattered the
+  player (83% for zephling while a real slice run lost three times). `fight(a, b, level, foeLevel)`
+  now takes the boss's own level. Retuned on the truthful numbers: hp 124, atk 57, def 66 (was
+  170/66/80 before all this), boosts 1.1/1.15 -> solo lead 40/61/86% for cinderlet/tuskit/zephling.
+  MEASURED: 6 points of boss HP swings those rates by ~13 points, and 60-fight samples swing 6, so
+  4b runs 240 fights and tuning moves in steps of 2-3. Slice results, all FIRST-try boss wins:
+  egg0 5.4 min, egg1 6.7, egg2 5.1. Egg 1 (tuskit, 6-turn fights) varies 5.8-6.7 min run to run
+  because the bot's wild-encounter route varies - over 6 min there is route luck, not difficulty.
 - **NEXT:** every phase of `docs/HANDOFF-PLAN.md` (A-G) and POLISH-PLAN (P1-P8) is done, and all
-  nine wild evolutions are built. Open: re-run `EGG=0|1|2 g3-slice` after any balance change (the 2026-10-10
-  rebalance and guardian retune are verified for egg 0 only: run eggs 1 and 2); C4 proportions pass (data-only, judge
+  nine wild evolutions are built. Open: re-run `EGG=0|1|2 g3-slice` after any balance change (all three eggs verified 2026-10-11); C4 proportions pass (data-only, judge
   in the lineup). Optional leftovers: D2 (tube trunks, ferns, logs, mushrooms, far LOD), D3
   (Cinder riser lips, far macro colour), E1 extra clutter. Nothing else in the plans is unbuilt.
 
