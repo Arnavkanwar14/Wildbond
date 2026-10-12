@@ -406,12 +406,16 @@ export default async function (page) {
     if (!r.carrying) S.issue('pressing E at the crate did not pick it up: ' + JSON.stringify(state()));
     r.crateHidden = !g.errands.crate.visible;
     if (!r.crateHidden) S.issue('the ink crate is still in the world after being picked up');
+    // Measure the reward across the return conversations alone: the seal attempts earlier in this
+    // phase spend cards too, so the purse can end lower than it started and still have been paid.
+    const beforeReturn = g.inventory.sealCards;
     r.lines.back = { miller: await S.talkTo('miller'), innkeeper: await S.talkTo('innkeeper'), trader: await S.talkTo('trader') };
+    r.reward = g.inventory.sealCards - beforeReturn;
     r.done = state();
     r.cards.push(g.inventory.sealCards);
     const finished = Object.values(r.done).filter((s) => s === 'done').length;
     if (finished < 3) S.issue('only ' + finished + ' of 3 errands completed: ' + JSON.stringify(r.done));
-    if (r.cards[1] <= r.cards[0]) S.issue('finishing the errands paid no Seal Cards (' + r.cards.join(' -> ') + ')');
+    if (r.reward <= 0) S.issue('handing in the errands paid no Seal Cards (' + r.reward + ')');
     r.repeat = await S.talkTo('miller');
     if (!r.repeat) S.issue('a finished errand giver would not talk again');
     return { ...r, ...state() };`, 2400000);
