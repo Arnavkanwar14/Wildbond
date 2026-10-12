@@ -271,6 +271,31 @@ export class Screens {
     const mark = (x, z, colour, r) => { const [px, py] = toPx(x, z); ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fillStyle = colour; ctx.fill(); ctx.strokeStyle = '#1a150c'; ctx.lineWidth = 2; ctx.stroke(); };
     for (const gt of f.cfg.gates) mark(gt.position[0], gt.position[1], cfg.map.gate, 6);
     for (const p of this.game.restSpots) mark(p.x, p.z, cfg.map.rest, 5);
+    // Errand objectives: a diamond where the goal is, a ring on the villager owed. The corner
+    // tracker says what to do in words; this is the only thing that says where.
+    ctx.font = `600 ${cfg.map.errandFont}px Marcellus, serif`;
+    for (const m of this.game.errands.mapMarks()) {
+      const [mx, my] = toPx(m.x, m.z);
+      ctx.beginPath();
+      if (m.kind === 'return') ctx.arc(mx, my, 6, 0, Math.PI * 2);
+      else {
+        ctx.moveTo(mx, my - 7); ctx.lineTo(mx + 6, my); ctx.lineTo(mx, my + 7); ctx.lineTo(mx - 6, my);
+        ctx.closePath();
+      }
+      ctx.fillStyle = cfg.map.errand;
+      ctx.fill();
+      ctx.strokeStyle = '#1a150c';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // Under the marker, outlined: a zone goal sits on the zone's centre, which is exactly
+      // where that zone's name is painted, so a label above it was unreadable.
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0,0,0,.75)';
+      ctx.strokeText(m.label, mx, my + 18);
+      ctx.fillStyle = cfg.map.errand;
+      ctx.fillText(m.label, mx, my + 18);
+    }
+    ctx.font = `600 ${cfg.map.font}px Marcellus, serif`;
     const p = this.game.player.position;
     const [px, py] = toPx(p.x, p.z);
     const a = this.game.player.facing;

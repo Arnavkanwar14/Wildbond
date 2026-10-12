@@ -7,6 +7,7 @@ import { Kit } from '../art/buildings.js';
 import village from '../../data/emberwick.json';
 import cfg from '../../data/errands.json';
 import npcs from '../../data/npcs.json';
+import spawns from '../../data/spawns.json';
 
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const giverName = (id) => npcs.villagers.find((v) => v.id === id)?.name ?? id;
@@ -105,6 +106,34 @@ export class Errands {
     this.game.notify(fill(cfg.text.picked, { item: e.goal.item, name: giverName(e.giver) }), 5);
     this.game.sfx.play('confirm');
     this.after();
+  }
+
+  /**
+   * Where each unfinished errand wants you, for the map: the goal itself while it is unmet, or
+   * the villager owed once it is. A creature goal points at the zone that creature lives in,
+   * since the tracker names the place in words but nothing showed where that is.
+   */
+  mapMarks() {
+    const g = this.game;
+    const st = this.state();
+    const marks = [];
+    for (const e of cfg.list) {
+      const state = st[e.id];
+      if (!state || state === 'done') continue;
+      const giver = npcs.villagers.find((v) => v.id === e.giver);
+      if (this.met(e)) {
+        marks.push({ x: giver.at[0], z: giver.at[1], label: giverName(e.giver), kind: 'return' });
+        continue;
+      }
+      if (e.goal.kind === 'fetch') {
+        marks.push({ x: e.goal.at[0], z: e.goal.at[1], label: e.goal.item, kind: 'goal' });
+        continue;
+      }
+      const zone = Object.entries(spawns.zones).find(([, t]) => t.entries.some((x) => x.species === e.goal.species));
+      const at = zone && g.field.cfg.zones.find((z) => z.id === zone[0]);
+      if (at) marks.push({ x: at.centre[0], z: at.centre[1], label: g.roster.species(e.goal.species).name, kind: 'goal' });
+    }
+    return marks;
   }
 
   after() { this.refresh(); this.game.save(); }

@@ -68,7 +68,7 @@
     "toTitle": "Save and return to title",
     "back": "Back",
     "settingsHint": "Changes apply at once",
-    "mapHint": "M or Esc to close · gold: gates · teal: places to rest"
+    "mapHint": "M or Esc to close · gold: gates · teal: places to rest · white: errands"
   },
   "waystones": {
     "emberwick": "Emberwick",
