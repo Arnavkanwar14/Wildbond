@@ -104,6 +104,9 @@ export default async function (page) {
     /** One fight at the apprentice's feet, played to the end by the real battle mode. */
     S.fight = async (speciesId, level, opt = {}) => {
       if (!S.alive()) return 'void';
+      // When a creature has earned two paths the battle asks which one; a run takes the branch
+      // it is testing (src/battle/controller.js autoEvolve).
+      g.battle.autoEvolve = opt.evolveTo || null;
       // A weather spell runs out after a few minutes and the hour turns; a branch that needs rain
       // or night wants it at the moment the battle starts, not when the phase began.
       if (opt.weather) S.rain(opt.weather === 'rain');
@@ -282,6 +285,7 @@ export default async function (page) {
     if (how === 'rain' && r.weather !== 'rain') S.issue('forced rain reads as ' + r.weather);
     if (how === 'mossglen' && r.zone !== 'mossglen') S.issue('the Mossglen centre reads as zone ' + r.zone);
     const opt = {
+      evolveTo: want.to,
       cap: 13, under: 1, surge: true, type: how === 'type' ? S.type : null,
       grade: how === 'perfect' ? 'perfect' : 'resonant',
       weather: how === 'rain' ? 'rain' : null, night: how === 'night',
@@ -311,6 +315,7 @@ export default async function (page) {
     if (want.how === 'rain') S.rain(true);
     if (want.how === 'mossglen') { S.go(-150, 66); await S.run(1); }
     const opt = {
+      evolveTo: want.to,
       cap: 16, under: 0, type: want.how === 'type' ? S.type : null,
       grade: want.how === 'perfect' ? 'perfect' : 'resonant',
       weather: want.how === 'rain' ? 'rain' : null, night: want.how === 'night',
@@ -372,6 +377,9 @@ export default async function (page) {
     r.lines.trader = await S.talkTo('trader');
     r.spared = g.inventory.sealCards;
     if (!r.spared) S.issue('with no Seal Cards left, talking to the trader granted none - nothing can be sealed again');
+    // The two spare cards prove the dead end is gone, but a Glowcap (catch rate 60) needs more
+    // throws than that; a player arrives with the other errands' rewards in hand, so stand in.
+    g.inventory.sealCards += 6;
     r.offered = state();
     if (Object.values(r.offered).filter((s) => s === 'active').length < 3) S.issue('talking to all three villagers left ' + JSON.stringify(r.offered));
     await S.fight('rillfin', Math.max(2, S.lead().level - 6), {});
@@ -381,7 +389,8 @@ export default async function (page) {
     await S.grind(8, () => g.caught.has('glowcap'), () => 'glowcap', { seal: true, cap: 99, under: 0, night: true });
     S.night(false);
     r.sealedGlowcap = g.caught.has('glowcap');
-    if (!r.sealedGlowcap) S.issue('8 attempts did not seal a Glowcap');
+    r.cardsLeft = g.inventory.sealCards;
+    if (!r.sealedGlowcap) S.issue('8 attempts did not seal a Glowcap (' + r.cardsLeft + ' cards left)');
     const crate = { x: 73, z: -53 };
     S.go(crate.x + 1, crate.z + 1, crate.x, crate.z);
     await S.run(1.5);

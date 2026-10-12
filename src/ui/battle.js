@@ -320,6 +320,27 @@ export class BattleUI {
     resolve(index);
   }
 
+  /**
+   * Two earned paths: name each one with the condition that earned it, and resolve with the index
+   * the player picked. Rides the party panel's cursor, click and key handling.
+   */
+  chooseEvolution(options) {
+    this.partyEntries = options.map((o, i) => ({ ...o, index: i, available: true }));
+    this.partyCancellable = false;
+    this.partyEl.querySelector('h3').textContent = T.pathHeading;
+    this.partyEl.querySelector('.bt-party-hint').textContent = '';
+    const list = this.partyEl.querySelector('.bt-party-list');
+    list.innerHTML = this.partyEntries.map((o) => `<button class="bt-member bt-path" data-index="${o.index}">
+      <span class="t-${o.type}">${icon(o.type)}</span>
+      <b>${esc(o.name)}</b><small>${esc(o.label)}</small>
+    </button>`).join('');
+    list.querySelectorAll('.bt-member').forEach((b) => b.addEventListener('click', () => this.pickParty(Number(b.dataset.index))));
+    this.partyCursor = 0;
+    this.highlightParty();
+    this.partyEl.hidden = false;
+    return new Promise((resolve) => { this.partyResolve = resolve; });
+  }
+
   chooseReplacement(options) {
     return this.openParty(options.map((o) => ({ ...o, available: true })), false);
   }

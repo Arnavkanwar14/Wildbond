@@ -121,6 +121,10 @@ em.weak { color: var(--danger); }
 .bt-member small { grid-column: 3; font: 500 11px/1 var(--mono); color: var(--ink-2); }
 .bt-member.sel, .bt-member:hover:not(:disabled) { border-color: var(--gold); }
 .bt-member:disabled { opacity: .4; cursor: default; }
+/* An earned-path row (the evolution choice): the condition that earned it reads as a line under
+   the name, not as a stat in the right-hand column. */
+.bt-member.bt-path { grid-template-columns: 26px 1fr; }
+.bt-member.bt-path small { grid-column: 2; max-width: 34ch; white-space: normal; line-height: 1.35; }
 .bt-party-hint { margin: 10px 0 0; font: 400 12px/1 var(--body); color: var(--ink-3); }
 
 /* The timing ring over its target: press as the closing ring crosses the band. */

@@ -128,12 +128,22 @@ export class Roster {
     };
   }
 
-  /** The species it evolves into right now, or null. Earned, never rolled: first met branch wins. */
-  evolutionFor(monster) {
+  /**
+   * Every branch the creature has earned right now, in data order. More than one can be met at
+   * once - most creatures use their own type often enough to meet a typeShare branch while also
+   * meeting a weather or night one - so the battle asks the player which path to take rather than
+   * silently taking the first, which made the second branch of a line unreachable.
+   */
+  evolutionChoices(monster) {
     const e = this.evolution[monster.speciesId];
-    if (!e || monster.level < e.level) return null;
-    const branch = e.branches.find((b) => this.branchProgress(monster, b).met);
-    return branch ? branch.to : null;
+    if (!e || monster.level < e.level) return [];
+    return e.branches.filter((b) => this.branchProgress(monster, b).met)
+      .map((b) => ({ to: b.to, label: b.label, name: this.designs[b.to]?.name ?? b.to, type: this.designs[b.to]?.type }));
+  }
+
+  /** The species it evolves into right now, or null; the first earned branch. */
+  evolutionFor(monster) {
+    return this.evolutionChoices(monster)[0]?.to ?? null;
   }
 
   /** Changes species, keeping level, moves, Bond and tallies; HP grows with max HP. */

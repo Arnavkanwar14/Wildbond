@@ -317,6 +317,8 @@
     },
     "stored": "{foe} was sent to the Warden's Lodge.",
     "evolving": "What? {name} is changing!",
+    "choosePath": "{name} has earned more than one path. Which does it become?",
+    "pathHeading": "Choose a path",
     "evolved": "{from} became {to}!",
     "grades": {
       "strike": {

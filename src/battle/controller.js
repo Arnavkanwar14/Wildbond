@@ -37,6 +37,7 @@ export class BattleMode {
     // Scripted checks: a grade for every ring, and a function that picks each action.
     this.autoGrade = null;
     this.autoChoose = null;
+    this.autoEvolve = null;
     this.log = [];
   }
 
@@ -477,6 +478,14 @@ export class BattleMode {
           : fill(T.learn, { name: ev.name, move: ev.moveName }));
         await this.beat(timing.message);
         return undefined;
+
+      case 'choose-evolution': {
+        ui.message(fill(T.choosePath, { name: ev.name }));
+        // Checks drive this with battle.autoEvolve (a species id) so a run can take either path.
+        if (this.autoChoose) return this.autoEvolve && ev.options.some((o) => o.to === this.autoEvolve) ? this.autoEvolve : ev.options[0].to;
+        const i = await ui.chooseEvolution(ev.options);
+        return (ev.options[i] ?? ev.options[0]).to;
+      }
 
       case 'choose-replacement':
         ui.message(T.replace);

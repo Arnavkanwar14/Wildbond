@@ -31,7 +31,7 @@ function mulberry32(seed) {
 const constant = (v) => () => v;
 
 /** Runs a battle generator to the end, answering requests. Returns every event. */
-function drive(gen, { grade = 'plain', replace = (options) => options[0].index } = {}) {
+function drive(gen, { grade = 'plain', replace = (options) => options[0].index, path = (options) => options[0].to } = {}) {
   const events = [];
   let step = gen.next();
   while (!step.done) {
@@ -39,6 +39,7 @@ function drive(gen, { grade = 'plain', replace = (options) => options[0].index }
     events.push(ev);
     if (ev.type === 'timing') step = gen.next(typeof grade === 'function' ? grade(ev) : grade);
     else if (ev.type === 'choose-replacement') step = gen.next(replace(ev.options));
+    else if (ev.type === 'choose-evolution') step = gen.next(path(ev.options));
     else step = gen.next();
   }
   return events;
@@ -274,6 +275,47 @@ test('evolution follows the branch the creature earned, and waits until one is m
   const progress = roster.evolutionProgress(mixed);
   assert.equal(progress.branches[1].name, 'Embercoil');
   assert.equal(progress.branches[1].met, false);
+});
+
+test('two earned paths are offered, and the one picked is the one taken', () => {
+  // A Zephling that has fought at night AND used mostly wind moves has earned both branches.
+  // Before the choice existed the first branch in the data silently won, which made Galefang
+  // unreachable in practice: night falls within minutes of a new game.
+  const both = () => {
+    const m = roster.create('zephling', 13);
+    m.tallies.winsNight = 2;
+    m.tallies.uses = { wind: 12, neutral: 2 };
+    m.xp = roster.xpForLevel(14) - 1;
+    return m;
+  };
+  // Read directly: the third night win lands during the battle below, so count it here.
+  const ready = both();
+  ready.level = 14;
+  ready.tallies.winsNight = 3;
+  const earned = roster.evolutionChoices(ready);
+  assert.deepEqual(earned.map((b) => b.to), ['duskmaw', 'galefang']);
+  assert.ok(earned.every((b) => b.label && b.name), 'each path names itself and its condition');
+
+  for (const want of ['duskmaw', 'galefang']) {
+    const m = both();
+    const b = battle({ party: [m], foes: [roster.create('thistlewisp', 2)], context: { period: 'night' } });
+    drive(b.start());
+    const events = drive(b.turn({ kind: 'move', moveId: 'quick-jab' }), { path: () => want });
+    const asked = events.find((e) => e.type === 'choose-evolution');
+    assert.equal(asked.options.length, 2, 'both paths offered');
+    assert.equal(events.find((e) => e.type === 'evolve').to.speciesId, want);
+    assert.equal(m.speciesId, want);
+  }
+
+  // One path earned: no question, it just happens.
+  const only = roster.create('zephling', 13);
+  only.tallies.uses = { wind: 12, neutral: 2 };
+  only.xp = roster.xpForLevel(14) - 1;
+  const b = battle({ party: [only], foes: [roster.create('thistlewisp', 2)], context: { period: 'day' } });
+  drive(b.start());
+  const events = drive(b.turn({ kind: 'move', moveId: 'quick-jab' }));
+  assert.equal(events.some((e) => e.type === 'choose-evolution'), false);
+  assert.equal(only.speciesId, 'galefang');
 });
 
 test('the same seed and the same timing give the same battle', () => {

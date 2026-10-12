@@ -400,8 +400,13 @@ export class Battle {
     }
     if (won) {
       for (const [index, m] of this.party.entries()) {
-        const to = m.hp > 0 ? this.roster.evolutionFor(m) : null;
-        if (!to) continue;
+        const earned = m.hp > 0 ? this.roster.evolutionChoices(m) : [];
+        if (!earned.length) continue;
+        let to = earned[0].to;
+        if (earned.length > 1) {
+          const picked = yield { type: 'choose-evolution', index, name: this.summary(m).name, options: earned };
+          if (earned.some((b) => b.to === picked)) to = picked;
+        }
         const from = this.summary(m);
         const learned = this.roster.evolve(m, to);
         yield { type: 'evolve', index, from, to: this.summary(m), active: index === this.allyIndex };
