@@ -45,8 +45,30 @@ export class Errands {
     return s === 'carrying';
   }
 
+  /**
+   * Seal Cards come from the starting handful and these rewards alone - and the Glowcap errand
+   * needs a card to finish - so a player who spent their last one could be left unable to catch
+   * anything for the rest of the game. The trader spares a couple whenever you have none.
+   */
+  spare() {
+    const s = cfg.spare;
+    const g = this.game;
+    if (g.inventory.sealCards > 0) return null;
+    g.inventory.sealCards += s.cards;
+    g.notify(fill(s.notify, { cards: s.cards }), 5);
+    g.sfx.play('confirm');
+    this.after();
+    return fill(s.line, { cards: s.cards });
+  }
+
   /** The lines a villager says now, advancing their errand as a side effect. */
   talk(spec) {
+    const spared = spec.id === cfg.spare.from ? this.spare() : null;
+    const lines = this.errandLines(spec);
+    return spared ? [spared, ...lines] : lines;
+  }
+
+  errandLines(spec) {
     const e = cfg.list.find((x) => x.giver === spec.id);
     if (!e) return spec.lines;
     const g = this.game;

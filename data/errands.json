@@ -1,6 +1,12 @@
 {
-  "_comment": "Villager errands (src/world/errands.js, HANDOFF G3). Talking to the villager offers the errand (flags.errands[id] = 'active'); the tracker in the corner lists active ones. goal.kind: 'see' = the species has been met in battle (game.seen); 'seal' = it is in game.caught; 'fetch' = pick up `item` at `at` (E within pickRadius m), then talk to the giver. Returning with the goal met pays `reward` Seal Cards and marks it 'done'. Test: scripts/checks/g3-errands.mjs.",
+  "_comment": "Villager errands (src/world/errands.js, HANDOFF G3). Talking to the villager offers the errand (flags.errands[id] = 'active'); the tracker in the corner lists active ones. goal.kind: 'see' = the species has been met in battle (game.seen); 'seal' = it is in game.caught; 'fetch' = pick up `item` at `at` (E within pickRadius m), then talk to the giver. Returning with the goal met pays `reward` Seal Cards and marks it 'done'. Test: scripts/checks/g3-errands.mjs. spare: Seal Cards come only from these rewards and the starting handful, and the 'seal' errand needs a card to finish, so the trader spares `cards` whenever you have none (src/world/errands.js spare). Test: scripts/checks/play-full.mjs (errands phase, with cards emptied first).",
   "pickRadius": 2.4,
+  "spare": {
+    "from": "trader",
+    "cards": 2,
+    "line": "Out of cards entirely? Here - two on account. Bring me something worth inking.",
+    "notify": "Ysolde spares you {cards} Seal Cards."
+  },
   "text": {
     "track": "Errands",
     "offered": "New errand: {title}",
