@@ -236,12 +236,13 @@ export default async function (page) {
 
   // --- 3. sealing, a party, switching, the journal -----------------------------------------------
   out.phases.party = await ev(`
-    const cards0 = g.inventory.sealCards;
     // The three gates each open for a creature of their type (fire, earth, wind), so the party
     // is built to cover them: without an earth creature the Boulder Gate simply never opens.
     // Catching three species with the starting six cards is a coin flip (each failed throw spends
-    // one); the economy is tested in the errands phase, so stake this phase properly.
+    // one); the economy is tested in the errands phase, so stake this phase and count the
+    // spending against the staked purse.
     g.inventory.sealCards += 10;
+    const cards0 = g.inventory.sealCards;
     const want = { thistlewisp: 'wind', pebblehorn: 'earth', emberfly: 'fire' };
     for (const id of Object.keys(want)) {
       const has = () => g.party.some((m) => m.speciesId === id);
