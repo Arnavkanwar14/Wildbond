@@ -239,11 +239,14 @@ export default async function (page) {
     const cards0 = g.inventory.sealCards;
     // The three gates each open for a creature of their type (fire, earth, wind), so the party
     // is built to cover them: without an earth creature the Boulder Gate simply never opens.
+    // Catching three species with the starting six cards is a coin flip (each failed throw spends
+    // one); the economy is tested in the errands phase, so stake this phase properly.
+    g.inventory.sealCards += 10;
     const want = { thistlewisp: 'wind', pebblehorn: 'earth', emberfly: 'fire' };
     for (const id of Object.keys(want)) {
       const has = () => g.party.some((m) => m.speciesId === id);
-      await S.grind(6, has, () => id, { seal: true, cap: 99, under: 0 });
-      if (!has()) S.issue('could not seal ' + id + ' (' + want[id] + ') in 6 attempts');
+      await S.grind(10, has, () => id, { seal: true, cap: 99, under: 0 });
+      if (!has()) S.issue('could not seal ' + id + ' (' + want[id] + ') in 10 attempts, ' + g.inventory.sealCards + ' cards left');
     }
     const r = {
       party: g.party.map((m) => m.speciesId + ' Lv ' + m.level),
