@@ -1,6 +1,6 @@
 // E4 landmarks: the shrine at 17.4, the Mossglen ruins, a Cinder Steps brazier, the Bramble Gate
 // and the broken Gust Bridge; pipelines added after boot must be 0.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 export default async function (page) {

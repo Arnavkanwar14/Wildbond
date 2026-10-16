@@ -1,7 +1,7 @@
 // D5 water: river views at noon (low bank, high overview, near the bridge) and golden hour, plus
 // frame time with the river shown vs hidden (one session). WILDBOND_TAG=before|after.
 //   node scripts/browser.mjs scripts/checks/d5-water.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/2151f562-bcdb-401c-b304-1393aee159eb/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const TAG = process.env.WILDBOND_TAG || 'after';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };

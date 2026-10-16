@@ -1,7 +1,7 @@
 // Tone check: noon views of each meadow-ish zone with the loop running (the scene pass only draws
 // on loop frames). Reports mean RGB, saturation and a yellow index (R+G)/2-B for the ground half.
 //   node scripts/browser.mjs scripts/checks/tone.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const VIEWS = { sunmeadow: [142, 92], mossglen: [-150, 66], emberwick: [10, 150] };
 export default async function (page) {

@@ -1,7 +1,7 @@
 // Visual audit: what a player actually sees. Follow-camera shots in each zone at 11:00, the
 // apprentice up close, a battle mid-fight, dusk over the village, and frame medians per shot.
 //   WILDBOND_TAG=v1 node scripts/browser.mjs scripts/checks/audit.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const TAG = process.env.WILDBOND_TAG || 'now';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };

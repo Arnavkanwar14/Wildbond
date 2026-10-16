@@ -8,7 +8,7 @@
 // BRANCH a is each starter's rarer condition (rain / Mossglen / night), b the common one (type
 // share, or never fainting). Anything that looks wrong is pushed to `issues` instead of throwing,
 // so a single run reports every problem it met.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const EGG = Number(process.env.EGG || 0);
 const BRANCH = (process.env.BRANCH || 'a').toLowerCase();
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };

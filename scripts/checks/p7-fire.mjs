@@ -1,5 +1,5 @@
 // P7 hearth fire: two close-ups 200 ms apart (flames must move), and one at dusk.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 300, y: 60, width: 1000, height: 640, scale: 0.5 };
 export default async function (page) {

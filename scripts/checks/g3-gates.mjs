@@ -1,7 +1,7 @@
 // G3 gates: with a fire, an earth and a wind creature in the party, walk to each gate, press E,
 // wait for the ability, and confirm the way is open (flag set, a ray along the road no longer hits
 // a gate collider); ride the wind bridge across the chasm. Before/after screenshots.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 const key = (code) => `(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}' })); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: '${code}' })), 90); })()`;

@@ -1,6 +1,6 @@
 // Grass as the player sees it: follow camera (not the fly camera) in Sunmeadow, at the Emberwick
 // edge, and after walking forward (trample trail behind). Screenshots only.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 const key = (type, code) => `window.dispatchEvent(new KeyboardEvent('${type}', { code: '${code}' }))`;

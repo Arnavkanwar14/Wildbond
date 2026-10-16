@@ -4,7 +4,7 @@
 // the wind bridge is ridden; the Guardian is woken with E. Moving between places is a teleport
 // (placeAt) standing in for the walk. The simulation is fast-forwarded with loop.advance, and the
 // simulated time used is reported against the plan's 6-minute budget.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const EGG = Number(process.env.EGG || 0);
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 export default async function (page) {

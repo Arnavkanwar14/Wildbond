@@ -1,6 +1,6 @@
 // Phase C1 check: every species sculpts (time, size), boots clean, and close-ups at noon.
 //   node scripts/browser.mjs scripts/checks/c1-bodies.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const WIDE = { x: 0, y: 0, width: 1600, height: 755, scale: 0.55 };
 const CLOSE = { x: 450, y: 97, width: 700, height: 560, scale: 0.6 };

@@ -3,7 +3,7 @@
 // the map with M and shoots it, so the markers can be looked at as well as counted.
 //
 //   node scripts/browser.mjs scripts/checks/map-marks.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 
 export default async function (page) {
   await page.waitFor('window.wildbond && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 300000);

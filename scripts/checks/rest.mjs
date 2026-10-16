@@ -1,7 +1,7 @@
 // Rest check: a hurt party, the apprentice walked up to the Emberwick hearth, the prompt shows,
 // E heals everyone and saves; far from the hearth there is no prompt and E does nothing.
 //   node scripts/browser.mjs scripts/checks/rest.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const press = (code) => `(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}' })); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: '${code}' })), 120); })()`;
 export default async function (page) {

@@ -1,6 +1,6 @@
 // Phase C2 check: every body plan shows a face (lids, brows, mouth); expressions change it.
 //   node scripts/browser.mjs scripts/checks/c2-faces.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLOSE = { x: 500, y: 120, width: 600, height: 480, scale: 0.6 };
 // cinderlet (serpent), tuskit + zephling (quadruped), emberfly (moth), thistlewisp (puff), glowcap (mushroom), rillfin + mirebloom (lowbody)

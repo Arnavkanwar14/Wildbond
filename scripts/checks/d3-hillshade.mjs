@@ -2,7 +2,7 @@
 // PNGs - gullies show up here long before they read in a hazy in-game view.
 //   node scripts/browser.mjs scripts/checks/d3-hillshade.mjs
 import { writeFileSync } from 'node:fs';
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/2151f562-bcdb-401c-b304-1393aee159eb/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 export default async function (page) {
   await page.waitFor('window.wildbond && window.wildbond.field', 300000);
   const res = await page.eval(`(async () => {

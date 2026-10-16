@@ -1,6 +1,6 @@
 // P5: every species alone on a clear patch, three-quarter view at a distance that fits its size.
 //   node scripts/browser.mjs scripts/checks/p5-creatures.mjs [ids comma list via WILDBOND_IDS]
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const IDS = (process.env.WILDBOND_IDS || 'cinderlet,embercoil,tuskit,mosstusk,boulderhide,zephling,galefang,duskmaw').split(',');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 400, y: 80, width: 800, height: 600, scale: 0.5 };

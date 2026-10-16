@@ -1,6 +1,6 @@
 // D2 look-only: screenshots of an oak close-up, Mossglen, a pine stand, a bush, and the vista.
 // No timing, so it is usable while the GPU is throttled (use d2-trees.mjs for frame A/B).
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 export default async function (page) {

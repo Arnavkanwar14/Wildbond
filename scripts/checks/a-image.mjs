@@ -1,7 +1,7 @@
 // Phase A check: boots clean, noon is not white, blue hour is not black, stars at night, an
 // anti-aliased roof edge, and the frame budget. Metrics are read back from the canvas in-page.
 //   node scripts/browser.mjs scripts/checks/a-image.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const WIDE = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 

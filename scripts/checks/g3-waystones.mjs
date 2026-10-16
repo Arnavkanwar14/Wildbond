@@ -1,7 +1,7 @@
 // G3 waystones: walking up to a zone's waystone attunes it (flag + notice); resting at Emberwick's
 // waystone heals and opens the travel list; picking the attuned stone moves the apprentice beside
 // it. Screenshots of the new waystone, the travel menu and the arrival.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 const key = (code) => `(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}' })); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: '${code}' })), 90); })()`;

@@ -1,6 +1,6 @@
 // P4 battle staging: battles at the village (houses around), in the meadow and in the forest,
 // each against a small and a large foe. Screenshots plus the foe's on-screen height share.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 export default async function (page) {

@@ -2,7 +2,7 @@
 pipeline, its .venv and its style words). Loads the model once, draws several seeds per
 creature, writes review/concepts-ai/<id>_<seed>.png and a contact sheet per creature.
 
-    "C:/Users/bifro/OneDrive/Desktop/MonsterRPG/.venv/Scripts/python.exe" tools/concepts/sd_concepts.py
+    "C:/Users/Arnav/Projects/MonsterRPG/.venv/Scripts/python.exe" tools/concepts/sd_concepts.py
 
 Every prompt carries the game's own look (chibi, big anime eyes, soft rounded forms) and the
 family traits of its line, so an evolution still reads as its starter grown up. Keep prompts
@@ -11,7 +11,7 @@ short: CLIP truncates at 77 tokens and the style words fill most of that.
 import sys
 from pathlib import Path
 
-FORGE = Path("C:/Users/bifro/OneDrive/Desktop/MonsterRPG/tools")
+FORGE = Path("C:/Users/Arnav/Projects/MonsterRPG/tools")
 sys.path.insert(0, str(FORGE))
 import forge_ai  # noqa: E402  (style words and negatives, proven in that project)
 

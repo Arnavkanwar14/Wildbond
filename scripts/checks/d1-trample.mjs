@@ -1,7 +1,7 @@
 // D1 trample check: press an S-shaped trail into Sunmeadow, screenshot it pressed, then after the
 // blades spring back (decay), and report frame times while the texture uploads every frame.
 //   node scripts/browser.mjs scripts/checks/d1-trample.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 export default async function (page) {

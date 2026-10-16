@@ -1,7 +1,7 @@
 // G3 errands: talking to each villager offers their errand (tracker lists all three); meeting a
 // Rillfin, sealing a Glowcap and carrying the ink crate back each complete on the next talk and
 // pay Seal Cards; the tracker empties. Screenshots of the tracker, the crate and a hand-in.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 const key = (code) => `(() => { window.dispatchEvent(new KeyboardEvent('keydown', { code: '${code}' })); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: '${code}' })), 90); })()`;

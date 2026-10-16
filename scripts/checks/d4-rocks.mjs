@@ -1,7 +1,7 @@
 // D4 check: rock counts per variant, screenshots of the river bank, a rocky slope, the Boulder
 // Gate wall and a meadow, and frame time with rocks shown vs hidden (one session, alternating).
 //   node scripts/browser.mjs scripts/checks/d4-rocks.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/2151f562-bcdb-401c-b304-1393aee159eb/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 export default async function (page) {

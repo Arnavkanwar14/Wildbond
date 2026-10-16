@@ -1,6 +1,6 @@
 // Are creature outline hulls in the scene and drawn? Counts them and screenshots one creature
 // with hulls on and off.
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const CLOSE = { x: 450, y: 97, width: 700, height: 560, scale: 0.7 };
 export default async function (page) {
   await page.waitFor('window.wildbond && window.wildbond.loop', 120000);

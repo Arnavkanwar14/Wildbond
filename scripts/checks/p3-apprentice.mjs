@@ -1,6 +1,6 @@
 // P3 apprentice v2: a front close-up, a three-quarter, the follow camera in the meadow, and dusk.
 //   WILDBOND_TAG=v2 node scripts/browser.mjs scripts/checks/p3-apprentice.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/audit';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
 const TAG = process.env.WILDBOND_TAG || 'p3';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };

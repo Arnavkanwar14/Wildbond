@@ -1,7 +1,7 @@
 // D2 check: leaf-card canopies. Screenshots of a forest close-up, Mossglen and the village
 // vista; frame time with cards on vs off alternated in ONE session (bench noise); programs.
 //   node scripts/browser.mjs scripts/checks/d2-trees.mjs
-const OUT = process.env.WILDBOND_OUT || 'C:/Users/bifro/AppData/Local/Temp/claude/C--Users-bifro-OneDrive-Desktop-LegionFanController/1a539463-1f73-42e8-90d2-e767f8806d81/scratchpad';
+const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/wildbond-checks';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 export default async function (page) {
