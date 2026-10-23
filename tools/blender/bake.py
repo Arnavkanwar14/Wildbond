@@ -23,7 +23,7 @@ LOCK_RATIO = 0.18
 # screen-space AO are far too soft at creature size to show where a leg meets the body or under
 # the belly, so the smooth voxel bodies read as inflated balloons. 0 turns it off. AO_DISTANCE is
 # how far (m) a crease looks for cover: local creases only, not the whole body shadowing itself.
-AO_STRENGTH = float(os.environ.get('WILDBOND_AO', 0.6))
+AO_STRENGTH = float(os.environ.get('WILDBOND_AO', 0))   # opt-in until Arnav approves a before/after
 AO_DISTANCE = 0.18
 
 bpy.ops.wm.open_mainfile(filepath=HI)
