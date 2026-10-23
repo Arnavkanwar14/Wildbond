@@ -19,6 +19,12 @@ REVIEW = os.path.join(ROOT, 'review')
 TEX = 1024
 BODY_FACES = 5000
 LOCK_RATIO = 0.18
+# Ambient occlusion multiplied into the colour map (2026-10-23): the game's toon ramp and its
+# screen-space AO are far too soft at creature size to show where a leg meets the body or under
+# the belly, so the smooth voxel bodies read as inflated balloons. 0 turns it off. AO_DISTANCE is
+# how far (m) a crease looks for cover: local creases only, not the whole body shadowing itself.
+AO_STRENGTH = float(os.environ.get('WILDBOND_AO', 0.6))
+AO_DISTANCE = 0.18
 
 bpy.ops.wm.open_mainfile(filepath=HI)
 ob = bpy.data.objects
@@ -57,6 +63,11 @@ if locks:
     parts.append(lo_locks)
 if nose:
     parts.append(dup(nose, 'lo_nose'))
+# Accents (fronds: tusks, flames, crests; the nose) are marked so the AO pass can leave them
+# alone: thin parts tucked against the face shadowed to grey and the ivory tusks went muddy.
+for part in parts:
+    att = part.data.attributes.new('accent', 'INT', 'FACE')
+    att.data.foreach_set('value', [0 if part is lo_body else 1] * len(part.data.polygons))
 only(*parts, active=lo_body)
 if len(parts) > 1:
     bpy.ops.object.join()
@@ -107,7 +118,25 @@ lo.data.materials.append(mat)
 
 scene = bpy.context.scene
 scene.render.engine = 'CYCLES'
+# Bake on the GPU (2026-10-24, new machine: RTX 5060, OptiX and CUDA both visible to Blender):
+# the CPU is busy with the voxel builds, often several at once. WILDBOND_BAKE_DEVICE=CPU forces
+# the old path; any GPU failure falls back to it.
 scene.cycles.device = 'CPU'
+if os.environ.get('WILDBOND_BAKE_DEVICE', 'GPU').upper() != 'CPU':
+    prefs = bpy.context.preferences.addons['cycles'].preferences
+    for kind in ('OPTIX', 'CUDA'):
+        try:
+            prefs.compute_device_type = kind
+            prefs.get_devices()
+            gpus = [d for d in prefs.devices if d.type == kind]
+            if gpus:
+                for d in prefs.devices:
+                    d.use = d.type == kind
+                scene.cycles.device = 'GPU'
+                break
+        except TypeError:
+            continue
+print('[bake] device', scene.cycles.device, bpy.context.preferences.addons['cycles'].preferences.compute_device_type)
 scene.cycles.samples = 4
 bake = scene.render.bake
 bake.use_selected_to_active = True
@@ -121,6 +150,58 @@ def bake_into(node, kind, **kw):
     bpy.ops.object.bake(type=kind, **kw)
 
 bake_into(col_node, 'DIFFUSE', pass_filter={'COLOR'})
+if AO_STRENGTH > 0:
+    # Baked on the low mesh alone: the sculpt, locks and eye meshes sit within a centimetre of its
+    # surface, so leaving them in the scene would shadow everything black.
+    import numpy as np
+    ao_img = image(f'{ID}_ao', True)
+    ao_node = nt.nodes.new('ShaderNodeTexImage')
+    ao_node.image = ao_img
+    nt.nodes.active = ao_node
+    hidden = {o.name: o.hide_render for o in bpy.data.objects if o.type == 'MESH'}
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o is not lo:
+            o.hide_render = True
+    # Accent faces bake into a throwaway image through a second material, so their part of the
+    # AO map keeps its white fill and they are not darkened at all.
+    ao_img.generated_color = (1, 1, 1, 1)
+    junk = bpy.data.images.new('ao_junk', 64, 64)
+    amat = bpy.data.materials.new('accent_ao')
+    amat.use_nodes = True
+    jn = amat.node_tree.nodes.new('ShaderNodeTexImage')
+    jn.image = junk
+    amat.node_tree.nodes.active = jn
+    lo.data.materials.append(amat)
+    acc = [0] * len(lo.data.polygons)
+    lo.data.attributes['accent'].data.foreach_get('value', acc)
+    lo.data.polygons.foreach_set('material_index', acc)
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new('bake')
+    scene.world.light_settings.distance = AO_DISTANCE
+    bake.use_selected_to_active = False
+    scene.cycles.samples = 96
+    only(lo)
+    bpy.ops.object.bake(type='AO')
+    scene.cycles.samples = 4
+    bake.use_selected_to_active = True
+    for name, was in hidden.items():
+        bpy.data.objects[name].hide_render = was
+    lo.data.polygons.foreach_set('material_index', [0] * len(lo.data.polygons))
+    lo.data.materials.pop(index=1)
+    c = np.empty(TEX * TEX * 4, dtype=np.float32)
+    a = np.empty(TEX * TEX * 4, dtype=np.float32)
+    col_img.pixels.foreach_get(c)
+    ao_img.pixels.foreach_get(a)
+    c = c.reshape(-1, 4)
+    shade = 1.0 - AO_STRENGTH * (1.0 - a.reshape(-1, 4)[:, :1])
+    # The colour map is sRGB-encoded: darken in linear light, or the shadow comes out about
+    # twice as strong as asked for (the first try greyed the whole body).
+    rgb = c[:, :3]
+    lin = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4) * shade
+    c[:, :3] = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * np.power(np.maximum(lin, 0), 1 / 2.4) - 0.055)
+    col_img.pixels.foreach_set(c.ravel())
+    nt.nodes.remove(ao_node)
+    print('[bake] ao', AO_STRENGTH, 'mean shade', round(float(shade.mean()), 3))
 bake_into(nrm_node, 'NORMAL', normal_space='TANGENT')
 # Glow: only sources that carry a Glow colour layer emit; the rest bake black.
 has_glow = any('Glow' in o.data.color_attributes for o in (hi, *extras))

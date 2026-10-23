@@ -5,10 +5,13 @@ import { blocked } from './obstacle.js';
 import { polylineDistance } from '../world/heightfield.js';
 import WATER from '../../data/water.json';
 import * as THREE from 'three/webgpu';
-import { takeCreature, releaseCreature } from '../art/creatures.js';
+import { takeCreature, releaseCreature, creatureExtent } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 
-const FOLLOW = { back: 1.7, side: 0.9, catchUp: 2.6, maxSpeed: 8.5, teleport: 24, settle: 0.45, maxWade: 0.12 };
+// bigFrom: a companion longer than this (m, at its in-game scale) walks ALONGSIDE instead of
+// behind - a full-size final form trailing behind the apprentice stood right between him and the
+// follow camera and filled the screen (FINALS-PLAN F5; Arnav chose full-size followers).
+const FOLLOW = { back: 1.7, side: 0.9, catchUp: 2.6, maxSpeed: 8.5, teleport: 24, settle: 0.45, maxWade: 0.12, bigFrom: 0.9 };
 
 export class Companion {
   constructor({ scene, field, player, speciesId, physics = null }) {
@@ -29,6 +32,7 @@ export class Companion {
     this.built = null;
     if (!speciesId) return;
     this.built = takeCreature(speciesId);
+    this.size = creatureExtent(this.built) * (this.built.spec?.scale || 1);
     this.anim = new Animator(this.built.group, this.built.clips, 0.2);
     this.anim.set('idle');
     this.scene.add(this.built.group);
@@ -56,12 +60,19 @@ export class Companion {
   slot() {
     const f = this.player.facing;
     const p = this.player.position;
+    // A big companion comes up level with the apprentice and further out to the side.
+    const big = Math.max(0, (this.size || 0) - FOLLOW.bigFrom);
+    const back = Math.max(0.3, FOLLOW.back - big * 0.9);
+    // `size` is nose-to-tail length (2.9 m for Lunavore), not width: a gentle slope keeps it in
+    // shot - 1.4 x put it 3.7 m out, beside the camera and out of frame.
+    const out = FOLLOW.side + big * 0.6;
     const at = (side) => new THREE.Vector3(
-      p.x - Math.sin(f) * FOLLOW.back + Math.cos(f) * FOLLOW.side * side,
+      p.x - Math.sin(f) * back + Math.cos(f) * out * side,
       0,
-      p.z - Math.cos(f) * FOLLOW.back - Math.sin(f) * FOLLOW.side * side,
+      p.z - Math.cos(f) * back - Math.sin(f) * out * side,
     );
-    for (const side of [1, -1, 0]) {
+    // Straight behind is the camera's line of sight: only small companions may use it.
+    for (const side of big > 0 ? [1, -1] : [1, -1, 0]) {
       const spot = at(side);
       if (this.wade(spot.x, spot.z) <= FOLLOW.maxWade) return spot;
     }

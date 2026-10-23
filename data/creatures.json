@@ -965,17 +965,19 @@
       "line": "fenrir",
       "stage": 3,
       "size": {
-        "length": 0.95,
-        "hip": 0.5,
-        "girth": 0.27,
-        "headSize": 0.27,
-        "eyeSize": 0.72,
-        "leg": 0.48,
+        "length": 1.15,
+        "hip": 0.72,
+        "girth": 0.31,
+        "headSize": 0.23,
+        "eyeSize": 0.74,
+        "leg": 0.7,
         "legGirth": 0.13,
-        "paw": 0.14,
-        "neck": 0.18,
-        "tail": 0.55,
-        "ear": 0.24
+        "paw": 0.15,
+        "neck": 0.22,
+        "tail": 0.7,
+        "ear": 0.27,
+        "carriage": 0.45,
+        "tailSet": 0.55
       },
       "colors": {
         "body": "#221f3c",
@@ -1018,10 +1020,11 @@
       "authoring": {
         "design": "lunavore",
         "nose": true,
-        "note": "hand-built: tools/blender/designs/lunavore.py"
+        "note": "hand-built: tools/blender/designs/lunavore.py on fenrir_grand.py (FINALS-PLAN pilot, Arnav picked B Moon Hound with C's chest, 2026-10-24)"
       },
       "model": "/models/lunavore.glb",
-      "scale": 1.6
+      "scale": 1.35,
+      "gait": "stately"
     }
   }
 }

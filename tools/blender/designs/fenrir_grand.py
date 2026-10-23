@@ -9,7 +9,7 @@
 #
 # A design module calls make(K) with its knobs and exports what build_creature.py reads:
 #   from fenrir_grand import make;  globals().update(make({'muzzle': 1.3, ...}))
-# Knobs (default 1, hump 0): muzzle, ruff, hump, paw, chest, tail, horns, moon.
+# Knobs (default 1, hump 0): muzzle, ruff, hump, paw, chest, tail, horns, moon, ears.
 # Blender space: -Y forward, +Z up.
 import math
 from mathutils import Vector as V, noise
@@ -20,7 +20,7 @@ HORN, HORN_TIP, RIBBON, FANG = '#2a2440', '#d8ccff', '#e8e0ff', '#f4efe4'
 
 
 def make(K):
-    k = {'muzzle': 1, 'ruff': 1, 'hump': 0, 'paw': 1, 'chest': 1, 'tail': 1, 'horns': 1, 'moon': 1, **K}
+    k = {'muzzle': 1, 'ruff': 1, 'hump': 0, 'paw': 1, 'chest': 1, 'tail': 1, 'horns': 1, 'moon': 1, 'ears': 1, **K}
 
     def b(ctx, n):
         return V(ctx['bone'](n))
@@ -107,7 +107,8 @@ def make(K):
                ('nose', tuple(e + V((0, -hs * 0.97 * k['muzzle'], -hs * 0.33))), (hs * 0.15, hs * 0.11, hs * 0.11))]
         for s in (1, -1):
             out.append(('brow', tuple(ctx['eyes'][s] + V((-0.01 * s, hs * 0.16, hs * 0.22))), (hs * 0.25, hs * 0.24, hs * 0.14)))
-            out.append(('peakEar', (s * hs * 0.44, sk.y + hs * 0.1, sk.z + hs * 0.62), (hs * 0.2, hs * 0.72, (0.25, -s * 0.4, 0))))
+            ke = k['ears']
+            out.append(('peakEar', (s * hs * 0.46, sk.y + hs * 0.1, sk.z + hs * 0.6 + hs * 0.2 * (ke - 1)), (hs * 0.22 * ke, hs * 0.76 * ke, (0.25, -s * 0.4, 0))))
         for side in ('L', 'R'):
             for foot, big in ((b(ctx, 'paw' + side), 1.0), (b(ctx, 'foot' + side), 0.92)):
                 # A domed paw with four toes in front.
@@ -131,16 +132,21 @@ def make(K):
         e, hs = head(ctx)
         nk, ch = b(ctx, 'neck'), b(ctx, 'chest')
         out = []
-        # The ruff: swept-back tufts round the nape and shoulders, fur rather than a ball.
+        # The ruff: a soft collar of fur. Thick, short tufts in three staggered rows round the nape
+        # and shoulders, dark at the root and lilac at the tip so they read as fur catching the
+        # light - long thin dark ones read as a row of spikes along the back.
         kr = k['ruff']
-        for i in range(15):
-            a = math.radians(-115 + i * (230 / 14))           # round the top and sides of the neck
-            for along, base in ((0.0, nk), (0.45, nk.lerp(ch, 0.45))):
-                root = base + V((math.sin(a) * g * 0.5, 0, math.cos(a) * g * 0.55))
-                out_dir = V((math.sin(a) * 0.55, 0.85, math.cos(a) * 0.45 + 0.15)).normalized()
-                ln = g * (0.75 - along * 0.35) * kr * (1 - abs(a) * 0.18)
-                pts = [root, root + out_dir * ln * 0.5, root + out_dir * ln + V((0, ln * 0.15, -ln * 0.2))]
-                out.append({'pts': [tuple(p) for p in pts], 'radii': [g * 0.15, g * 0.11, 0.004], 'root': BODY, 'tip': BACK, 'glow': 0.0})
+        for row, (along, n_) in enumerate(((0.0, 13), (0.3, 12), (0.6, 11))):
+            base = nk.lerp(ch, along)
+            for i in range(n_):
+                a = math.radians(-120 + (i + 0.5 * (row % 2)) * (240 / (n_ - 1 + 0.5 * (row % 2))))
+                if abs(a) > math.radians(120):
+                    continue
+                root = base + V((math.sin(a) * g * 0.52, 0, math.cos(a) * g * 0.58))
+                out_dir = V((math.sin(a) * 0.7, 0.75, math.cos(a) * 0.55)).normalized()
+                ln = g * (0.5 - row * 0.08) * kr * (1 - abs(a) * 0.12)
+                pts = [root, root + out_dir * ln * 0.55 + V((0, 0, ln * 0.06)), root + out_dir * ln + V((0, ln * 0.2, -ln * 0.12))]
+                out.append({'pts': [tuple(p) for p in pts], 'radii': [g * 0.17, g * 0.15, 0.006], 'root': BODY, 'tip': BELLY, 'glow': 0.0})
         if k['moon']:
             # A glowing crescent, thick in the middle and sharp at both horns, opening toward the
             # jaws. A black disc in a glowing ring read as a black hole, not a moon.
@@ -160,12 +166,14 @@ def make(K):
             f = e + V((hs * 0.17 * s, -hs * 0.78 * k['muzzle'], -hs * 0.56))
             out.append({'pts': [tuple(f), tuple(f + V((0, -0.005, -hs * 0.12))), tuple(f + V((0, 0, -hs * 0.22)))], 'radii': [hs * 0.055, hs * 0.04, 0.002], 'root': FANG, 'tip': FANG, 'glow': 0.0})
         # Gleipnir, the snapped silk ribbon: a loop round the neck with its torn end streaming back.
-        c, r = nk + V((0, 0.0, -g * 0.05)), g * 0.62
+        # It sits just in front of the fur collar and is thick enough to read - hidden under the
+        # ruff it was lost, and it is the line's carried trait.
+        c, r = nk + V((0, -g * 0.22, -g * 0.05)), g * 0.7
         loop = [c + V((math.cos(a) * r, math.sin(a) * 0.05, math.sin(a) * r * 0.95)) for a in [j / 14 * math.tau * 0.92 for j in range(14)]]
-        out.append({'pts': [tuple(p) for p in loop], 'radii': [g * 0.07] * 14, 'root': RIBBON, 'tip': RIBBON, 'glow': 1.0})
+        out.append({'pts': [tuple(p) for p in loop], 'radii': [g * 0.1] * 14, 'root': RIBBON, 'tip': RIBBON, 'glow': 1.0})
         end = loop[-1]
         tail = [end + V((0.02 * math.sin(t * 6), g * 1.1 * t, -g * 0.3 * t)) for t in (0, 0.25, 0.5, 0.75, 1.0)]
-        out.append({'pts': [tuple(p) for p in tail], 'radii': [g * 0.06, g * 0.06, g * 0.05, g * 0.04, 0.004], 'root': RIBBON, 'tip': RIBBON, 'glow': 1.0})
+        out.append({'pts': [tuple(p) for p in tail], 'radii': [g * 0.09, g * 0.09, g * 0.075, g * 0.05, 0.004], 'root': RIBBON, 'tip': RIBBON, 'glow': 1.0})
         return out
 
     def paint(ctx, p, n):
