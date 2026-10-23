@@ -1,0 +1,185 @@
+# The grown-up Fenrir body (docs/FINALS-PLAN.md, F2/F4): the Chain line's finals, built from the
+# SKELETON instead of fixed coordinates, and from LOFTS instead of a pile of ellipsoids.
+#  - wolf_common.py places every leg and mass at hard numbers drawn for Galefang/Duskmaw's
+#    skeleton, which is why a final could only ever be its mid form scaled up. Here every path
+#    runs through the exported bones, so a new stance in data/*.json gives a matching body.
+#  - Ellipsoids over a skin skeleton read as a body "made up of circles" (Arnav, 2026-10-23).
+#    The torso, muzzle, legs and tail are lofts (build_creature.py loft): one continuous surface
+#    each, a deep chest tapering to a tucked waist and a strong haunch.
+#
+# A design module calls make(K) with its knobs and exports what build_creature.py reads:
+#   from fenrir_grand import make;  globals().update(make({'muzzle': 1.3, ...}))
+# Knobs (default 1, hump 0): muzzle, ruff, hump, paw, chest, tail, horns, moon.
+# Blender space: -Y forward, +Z up.
+import math
+from mathutils import Vector as V, noise
+
+BODY, BACK, BELLY, PAW = '#221f3c', '#0e0c1c', '#6f6a96', '#16132a'
+NOSE, MOON, STAR = '#0a0612', '#eef0ff', '#d8ccff'
+HORN, HORN_TIP, RIBBON, FANG = '#2a2440', '#d8ccff', '#e8e0ff', '#f4efe4'
+
+
+def make(K):
+    k = {'muzzle': 1, 'ruff': 1, 'hump': 0, 'paw': 1, 'chest': 1, 'tail': 1, 'horns': 1, 'moon': 1, **K}
+
+    def b(ctx, n):
+        return V(ctx['bone'](n))
+
+    def girth(ctx):
+        # The quadruped puts each shoulder 0.62 x girth out from the spine.
+        return (b(ctx, 'shoulderL') - b(ctx, 'shoulderR')).length / 2 / 0.62
+
+    def head(ctx):
+        """Eye midpoint, and a head size from the eyes' spread (0.46 x headSize each side)."""
+        e = (ctx['eyes'][1] + ctx['eyes'][-1]) / 2
+        return e, (ctx['eyes'][1] - ctx['eyes'][-1]).length / 0.92
+
+    def ground(p, g, ahead, h=0.0):
+        return V((p.x, p.y - g * ahead, 0.05 + h))
+
+    def skull(ctx):
+        e, hs = head(ctx)
+        return e + V((0, hs * 0.72, -hs * 0.18))
+
+    def graph(ctx):
+        # A thin spine hidden inside the torso loft: the skin modifier still has to have a graph.
+        g = girth(ctx)
+        return {'points': {'hips': (tuple(b(ctx, 'hips')), g * 0.2), 'chest': (tuple(b(ctx, 'chest')), g * 0.2)},
+                'edges': [('hips', 'chest')]}
+
+    def lofts(ctx):
+        g = girth(ctx)
+        e, hs = head(ctx)
+        hips, spine, chest, neck = (b(ctx, n) for n in ('hips', 'spine', 'chest', 'neck'))
+        t0, t1 = b(ctx, 'tail0'), b(ctx, 'tail1')
+        kc, m = k['chest'], k['muzzle']
+        sk = skull(ctx)
+        # Torso: rump -> haunch -> tucked waist -> deep chest -> brisket -> neck -> back of skull.
+        # The centreline drops at the chest so the belly line falls deep there and rises at the
+        # waist, as on a running hound.
+        torso = {
+            'pts': [hips + V((0, g * 0.75, g * 0.05)), hips + V((0, g * 0.15, 0)), spine + V((0, 0, g * 0.06)),
+                    chest + V((0, g * 0.1, -g * 0.12)), chest + V((0, -g * 0.35, -g * 0.08)),
+                    neck + V((0, 0, -g * 0.02)), neck.lerp(sk, 0.55), sk + V((0, hs * 0.2, -hs * 0.05))],
+            'radii': [(g * 0.45, g * 0.42), (g * 0.66, g * 0.68), (g * 0.52, g * 0.5), (g * 0.68 * kc, g * 0.92 * kc),
+                      (g * 0.62 * kc, g * 0.78 * kc), (g * 0.5, g * 0.56), (g * 0.44, g * 0.46), (hs * 0.62, hs * 0.6)],
+        }
+        # The muzzle: a long tapering wedge from the cheeks to the nose; the jaw a narrower one under it.
+        muzzle = {
+            'pts': [e + V((0, hs * 0.18, -hs * 0.28)), e + V((0, -hs * 0.4 * m, -hs * 0.38)), e + V((0, -hs * 0.92 * m, -hs * 0.4))],
+            'radii': [(hs * 0.56, hs * 0.48), (hs * 0.36, hs * 0.3), (hs * 0.2, hs * 0.19)],
+        }
+        jaw = {
+            'pts': [e + V((0, hs * 0.2, -hs * 0.55)), e + V((0, -hs * 0.35 * m, -hs * 0.66)), e + V((0, -hs * 0.72 * m, -hs * 0.62))],
+            'radii': [(hs * 0.42, hs * 0.22), (hs * 0.28, hs * 0.16), (hs * 0.15, hs * 0.1)],
+        }
+        out = [torso, muzzle, jaw]
+        for side in ('L', 'R'):
+            sh, el, pw = b(ctx, 'shoulder' + side), b(ctx, 'fore' + side), b(ctx, 'paw' + side)
+            th, hk, ft = b(ctx, 'thigh' + side), b(ctx, 'hock' + side), b(ctx, 'foot' + side)
+            # Foreleg: a muscled shoulder blade tapering straight down to a slim wrist.
+            out.append({'pts': [sh + V((0, g * 0.05, g * 0.3)), sh, el, el.lerp(pw, 0.8), ground(pw, g, 0.1, g * 0.08)],
+                        'radii': [(g * 0.3, g * 0.42), (g * 0.34, g * 0.42), (g * 0.24, g * 0.27), (g * 0.16, g * 0.18), (g * 0.17, g * 0.2)]})
+            # Hind leg: a broad haunch and thigh down to a sharp hock, then a slim cannon.
+            out.append({'pts': [th + V((0, -g * 0.05, g * 0.3)), th, th.lerp(hk, 0.5) + V((0, -g * 0.08, 0)), hk, hk.lerp(ft, 0.7), ground(ft, g, 0.06, g * 0.08)],
+                        'radii': [(g * 0.34, g * 0.55), (g * 0.4, g * 0.6), (g * 0.3, g * 0.42), (g * 0.17, g * 0.2), (g * 0.14, g * 0.16), (g * 0.16, g * 0.19)]})
+        # Tail: a full brush swelling from a slim root and tapering to a point.
+        kt = k['tail']
+        d = t1 - t0
+        out.append({'pts': [t0 + V((0, -g * 0.1, 0)), t0.lerp(t1, 0.5), t1, t1 + d * 0.5, t1 + d * 0.9],
+                    'radii': [(g * 0.16, g * 0.16), (g * 0.26 * kt, g * 0.28 * kt), (g * 0.34 * kt, g * 0.36 * kt), (g * 0.26 * kt, g * 0.28 * kt), (g * 0.04, g * 0.04)]})
+        if k['hump']:
+            # A heavy shoulder hump: the front of the body bigger than the rear.
+            out.append({'pts': [spine + V((0, -g * 0.1, g * 0.4)), chest + V((0, 0, g * 0.55)), neck + V((0, g * 0.15, g * 0.45))],
+                        'radii': [(g * 0.4, g * 0.2), (g * 0.6, g * 0.35 * k['hump'] * 3), (g * 0.4, g * 0.25)]})
+        return out
+
+    def moon(ctx):
+        """The moon Hati swallows: a crescent behind the head, its bite facing the jaws."""
+        e, hs = head(ctx)
+        return e + V((0, hs * 1.7, hs * 0.9)), hs * 1.0 * k['moon']
+
+    def blobs(ctx):
+        g = girth(ctx)
+        e, hs = head(ctx)
+        sk = skull(ctx)
+        out = [('skull', tuple(sk), (hs * 0.8, hs * 0.82, hs * 0.72)),
+               ('nose', tuple(e + V((0, -hs * 0.97 * k['muzzle'], -hs * 0.33))), (hs * 0.15, hs * 0.11, hs * 0.11))]
+        for s in (1, -1):
+            out.append(('brow', tuple(ctx['eyes'][s] + V((-0.01 * s, hs * 0.16, hs * 0.22))), (hs * 0.25, hs * 0.24, hs * 0.14)))
+            out.append(('peakEar', (s * hs * 0.44, sk.y + hs * 0.1, sk.z + hs * 0.62), (hs * 0.2, hs * 0.72, (0.25, -s * 0.4, 0))))
+        for side in ('L', 'R'):
+            for foot, big in ((b(ctx, 'paw' + side), 1.0), (b(ctx, 'foot' + side), 0.92)):
+                # A domed paw with four toes in front.
+                c = ground(foot, g, 0.16, g * 0.04)
+                out.append(('paw', tuple(c), (g * 0.22 * k['paw'] * big, g * 0.28 * k['paw'] * big, g * 0.16 * big)))
+                for t in (-1.5, -0.5, 0.5, 1.5):
+                    out.append(('toe', tuple(c + V((t * g * 0.1 * k['paw'], -g * 0.22 * k['paw'], -g * 0.06))), (g * 0.07 * k['paw'], g * 0.085 * k['paw'], g * 0.075)))
+        return out
+
+    def brushes(ctx):
+        e, hs = head(ctx)
+        out = []
+        for s in (1, -1):
+            ey = ctx['eyes'][s]
+            out.append((ey + V((0.02 * s, hs * 0.08, hs * 0.22)), hs * 0.26, hs * 0.08))   # brow ridge
+            out.append((ey + V((hs * 0.26 * s, hs * 0.18, -hs * 0.22)), hs * 0.26, -hs * 0.04))  # lean cheek
+        return out
+
+    def fronds(ctx):
+        g = girth(ctx)
+        e, hs = head(ctx)
+        nk, ch = b(ctx, 'neck'), b(ctx, 'chest')
+        out = []
+        # The ruff: swept-back tufts round the nape and shoulders, fur rather than a ball.
+        kr = k['ruff']
+        for i in range(15):
+            a = math.radians(-115 + i * (230 / 14))           # round the top and sides of the neck
+            for along, base in ((0.0, nk), (0.45, nk.lerp(ch, 0.45))):
+                root = base + V((math.sin(a) * g * 0.5, 0, math.cos(a) * g * 0.55))
+                out_dir = V((math.sin(a) * 0.55, 0.85, math.cos(a) * 0.45 + 0.15)).normalized()
+                ln = g * (0.75 - along * 0.35) * kr * (1 - abs(a) * 0.18)
+                pts = [root, root + out_dir * ln * 0.5, root + out_dir * ln + V((0, ln * 0.15, -ln * 0.2))]
+                out.append({'pts': [tuple(p) for p in pts], 'radii': [g * 0.15, g * 0.11, 0.004], 'root': BODY, 'tip': BACK, 'glow': 0.0})
+        if k['moon']:
+            # A glowing crescent, thick in the middle and sharp at both horns, opening toward the
+            # jaws. A black disc in a glowing ring read as a black hole, not a moon.
+            c, r = moon(ctx)
+            arc = [c + V((math.cos(a) * r, 0.0, math.sin(a) * r)) for a in [math.radians(40 + j * 280 / 16) for j in range(17)]]
+            radii = [r * 0.22 * math.sin(math.pi * j / 16) + 0.004 for j in range(17)]
+            out.append({'pts': [tuple(p) for p in arc], 'radii': radii, 'root': MOON, 'tip': MOON, 'glow': 1.0})
+        if k['horns']:
+            # Crescent horns: up and back from the brow, curling forward at the tip.
+            hr = hs * k['horns']
+            for s in (1, -1):
+                root = e + V((hs * 0.32 * s, hs * 0.7, hs * 0.48))
+                pts = [root, root + V((hr * 0.15 * s, hr * 0.3, hr * 0.45)), root + V((hr * 0.3 * s, hr * 0.75, hr * 0.75)),
+                       root + V((hr * 0.38 * s, hr * 1.2, hr * 0.75)), root + V((hr * 0.38 * s, hr * 1.42, hr * 0.45))]
+                out.append({'pts': [tuple(p) for p in pts], 'radii': [hs * 0.15, hs * 0.13, hs * 0.11, hs * 0.07, 0.005], 'root': HORN, 'tip': HORN_TIP, 'glow': 0.5})
+        for s in (1, -1):
+            f = e + V((hs * 0.17 * s, -hs * 0.78 * k['muzzle'], -hs * 0.56))
+            out.append({'pts': [tuple(f), tuple(f + V((0, -0.005, -hs * 0.12))), tuple(f + V((0, 0, -hs * 0.22)))], 'radii': [hs * 0.055, hs * 0.04, 0.002], 'root': FANG, 'tip': FANG, 'glow': 0.0})
+        # Gleipnir, the snapped silk ribbon: a loop round the neck with its torn end streaming back.
+        c, r = nk + V((0, 0.0, -g * 0.05)), g * 0.62
+        loop = [c + V((math.cos(a) * r, math.sin(a) * 0.05, math.sin(a) * r * 0.95)) for a in [j / 14 * math.tau * 0.92 for j in range(14)]]
+        out.append({'pts': [tuple(p) for p in loop], 'radii': [g * 0.07] * 14, 'root': RIBBON, 'tip': RIBBON, 'glow': 1.0})
+        end = loop[-1]
+        tail = [end + V((0.02 * math.sin(t * 6), g * 1.1 * t, -g * 0.3 * t)) for t in (0, 0.25, 0.5, 0.75, 1.0)]
+        out.append({'pts': [tuple(p) for p in tail], 'radii': [g * 0.06, g * 0.06, g * 0.05, g * 0.04, 0.004], 'root': RIBBON, 'tip': RIBBON, 'glow': 1.0})
+        return out
+
+    def paint(ctx, p, n):
+        e, hs = head(ctx)
+        if (p - (e + V((0, -hs * 0.97 * k['muzzle'], -hs * 0.33)))).length < hs * 0.17:
+            return NOSE
+        if p.z < 0.1:
+            return PAW
+        if n.z < -0.45:
+            return BELLY
+        # The starfield coat: rare small bright points, on the back and flanks.
+        if n.z > -0.1 and noise.noise(p * 70) > 0.7:
+            return (STAR, STAR)
+        return BACK if n.z > 0.55 else BODY
+
+    return {'graph': graph, 'lofts': lofts, 'blobs': blobs, 'brushes': brushes, 'fronds': fronds, 'paint': paint,
+            'VOXEL': 0.009, 'SMOOTH': 30}

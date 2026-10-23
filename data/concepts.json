@@ -1072,15 +1072,15 @@
         "specular": 0.08
       },
       "size": {
-        "length": 1.25,
-        "hip": 0.46,
-        "girth": 0.34,
-        "headSize": 0.36,
-        "eyeSize": 0.55,
-        "leg": 0.44,
+        "length": 1.3,
+        "hip": 0.54,
+        "girth": 0.33,
+        "headSize": 0.25,
+        "eyeSize": 0.74,
+        "leg": 0.52,
         "legGirth": 0.16,
         "paw": 0.19,
-        "neck": 0.16,
+        "neck": 0.2,
         "tail": 0.62,
         "ear": 0.2,
         "carriage": -0.6,
@@ -1092,13 +1092,7 @@
         "socks": false,
         "bigPaws": 1.45,
         "chestRuff": 7,
-        "ruffScale": 1.4,
-        "snout": 1.25,
-        "headShape": [
-          1.1,
-          0.9,
-          1.15
-        ]
+        "ruffScale": 1.0
       }
     },
     "lunavore_b": {
@@ -1139,18 +1133,18 @@
         "specular": 0.08
       },
       "size": {
-        "length": 1.05,
-        "hip": 0.66,
+        "length": 1.15,
+        "hip": 0.72,
         "girth": 0.29,
-        "headSize": 0.29,
-        "eyeSize": 0.55,
-        "leg": 0.64,
+        "headSize": 0.23,
+        "eyeSize": 0.74,
+        "leg": 0.7,
         "legGirth": 0.13,
         "paw": 0.15,
-        "neck": 0.26,
+        "neck": 0.22,
         "tail": 0.7,
         "ear": 0.27,
-        "carriage": 0.6,
+        "carriage": 0.45,
         "tailSet": 0.55
       },
       "parts": {
@@ -1158,7 +1152,7 @@
         "pointedEars": true,
         "socks": false,
         "chestRuff": 5,
-        "ruffScale": 1.1,
+        "ruffScale": 0.9,
         "mane": 8
       }
     },
@@ -1200,15 +1194,15 @@
         "specular": 0.08
       },
       "size": {
-        "length": 1.15,
-        "hip": 0.52,
-        "girth": 0.38,
-        "headSize": 0.34,
-        "eyeSize": 0.5,
-        "leg": 0.5,
+        "length": 1.25,
+        "hip": 0.6,
+        "girth": 0.36,
+        "headSize": 0.25,
+        "eyeSize": 0.74,
+        "leg": 0.58,
         "legGirth": 0.17,
         "paw": 0.18,
-        "neck": 0.2,
+        "neck": 0.24,
         "tail": 0.5,
         "ear": 0.22,
         "carriage": 0.1,
@@ -1222,8 +1216,7 @@
         "bigPaws": 1.35,
         "mane": 10,
         "chestRuff": 6,
-        "ruffScale": 1.3,
-        "snout": 1.15
+        "ruffScale": 1.0
       }
     }
   }

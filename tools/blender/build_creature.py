@@ -75,7 +75,58 @@ def ellipsoid(name, centre, radii, seg=48):
     bpy.ops.object.transform_apply(scale=True)
     return ob
 
+def loft(name, pts, radii, ring=28):
+    """A smooth tube swept along a path, its elliptical cross-section changing continuously:
+    pts are path points, radii one (width, depth) pair per point. The ellipsoid-and-skin bodies
+    read as a pile of balls (Arnav: "the body is made up of circles"); a loft makes a deep chest,
+    a tucked waist and a strong haunch ONE surface. The cross-section frame is carried along the
+    path by parallel transport, so it never twists where the path turns from level to upright."""
+    P = [Vector(q) for q in pts]
+    R = [tuple(r) if isinstance(r, (tuple, list)) else (r, r) for r in radii]
+    n = len(P)
+    S = max(24, (n - 1) * 10)
+    def cr(a, b, c, d, t):   # Catmull-Rom between b and c
+        return 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (-a + 3 * b - 3 * c + d) * t ** 3)
+    cs, rs = [], []
+    for k in range(S + 1):
+        u = k / S * (n - 1)
+        i = min(n - 2, int(u))
+        t = u - i
+        a, b_, c, d = P[max(0, i - 1)], P[i], P[i + 1], P[min(n - 1, i + 2)]
+        cs.append(cr(a, b_, c, d, t))
+        w = t * t * (3 - 2 * t)
+        rs.append((R[i][0] + (R[i + 1][0] - R[i][0]) * w, R[i][1] + (R[i + 1][1] - R[i][1]) * w))
+    bm = bmesh.new()
+    rings, side = [], None
+    for k, c in enumerate(cs):
+        tan = (cs[min(S, k + 1)] - cs[max(0, k - 1)]).normalized()
+        if side is None:
+            ref = Vector((0, 0, 1)) if abs(tan.z) < 0.9 else Vector((0, -1, 0))
+            side = tan.cross(ref).normalized()
+        else:
+            side = (side - tan * side.dot(tan)).normalized()
+        up = side.cross(tan).normalized()
+        rx, rz = rs[k]
+        rings.append([bm.verts.new(c + side * rx * math.cos(a) + up * rz * math.sin(a))
+                      for a in [j / ring * math.tau for j in range(ring)]])
+    for r0, r1 in zip(rings, rings[1:]):
+        for j in range(ring):
+            bm.faces.new((r0[j], r0[(j + 1) % ring], r1[(j + 1) % ring], r1[j]))
+    for r, c in ((rings[0], cs[0]), (rings[-1], cs[-1])):
+        mid = bm.verts.new(c)
+        for j in range(ring):
+            bm.faces.new((r[j], r[(j + 1) % ring], mid))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(ob)
+    return ob
+
 parts = [skin_body(D.graph(ctx))]
+for i, L in enumerate(getattr(D, 'lofts', lambda c: [])(ctx)):
+    parts.append(loft(f'loft{i}', L['pts'], L['radii']))
 def cone(name, centre, radius, height, tilt=(0, 0, 0)):
     bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=radius, radius2=radius * 0.08, depth=height, location=centre, rotation=tilt)
     ob = bpy.context.active_object
