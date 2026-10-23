@@ -11,6 +11,7 @@ import { moth } from './plans/moth.js';
 import { puff } from './plans/puff.js';
 import { mushroom } from './plans/mushroom.js';
 import { lowbody } from './plans/lowbody.js';
+import { dragon } from './plans/dragon.js';
 import {
   V, ellipsoid, solid, paint, addEyes, emptyPieces, adder, creatureMaterials, addFlame,
   defineSkeleton, assemble, rot, pos, clip, tube, aim,
@@ -166,16 +167,25 @@ function quadruped(spec) {
   const halfL = S.length / 2;
   const legX = S.girth * 0.62;
   const paw = S.paw * (P.bigPaws || 1);
+  const carry = S.carriage || 0;
+  const tailSet = S.tailSet || 0;
+  // How a body moves at its size: a stately giant takes slow long strides with a steady head, a
+  // prowler keeps low and short, a light runner quick and springy. Default is the baby gait.
+  const G = { default: { walk: 1, stride: 1, bob: 1, idle: 1 }, stately: { walk: 1.4, stride: 1.15, bob: 0.4, idle: 1.5 },
+    prowl: { walk: 1.2, stride: 0.8, bob: 1.6, idle: 1.2 }, light: { walk: 0.8, stride: 1.2, bob: 0.7, idle: 0.9 } }[spec.gait || 'default'];
 
   const specs = [
     { name: 'root', parent: null, offset: [0, 0, 0], tail: [0, 0.05, 0] },
     { name: 'hips', parent: 'root', offset: [0, H, -halfL * 0.55] },
     { name: 'spine', parent: 'hips', offset: [0, 0.02, halfL * 0.55] },
     { name: 'chest', parent: 'spine', offset: [0, 0.03, halfL * 0.6] },
-    { name: 'neck', parent: 'chest', offset: [0, S.girth * 0.55, halfL * 0.25] },
-    { name: 'head', parent: 'neck', offset: [0, S.neck, S.neck * 0.45], tail: [0, 0, S.headSize * 1.3] },
-    { name: 'tail0', parent: 'hips', offset: [0, S.girth * 0.35, -S.girth * 0.7] },
-    { name: 'tail1', parent: 'tail0', offset: [0, S.tail * 0.15, -S.tail * 0.5], tail: [0, S.tail * 0.2, -S.tail * 0.5] },
+    // FINALS-PLAN F2: `carriage` raises the head (+, a proud stance) or drops it forward (-, a
+    // prowl); `tailSet` lifts the tail (+) or hangs it (-). Both default to 0, which leaves every
+    // existing creature's skeleton exactly as it was (x * 1 and x + 0 are exact).
+    { name: 'neck', parent: 'chest', offset: [0, S.girth * 0.55 * (1 + carry * 0.5), halfL * 0.25 * (1 - carry * 0.3)] },
+    { name: 'head', parent: 'neck', offset: [0, S.neck * (1 + carry * 0.6), S.neck * 0.45 * (1 - carry * 0.5)], tail: [0, 0, S.headSize * 1.3] },
+    { name: 'tail0', parent: 'hips', offset: [0, S.girth * 0.35 + S.girth * 0.3 * tailSet, -S.girth * 0.7] },
+    { name: 'tail1', parent: 'tail0', offset: [0, S.tail * 0.15 + S.tail * 0.5 * tailSet, -S.tail * 0.5 * (1 - Math.abs(tailSet) * 0.4)], tail: [0, S.tail * 0.2 + S.tail * 0.4 * tailSet, -S.tail * 0.5] },
     { name: 'earL', parent: 'head', offset: [S.headSize * 0.6, S.headSize * 0.55, -S.headSize * 0.15], tail: [S.ear * 0.4, S.ear, 0] },
     { name: 'earR', parent: 'head', offset: [-S.headSize * 0.6, S.headSize * 0.55, -S.headSize * 0.15], tail: [-S.ear * 0.4, S.ear, 0] },
   ];
@@ -524,12 +534,13 @@ function quadruped(spec) {
     }),
   ];
   const clips = [
-    clip('idle', 3.2, [
-      rot('chest', [[0, [0, 0, 0]], [1.6, [-0.03, 0, 0]], [3.2, [0, 0, 0]]]),
-      rot('head', [[0, [0.05, 0.25, 0]], [1.2, [-0.05, -0.2, 0.05]], [2.4, [0.1, 0.05, -0.04]], [3.2, [0.05, 0.25, 0]]]),
-      pos('hips', [[0, [0, H, -halfL * 0.55]], [1.6, [0, H - 0.008, -halfL * 0.55]], [3.2, [0, H, -halfL * 0.55]]]),
+    clip('idle', 3.2 * G.idle, [
+      rot('chest', [[0, [0, 0, 0]], [1.6 * G.idle, [-0.03, 0, 0]], [3.2 * G.idle, [0, 0, 0]]]),
+      rot('head', [[0, [0.05, 0.25, 0]], [1.2 * G.idle, [-0.05, -0.2, 0.05]], [2.4 * G.idle, [0.1, 0.05, -0.04]], [3.2 * G.idle, [0.05, 0.25, 0]]]),
+      pos('hips', [[0, [0, H, -halfL * 0.55]], [1.6 * G.idle, [0, H - 0.008, -halfL * 0.55]], [3.2 * G.idle, [0, H, -halfL * 0.55]]]),
     ]),
-    clip('walk', 0.9, [...legs(0.9, 0.45, 'diagonal'), rot('head', [[0, [0.05, 0, 0]], [0.45, [-0.05, 0, 0]], [0.9, [0.05, 0, 0]]])]),
+    clip('walk', 0.9 * G.walk, [...legs(0.9 * G.walk, 0.45 * G.stride, 'diagonal'),
+      rot('head', [[0, [0.05 * G.bob, 0, 0]], [0.45 * G.walk, [-0.05 * G.bob, 0, 0]], [0.9 * G.walk, [0.05 * G.bob, 0, 0]]])]),
     clip('run', 0.5, [
       ...legs(0.5, 0.75, 'bound'),
       rot('spine', [[0, [0.12, 0, 0]], [0.25, [-0.12, 0, 0]], [0.5, [0.12, 0, 0]]]),
@@ -571,7 +582,7 @@ function quadruped(spec) {
   };
 }
 
-const PLANS = { serpent, quadruped, moth, puff, mushroom, lowbody };
+const PLANS = { serpent, quadruped, moth, puff, mushroom, lowbody, dragon };
 
 // Starter lines and the wild roster live in separate files; the builder sees one roster.
 // Design concepts (data/concepts.json) are dev-only blockouts for review, never in the game.

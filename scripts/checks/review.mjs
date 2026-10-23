@@ -39,6 +39,12 @@ export default async function (page) {
   }
   await page.eval(`window.__sil(true)`); await sleep(800);
   await page.shot(`${OUT}/${ID}-${TAG}-sil.png`, CLIP);
+  // A fifth shot for measuring, not for people: flat magenta with fog and tone mapping off, so
+  // scripts/finals-check.py can key the outline exactly. The black silhouette fogs to the same
+  // deep blue as distant trees and blue-coated villagers, which leaked into the outline.
+  await page.eval(`window.wildbond.gfx.scene.traverse((o) => { if (o.isMesh && o.material === window.__black) o.material = window.__key ??= new window.wildbond.THREE.MeshBasicNodeMaterial({ color: '#ff00ff', fog: false, toneMapped: false }); })`);
+  await sleep(800);
+  await page.shot(`${OUT}/${ID}-${TAG}-mask.png`, CLIP);
   out.errors = page.console.filter((l) => /error/i.test(l)).slice(0, 5);
   return out;
 }

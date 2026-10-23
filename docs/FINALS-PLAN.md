@@ -161,7 +161,16 @@ redesign, and they make "different" measurable before he sees it.
 
 Each stage ends with something visible in the game and gets committed.
 
-**F0 — Baseline (½ session).** Shoot all six mid and final pairs plus Vaelgrim with `review.mjs`
+**F0 — Baseline. Done 2026-10-23.** `review.mjs` gained a fifth `mask` shot (flat magenta, fog
+off) for measuring; `scripts/finals-check.py` reports two overlaps per pair after a best-fit
+horizontal slide: the whole outline, and the body mass with thin parts stripped. Today: Airadon
+80/76%, Zaratusk 80/84%, Zenithowl 73/69%, Lunavore 73/68% against their mid forms - all FAIL,
+as they should; both wolves 27-33% against Vaelgrim. Two lessons: standing outlines on their box
+centres let a long tail hide a reskin (it scored 54%), hence the slide; and a side outline
+cannot tell a newt from a lóng (the dragon blockout scored the same as today's Salamagnus), so
+the Hearth finals are judged by eye and their own rules, not by overlap.
+
+*Original F0 text:* Shoot all six mid and final pairs plus Vaelgrim with `review.mjs`
 (started 2026-10-23, `TAG=now1023`); build a mid-vs-final lineup sheet; write
 `finals-check.py` and record today's numbers. *Verify:* every final fails the overlap rule
 today, which proves the check measures the problem.
@@ -171,6 +180,11 @@ today, which proves the check measures the problem.
 **Arnav picks one per final.** Do the dragon concepts after F3's skeleton exists, as rough
 blockouts on the serpent type until then. *Verify:* each chosen concept passes the silhouette
 and head-ratio rules.
+
+**F2/F3 groundwork (2026-10-23):** the quadruped type takes `size.carriage`, `size.tailSet` and
+`gait` (`stately`, `prowl`, `light`); defaults leave every skeleton identical. The `dragon`
+body type exists (`src/art/plans/dragon.js`) with a test blockout `salamagnus_lung` in
+concepts.json: it hovers, raises its head, waves along its length and animates.
 
 **F2 — Grand quadruped (1 session).** Proportion and gait parameters in the quadruped type. Apply
 them to the four quadruped finals' current models first. *Verify:* walk, run, idle and attack

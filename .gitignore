@@ -10,3 +10,4 @@ assets/creatures/*
 # Local secrets (API keys); see .env.example.
 .env
 __pycache__/
+.venv/
