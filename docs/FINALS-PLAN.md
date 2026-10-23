@@ -195,15 +195,24 @@ budget (triangles, texture size).
 Guardian; `test-battle.mjs` and `sim-roster.mjs` pass (stats do not change, only bodies).
 Record the outcome in CLAUDE.md.
 
-**Total:** about 8–11 sessions. The two pilots (F4 steps 1–2) are the decision point: if they
+**F7 — Wild finals, lighter pass (2–3 sessions, after F6).** The nine wild second stages
+(Galeclock, Obakandle, Oneirmoth, Ringelder, Briarwarden, Fossegrim, Lotusage, Monocrag,
+Lindmaw) get grown-up proportions and a dominant carried trait on their existing body types.
+Same silhouette check against their base forms.
+
+**Total:** about 8–11 sessions for the six, plus 2–3 for the wild finals. The two pilots (F4 steps 1–2) are the decision point: if they
 don't land, change the approach before spending the other four builds on it.
 
-## 7. Decisions for Arnav
+## 7. Decisions (Arnav, 2026-10-23)
 
-1. **Overworld size:** should a following final keep its full 1.5–1.6× size, or be capped
-   smaller in the world and shown full size in battle?
-2. **Wings:** finals.md gives Zenithowl wind-ribbon wings. Should it fly (a hovering idle and
-   leaping attacks), or are the wings decoration on a runner?
-3. **Order:** pilots as proposed (Lunavore, then Salamagnus), or your favourite first?
-4. **Wild final forms** (Galeclock, Lindmaw, Ringelder and the others): leave them as they are,
-   or give them a smaller version of this treatment afterwards?
+1. **Overworld size: full.** A following final is 1.5–1.6× in the world as in battle. F5 must
+   make that work: the companion's follow distance and path clearance scale with its size, and
+   the village has to be walked with the biggest final at heel (doorways, the square, the
+   bridge) and anything it clips fixed.
+2. **Zenithowl flies.** It gets the hovering treatment: off the ground in idle and while
+   following, a flying attack, wings that beat. In §4 this makes it a quadruped with a
+   `hover` height and wing bones (beat clips), not a runner.
+3. **Pilot order: open.** Lunavore then Salamagnus as proposed.
+4. **Wild final forms: yes, afterwards.** A lighter pass (stage F7): new proportions and a
+   carried trait for each, and the same silhouette check against its base form. No new body
+   types unless one is clearly needed.
