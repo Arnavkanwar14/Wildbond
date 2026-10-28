@@ -22,7 +22,7 @@ sys.path.insert(0, str(MF))
 # Also 77 tokens max, most important first: what breaks Arnav's rules (sheets, real animals, existing Pokemon).
 NEG = ("multiple creatures, character sheet, sprite sheet, multiple views, real animal, realistic elephant, photo, "
        "charmander, existing pokemon, text, watermark, cropped, extra limbs, extra heads, extra tails, deformed, "
-       "blurry, lowres, scenery, cast shadow, human, plush toy")
+       "blurry, lowres, scenery, cast shadow, human, plush toy, pedestal, base, bowl")
 FRAME = "full body, three-quarter view, white background, centered, no shadow"
 # The house style (Arnav, 2026-10-28: "ensure same graphic style across all monsters"): every creature, from any
 # starting picture (a 2D sketch, an old render), goes through the same prompt prefix, sampler and settings, so the

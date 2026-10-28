@@ -11,15 +11,23 @@ How to update it:
 |---|---|---|---|
 | Cinderlet (starter) | cinderlet_detail **B51** | Old in-game model → render pass at 0.85 (concepts/cinderlet C11) → detail pass at 0.5 | assets/concepts/cinderlet.png |
 | Zephling (starter) | zephling_old **A23** | Old in-game model → render pass at 0.85 | assets/concepts/zephling.png |
-| Tuskit (starter) | — rejected all ("not good at all") | Real-elephant drift, plus the old model has no fantasy design to re-render. Redo: fresh designs styled like Zephling A23 | — |
+| Tuskit (starter) | direction: tuskit_v2 **A37**, plus a trunk and tusks, with a face "a little mammoth-like, not dog-like" | First round rejected (real elephants). A37 is a chunky white rock-shell beast. A rough trunk, tusks and round ears were painted on, then polished | — |
+| Scaldrin (rain mid form) | direction: scaldrin_new **C11** ("this direction good, work on it, it seems unfinished, not clear"). Being refined | Text-to-image takes. A sleek blade-finned steam dragon, white belly, teal | — |
 | Embercoil (fire mid form) | embercoil **C51** | The white anime dragon he liked (cinderlet_t2i D64), recoloured to Embercoil's palette → render pass at 0.8 | assets/concepts/embercoil.png |
 
 ## Rule for every evolution (Arnav, 2026-10-28)
 "The evo should look like an evolved version of the previous form, but better and cooler looking with each evo."
 - **Starter → mid form → final:** each form must clearly read as the one before it grown up. Keep its
   silhouette cues, markings and colour family. Each step is also more mature, more detailed and cooler.
-- Each form's line row is always img2img from the **approved previous form**, which keeps the family
-  resemblance. Fresh takes sit beside it.
+- **Don't img2img an evolution from the previous form.** It keeps the old pose, camera, head shape and legs
+  even at 0.94, so it comes out as the old form repainted, not grown up. Arnav caught this on Scaldrin:
+  "why does the line board look like the initial base evo when this is a branch evo".
+  - Instead, evolutions are text-to-image, a fresh bigger body: "evolved", "larger and more mature",
+    "long neck", "proud stance", "sharper face".
+  - The family resemblance comes from the prompt: the line palette, markings and carried traits.
+  - img2img is fine only for polishing the **same** form (Cinderlet's detail pass), or for re-rendering
+    a design borrowed from another concept (Embercoil from the white dragon).
+- Mid forms match their sibling's maturity: Scaldrin should feel as grown-up as Embercoil.
 - **Never just a recolour** (Arnav: "diff forms should not only be a recolour but different according to
   traits desc"). Each form's body must change by its own traits from docs/designs/ (e.g. Scaldrin: the
   steaming stone dish, steam plume gills, river stones, a rounder low body, a paddle tail). So:
@@ -27,6 +35,20 @@ How to update it:
   - prompts put the **traits first**, so they survive CLIP's 77-token cut. Check the token count.
 - When a design doc says something "cute-sleepy" (Scaldrin's "sleepy-content eyes"), lean cooler: calm
   and confident instead of sleepy.
+
+## Forge-ready gate (Arnav: "ensure the pictures we feed in the mesh-forge are proper for making a model")
+Every pick runs `tools/concepts/forge_ready.py <id>` before it goes to mesh-forge. It checks:
+- resolution, and one piece with no detached bits;
+- not cropped, and the size in the frame;
+- clean edges (no haze or glow);
+- **on its feet** (no stand, not sitting or lying down: the game's skeleton walks it);
+- no hair-thin parts, and bright enough for the face.
+
+PASS writes `assets/concepts/<id>_forge.png`, the exact RGBA file to feed forge.py. mesh-forge uses its
+alpha as the cut-out. FAIL means fix the picture first.
+- 2026-10-28: Cinderlet, Zephling and Tuskit A37 pass.
+- Embercoil C51 FAILS: it sits. A standing-on-four-legs version of the same design is being made.
+- Scaldrin C11 FAILS: the stand. The polish removes it.
 
 ## Taste notes (what the picks say)
 - **Look:** glossy 3D toon render, close to Pokémon Scarlet/Violet's models. Smooth, clean shapes and saturated colour.
@@ -46,6 +68,9 @@ How to update it:
   toon bodies with clean two-tone colour (Zephling: blue and white). Zephling has a **stern brow over big
   gold eyes** (a cool-cute attitude, not a baby face).
   He rejected all of these Tuskit boards: the plain elephants, the bipedal mascots and the rhino and armour-beast takes.
+- **Mid forms** (Embercoil C51, Scaldrin C11 direction): sleek, dynamic and dragon-like, with sharp fins, horns
+  or blades, a longer neck and tail, and a cool stance. Not round or cute. He wants a finished, clean read:
+  a clear face, crisp fin shapes, no smeared or "unfinished" parts.
 - **Dislikes:**
   - The old procedural models ("kiddish": blobby head, boxy legs).
   - Purple/violet tints (a colour drift he never asked for).
