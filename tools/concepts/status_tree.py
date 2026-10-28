@@ -10,7 +10,7 @@ N = {   # id: (name, image or None, status, note)   status: done | wip | todo
     "scaldrin": ("Scaldrin", "assets/concepts/scaldrin.png", "done", "rain branch"),
     "salamagnus": ("Salamagnus", None, "todo", "final"),
     "thermarch": ("Thermarch", None, "todo", "final"),
-    "tuskit": ("Tuskit", C + "tuskit_v2/A37.png", "wip", "starter - adding trunk/tusks"),
+    "tuskit": ("Tuskit", "assets/concepts/tuskit.png", "done", "starter"),
     "boulderhide": ("Boulderhide", None, "todo", "never-faint branch"),
     "mosstusk": ("Mosstusk", None, "todo", "Mossglen branch"),
     "airadon": ("Airadon", None, "todo", "final"),
