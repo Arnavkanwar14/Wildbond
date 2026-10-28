@@ -47,7 +47,7 @@ Every pick runs `tools/concepts/forge_ready.py <id>` before it goes to mesh-forg
 PASS writes `assets/concepts/<id>_forge.png`, the exact RGBA file to feed forge.py. mesh-forge uses its
 alpha as the cut-out. FAIL means fix the picture first.
 - 2026-10-28: Cinderlet, Zephling and Tuskit A37 pass.
-- Embercoil C51 FAILS: it sits. A standing-on-four-legs version of the same design is being made.
+- Embercoil C51 fails only "on its feet" (it sits). Arnav, 2026-10-28: "lets use embercoil as is", so it goes to mesh-forge sitting. Its _forge.png was written anyway. A ControlNet standing redo (crouched pose source, smeary with the small ControlNet) was dropped.
 - Scaldrin C11 FAILS: the stand. The polish removes it.
 
 ## Taste notes (what the picks say)

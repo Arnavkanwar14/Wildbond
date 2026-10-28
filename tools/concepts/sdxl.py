@@ -85,6 +85,20 @@ def clean(img: Image.Image, cutter) -> tuple[Image.Image, Image.Image]:
     return white, sq
 
 
+def pose_outline(img: Image.Image, cutter, flip: bool = False) -> Image.Image:
+    """The ControlNet guide for "pose": the picture's silhouette, cleaned and centred like every concept, then
+    smoothed (spikes, fins and horns rounded off) and traced as a white outline on black."""
+    rgba = clean(img, cutter)[1]
+    if flip:
+        rgba = rgba.transpose(Image.FLIP_LEFT_RIGHT)
+    m = np.asarray(rgba.getchannel("A")) > 127
+    # r=9 merged the four legs into one blob; 6 rounds the spikes but keeps the legs apart.
+    m = ndimage.binary_closing(ndimage.binary_opening(m, iterations=6), iterations=2)
+    m = ndimage.gaussian_filter(m.astype(np.float32), 2) > 0.5
+    edge = m ^ ndimage.binary_erosion(m, iterations=3)
+    return Image.fromarray((edge * 255).astype(np.uint8)).convert("RGB")
+
+
 def sheet(paths, out, cols, label=True):
     ims = [Image.open(p).convert("RGB").resize((384, 384), Image.LANCZOS) for p in paths]
     rows = (len(ims) + cols - 1) // cols
@@ -149,6 +163,21 @@ def main():
                 rgba = Image.merge("RGBA", (*recolor(rgba.convert("RGB"), job["recolor"]).split(), rgba.getchannel("A")))
                 init = Image.alpha_composite(Image.new("RGBA", rgba.size, (255, 255, 255, 255)), rgba).convert("RGB")
             pipe = StableDiffusionXLImg2ImgPipeline(**pipe.components)
+        control = None
+        if job.get("pose"):
+            # "pose": a picture whose POSE we want (Arnav OK'd the canny ControlNet, 2026-10-28). Only its smoothed
+            # outline is used, so the pose carries over but not its spikes, fins or face; the look comes from
+            # "init" (img2img) and the prompt. Embercoil C51 sat; this stands it up in the same design.
+            from diffusers import (ControlNetModel, StableDiffusionXLControlNetImg2ImgPipeline,
+                                   StableDiffusionXLControlNetPipeline)
+            control = pose_outline(Image.open(job["pose"]).convert("RGB"), cutter, job.get("pose_flip", False))
+            control.save(out / "pose.png")
+            # The "-small" ControlNet (320 MB): the full 2.5 GB one plus the UNet overflowed 8 GB VRAM (40 s/step).
+            cn = ControlNetModel.from_pretrained("diffusers/controlnet-canny-sdxl-1.0-small", torch_dtype=torch.float16,
+                                                 variant="fp16")
+            kind = StableDiffusionXLControlNetImg2ImgPipeline if init else StableDiffusionXLControlNetPipeline
+            pipe = kind(**{k: v for k, v in pipe.components.items() if k in ("vae", "text_encoder", "text_encoder_2",
+                        "tokenizer", "tokenizer_2", "unet", "scheduler")}, controlnet=cn)
         pipe.enable_model_cpu_offload()
         # CLIP reads 77 tokens: style first and the frame short, so neither is cut off.
         # Rows are either strengths (img2img) or "subjects": different takes on the same monster.
@@ -160,6 +189,12 @@ def main():
             for seed in job["seeds"]:
                 g = torch.Generator("cpu").manual_seed(seed)
                 args = dict(image=init, strength=strength) if init else dict(width=1024, height=1024)
+                if control is not None:
+                    if init:
+                        args["control_image"] = control
+                    else:
+                        args["image"] = control
+                    args["controlnet_conditioning_scale"] = job.get("pose_scale", 0.7)
                 im = pipe(prompt, negative_prompt=NEG, num_inference_steps=36, guidance_scale=6.5, generator=g,
                           **args).images[0]
                 p = out / f"{'ABCDEFG'[row]}{seed}_raw.png"

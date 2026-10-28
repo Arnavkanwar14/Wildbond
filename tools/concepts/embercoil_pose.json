@@ -1,0 +1,9 @@
+{
+  "subject": "young fire dragon standing on four legs, black mask face, dark horns, orange and black flame fins, cream belly plates, thin curled tail, red-orange skin",
+  "init": "C:/dev/Wildbond/assets/concepts/embercoil.png",
+  "pose": "C:/dev/Wildbond/concepts/embercoil_stand/A11_raw.png",
+  "pose_flip": true,
+  "pose_scale": 0.75,
+  "strengths": [0.85, 0.95],
+  "seeds": [11, 23, 37, 51]
+}

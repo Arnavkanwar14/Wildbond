@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont
 C = "concepts/"
 N = {   # id: (name, image or None, status, note)   status: done | wip | todo
     "cinderlet": ("Cinderlet", "assets/concepts/cinderlet.png", "done", "starter"),
-    "embercoil": ("Embercoil", "assets/concepts/embercoil.png", "wip", "fire branch - needs standing pose"),
+    "embercoil": ("Embercoil", "assets/concepts/embercoil.png", "done", "fire branch"),
     "scaldrin": ("Scaldrin", "assets/concepts/scaldrin.png", "done", "rain branch"),
     "salamagnus": ("Salamagnus", None, "todo", "final"),
     "thermarch": ("Thermarch", None, "todo", "final"),
