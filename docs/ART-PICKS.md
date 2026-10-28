@@ -12,7 +12,7 @@ How to update it:
 | Cinderlet (starter) | cinderlet_detail **B51** | Old in-game model → render pass at 0.85 (concepts/cinderlet C11) → detail pass at 0.5 | assets/concepts/cinderlet.png |
 | Zephling (starter) | zephling_old **A23** | Old in-game model → render pass at 0.85 | assets/concepts/zephling.png |
 | Tuskit (starter) | direction: tuskit_v2 **A37**, plus a trunk and tusks, with a face "a little mammoth-like, not dog-like" | First round rejected (real elephants). A37 is a chunky white rock-shell beast. A rough trunk, tusks and round ears were painted on, then polished | — |
-| Scaldrin (rain mid form) | direction: scaldrin_new **C11** ("this direction good, work on it, it seems unfinished, not clear"). Being refined | Text-to-image takes. A sleek blade-finned steam dragon, white belly, teal | — |
+| Scaldrin (rain mid form) | scaldrin_c11 **B51** ("this direction looks good") | C11 (text-to-image), then a polish at 0.6. The stand was erased after the cut-out. Passes forge-ready | assets/concepts/scaldrin.png |
 | Embercoil (fire mid form) | embercoil **C51** | The white anime dragon he liked (cinderlet_t2i D64), recoloured to Embercoil's palette → render pass at 0.8 | assets/concepts/embercoil.png |
 
 ## Rule for every evolution (Arnav, 2026-10-28)

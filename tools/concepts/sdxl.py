@@ -97,7 +97,23 @@ def sheet(paths, out, cols, label=True):
     s.save(out)
 
 
+def gpu_lock():
+    """One SDXL job at a time: two at once overflow 8 GB and both crawl (~250 s/step, 2026-10-28). The OS lock
+    on concepts/.gpu.lock is released when the process dies, so a crash never leaves it stuck."""
+    import msvcrt
+    path = Path(__file__).resolve().parents[2] / "concepts" / ".gpu.lock"
+    path.parent.mkdir(exist_ok=True)
+    f = open(path, "a+")
+    try:
+        msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+    except OSError:
+        print(json.dumps({"ok": False, "error": "busy: another concept job holds the GPU"}))
+        sys.exit(2)
+    return f
+
+
 def main():
+    lock = gpu_lock()  # noqa: F841 (held for the life of the process)
     from meshforge.core import _birefnet_gpu
     mode = sys.argv[1]
     if mode == "gen":
@@ -119,11 +135,15 @@ def main():
             # Start from our own in-game render, cleaned and centred on white, so the design stays ours and SDXL
             # only re-renders it: each strength is one row, from "close to it" to "reimagined".
             src = Image.open(job["init"]).convert("RGB")
-            # "erase": boxes (fractions of the picture) painted over in the background colour first, for a
-            # second pose or creature that touches the one we want.
-            d = ImageDraw.Draw(src)
-            for x0, y0, x1, y1 in job.get("erase", []):
-                d.rectangle([x0 * src.width, y0 * src.height, x1 * src.width, y1 * src.height], fill=src.getpixel((2, 2)))
+            if job.get("erase"):
+                # "erase": boxes (fractions of the picture) to drop: a second pose touching the one we want, a
+                # stand. Cut out first, put it on white, then paint the boxes white, so they become background
+                # (painting the raw grey backdrop left a grey slab the cutter kept, Scaldrin C11).
+                a = cutter(src)
+                src = Image.composite(src, Image.new("RGB", src.size, "white"), a)
+                d = ImageDraw.Draw(src)
+                for x0, y0, x1, y1 in job["erase"]:
+                    d.rectangle([x0 * src.width, y0 * src.height, x1 * src.width, y1 * src.height], fill="white")
             init, rgba = clean(src, cutter)
             if job.get("recolor"):   # only inside the creature: the white background stays white
                 rgba = Image.merge("RGBA", (*recolor(rgba.convert("RGB"), job["recolor"]).split(), rgba.getchannel("A")))

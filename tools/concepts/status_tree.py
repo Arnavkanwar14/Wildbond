@@ -6,8 +6,8 @@ from PIL import Image, ImageDraw, ImageFont
 C = "concepts/"
 N = {   # id: (name, image or None, status, note)   status: done | wip | todo
     "cinderlet": ("Cinderlet", "assets/concepts/cinderlet.png", "done", "starter"),
-    "embercoil": ("Embercoil", "assets/concepts/embercoil.png", "done", "fire branch"),
-    "scaldrin": ("Scaldrin", C + "scaldrin_new/C11.png", "wip", "rain branch - refining C11"),
+    "embercoil": ("Embercoil", "assets/concepts/embercoil.png", "wip", "fire branch - needs standing pose"),
+    "scaldrin": ("Scaldrin", "assets/concepts/scaldrin.png", "done", "rain branch"),
     "salamagnus": ("Salamagnus", None, "todo", "final"),
     "thermarch": ("Thermarch", None, "todo", "final"),
     "tuskit": ("Tuskit", C + "tuskit_v2/A37.png", "wip", "starter - adding trunk/tusks"),

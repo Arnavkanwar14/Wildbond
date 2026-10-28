@@ -1,7 +1,7 @@
 {
   "subject": "sleek steam water dragon newt, clear face with visible eyes, clean blade fins on head, steam fin crest, finned tail, white belly, teal skin, four legs",
   "init": "C:/dev/Wildbond/concepts/scaldrin_new/C11_raw.png",
-  "erase": [[0.1, 0.845, 0.8, 0.96]],
-  "strengths": [0.45, 0.6],
+  "erase": [[0.05, 0.845, 0.82, 1.0], [0.05, 0.79, 0.215, 0.85], [0.475, 0.79, 0.8, 0.85]],
+  "strengths": [0.55, 0.68],
   "seeds": [11, 23, 37, 51]
 }
