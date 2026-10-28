@@ -1,6 +1,6 @@
 {
   "subject": "baby mammoth-like fantasy creature, soft floppy furry ears hanging down by the head, curled trunk, two small ivory tusks, white fluffy coat, brown legs, big eyes",
   "init": "C:/dev/Wildbond/concepts/tuskit_a11_paint.png",
-  "strengths": [0.5, 0.62],
-  "seeds": [11, 23, 37, 51]
+  "strengths": [0.5],
+  "seeds": [37]
 }
