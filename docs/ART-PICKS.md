@@ -14,6 +14,7 @@ How to update it:
 | Tuskit (starter) | tuskit_a11 **A37** ("use this") | tuskit_v2 A37 + painted trunk/tusks/mammoth face → tuskit_a37 A11 → disc ears painted over as hanging flaps → polish at 0.5, seed 37. Passes forge-ready | assets/concepts/tuskit.png |
 | Scaldrin (rain mid form) | scaldrin_c11 **B51** ("this direction looks good") | C11 (text-to-image), then a polish at 0.6. The stand was erased after the cut-out. Passes forge-ready | assets/concepts/scaldrin.png |
 | Embercoil (fire mid form) | **Arnav's own image** ("use this", 2026-10-28), made in Gemini: C51's design standing up, on its hind legs | Original in embercoil_source.png → cleaned (cut-out, recentred). Passes forge-ready. The earlier C51 (sitting) is kept as embercoil_c51*.png | assets/concepts/embercoil.png |
+| Airadon (Tusk final): direction only | boulderhide **C37** ("this direction ok but tusks look wrong etc", then "this looks like a final form not mid evo") | Text-to-image, boulderhide round 1 | assets/concepts/airadon_direction.png (still to fix: the tusks, ram horns, and no mountains yet) |
 
 ## Rule for every evolution (Arnav, 2026-10-28)
 "The evo should look like an evolved version of the previous form, but better and cooler looking with each evo."
@@ -28,6 +29,9 @@ How to update it:
   - img2img is fine only for polishing the **same** form (Cinderlet's detail pass), or for re-rendering
     a design borrowed from another concept (Embercoil from the white dragon).
 - Mid forms match their sibling's maturity: Scaldrin should feel as grown-up as Embercoil.
+- **Mid form vs final (Arnav, 2026-10-28):** a huge, shaggy, imposing beast reads as a FINAL. Boulderhide C37 got
+  "looks like a final form not mid evo". A mid form sits between: still compact, with the starter's toon face and
+  eyes, but bigger and sturdier, and its signature trait (back mountains, moss hill) clearly started.
 - **Never just a recolour** (Arnav: "diff forms should not only be a recolour but different according to
   traits desc"). Each form's body must change by its own traits from docs/designs/ (e.g. Scaldrin: the
   steaming stone dish, steam plume gills, river stones, a rounder low body, a paddle tail). So:
