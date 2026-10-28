@@ -1,0 +1,7 @@
+{
+  "style": "solo, one creature, official 3d pokemon game model render, smooth clean shapes, soft toon shading, vibrant colors",
+  "subject": "young earth creature, sturdy body on four thick legs, big round ear flaps, short trunk with two small tusks, pebble shell on its back, brown hide, cream belly",
+  "init": "C:/dev/Wildbond/review/tuskit-blender-three.png",
+  "strengths": [0.55, 0.7, 0.85],
+  "seeds": [11, 23, 37, 51]
+}

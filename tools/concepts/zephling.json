@@ -1,0 +1,7 @@
+{
+  "style": "solo, one creature, official 3d pokemon game model render, smooth clean shapes, soft toon shading, vibrant colors",
+  "subject": "wind wolf pup creature, big paws, tall pointed ears, fluffy chest ruff, fluffy tail, broken chain collar, slate blue fur, pale belly, teal glowing markings",
+  "init": "C:/dev/Wildbond/review/zephling-blender-three.png",
+  "strengths": [0.55, 0.7, 0.85],
+  "seeds": [11, 23, 37, 51]
+}

@@ -8,6 +8,18 @@ This replaces the "hand-built in Blender, no AI generators" rule for these creat
 came from not wanting other people's generators. mesh-forge is Arnav's own local tool, so it's
 allowed.
 
+## Status (2026-10-28)
+- Arnav: images first, starters only for now, with multi-view turnarounds and the artifacts cleaned up.
+- Target look: "similar to the style of Pokémon Scarlet/Violet".
+- **One house style for every monster.** `tools/concepts/sdxl.py` `STYLE` is the only style prompt. Every
+  image goes through the same SDXL render pass, whatever it starts from (a 2D sketch, an old render).
+  - Don't write colour words such as "Scarlet and Violet" into the prompt: SDXL tints everything purple/red.
+  - "pokemon" pulls in sprite sheets, so the prompt says "solo, one creature" and the negative bans sheets.
+- **Picks:**
+  - Cinderlet: concepts/cinderlet/C11 (the old model re-rendered at 0.85), with the details being refined.
+  - Embercoil: concepts/cinderlet_t2i/D64 (the white dragon) as the design, recoloured to Embercoil's
+    palette, then the render pass.
+
 ---
 
 ## Facts this plan rests on (checked 2026-10-28)

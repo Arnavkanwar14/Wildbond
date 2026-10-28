@@ -1,0 +1,8 @@
+{
+  "subject": "proud fire salamander dragon sitting, ember red skin, charcoal markings, cream belly, crown of flame horns, glowing orange seams, flame tail tip",
+  "init": "C:/dev/Wildbond/concepts/cinderlet_t2i/D64_raw.png",
+  "erase": [[0.52, 0.04, 0.95, 0.52]],
+  "recolor": {"white": "#d8431c", "red": "#3a1c14", "purple": "#3a1c14"},
+  "strengths": [0.5, 0.65, 0.8],
+  "seeds": [11, 23, 37, 51]
+}

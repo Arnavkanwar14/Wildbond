@@ -1,0 +1,7 @@
+{
+  "style": "solo, one creature, official 3d pokemon game model render, smooth clean shapes, soft toon shading, vibrant colors",
+  "subject": "fire newt creature, low body on four short legs, orange-red skin, cream belly, ember-tipped gill fronds on head, three glowing coals on back, candle flame on tail tip",
+  "init": "C:/dev/Wildbond/review/cinderlet-clean-three.png",
+  "strengths": [0.55, 0.7, 0.85],
+  "seeds": [11, 23, 37, 51]
+}
