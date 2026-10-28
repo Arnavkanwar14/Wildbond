@@ -14,6 +14,7 @@ How to update it:
 | Tuskit (starter) | tuskit_a11 **A37** ("use this") | tuskit_v2 A37 + painted trunk/tusks/mammoth face → tuskit_a37 A11 → disc ears painted over as hanging flaps → polish at 0.5, seed 37. Passes forge-ready | assets/concepts/tuskit.png |
 | Scaldrin (rain mid form) | scaldrin_c11 **B51** ("this direction looks good") | C11 (text-to-image), then a polish at 0.6. The stand was erased after the cut-out. Passes forge-ready | assets/concepts/scaldrin.png |
 | Embercoil (fire mid form) | **Arnav's own image** ("use this", 2026-10-28), made in Gemini: C51's design standing up, on its hind legs | Original in embercoil_source.png → cleaned (cut-out, recentred). Passes forge-ready. The earlier C51 (sitting) is kept as embercoil_c51*.png | assets/concepts/embercoil.png |
+| Boulderhide (Tusk mid form, never-faint) | **Arnav's Gemini turnaround** ("use this", 2026-10-28) | boulderhide_v3 A64 (painted-guide polish) → Gemini turnaround → Gemini edit (smooth toon, round eyes, trunk). It keeps small gold horns. All 3 views pass forge-ready | assets/concepts/boulderhide.png (side) + views/boulderhide_{front,side,back}.png |
 | Airadon (Tusk final): direction only | boulderhide **C37** ("this direction ok but tusks look wrong etc", then "this looks like a final form not mid evo") | Text-to-image, boulderhide round 1 | assets/concepts/airadon_direction.png (still to fix: the tusks, ram horns, and no mountains yet) |
 
 ## Rule for every evolution (Arnav, 2026-10-28)
@@ -75,6 +76,9 @@ alpha as the cut-out. FAIL means fix the picture first.
 - **Mid forms** (Embercoil C51, Scaldrin C11 direction): sleek, dynamic and dragon-like, with sharp fins, horns
   or blades, a longer neck and tail, and a cool stance. Not round or cute. He wants a finished, clean read:
   a clear face, crisp fin shapes, no smeared or "unfinished" parts.
+- **Boulderhide pick:** a smooth, matte-glossy clay-toon finish, a calm stern brow over round amber eyes, a
+  clear trunk, and stylised snow-capped peaks. This is the bar for the Tusk line. He rejected the low-poly
+  faceted versions as off-style.
 - **Dislikes:**
   - The old procedural models ("kiddish": blobby head, boxy legs).
   - Purple/violet tints (a colour drift he never asked for).
