@@ -13,7 +13,7 @@ How to update it:
 | Zephling (starter) | zephling_old **A23** | Old in-game model → render pass at 0.85 | assets/concepts/zephling.png |
 | Tuskit (starter) | tuskit_a11 **A37** ("use this") | tuskit_v2 A37 + painted trunk/tusks/mammoth face → tuskit_a37 A11 → disc ears painted over as hanging flaps → polish at 0.5, seed 37. Passes forge-ready | assets/concepts/tuskit.png |
 | Scaldrin (rain mid form) | scaldrin_c11 **B51** ("this direction looks good") | C11 (text-to-image), then a polish at 0.6. The stand was erased after the cut-out. Passes forge-ready | assets/concepts/scaldrin.png |
-| Embercoil (fire mid form) | embercoil **C51** | The white anime dragon he liked (cinderlet_t2i D64), recoloured to Embercoil's palette → render pass at 0.8 | assets/concepts/embercoil.png |
+| Embercoil (fire mid form) | **Arnav's own image** ("use this", 2026-10-28), made in Gemini: C51's design standing up, on its hind legs | Original in embercoil_source.png → cleaned (cut-out, recentred). Passes forge-ready. The earlier C51 (sitting) is kept as embercoil_c51*.png | assets/concepts/embercoil.png |
 
 ## Rule for every evolution (Arnav, 2026-10-28)
 "The evo should look like an evolved version of the previous form, but better and cooler looking with each evo."
@@ -47,7 +47,7 @@ Every pick runs `tools/concepts/forge_ready.py <id>` before it goes to mesh-forg
 PASS writes `assets/concepts/<id>_forge.png`, the exact RGBA file to feed forge.py. mesh-forge uses its
 alpha as the cut-out. FAIL means fix the picture first.
 - 2026-10-28: Cinderlet, Zephling and Tuskit A37 pass.
-- Embercoil C51 fails only "on its feet" (it sits). Arnav, 2026-10-28: "lets use embercoil as is", so it goes to mesh-forge sitting. Its _forge.png was written anyway. A ControlNet standing redo (crouched pose source, smeary with the small ControlNet) was dropped.
+- Embercoil: C51 sat (failed "on its feet"); Arnav replaced it with his own standing version, which passes. It stands on its hind legs (two-legged stance), so check the game skeleton fits it at the rigging stage.
 - Scaldrin C11 FAILS: the stand. The polish removes it.
 
 ## Taste notes (what the picks say)
