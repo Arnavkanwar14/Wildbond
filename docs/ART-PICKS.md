@@ -78,3 +78,12 @@ alpha as the cut-out. FAIL means fix the picture first.
   - Anything that looks like an existing Pokémon (A64 looked like Charmander).
 - **How he picks:** from boards of alternates. He'll take a design from any board and ask for it to be
   tailored ("tailor colours and stuff a little").
+
+## Turnaround views (Arnav, 2026-10-28: "for when required")
+Arnav made a front / side / back sheet of the five decided creatures in Gemini:
+`assets/concepts/views/sheet_starters_gemini.png`. It's sliced into `views/<id>_{front,side,back}.png`
+for cinderlet, embercoil (the standing version), scaldrin, tuskit and zephling.
+- Use them at the mesh-forge stage for multi-view (Hunyuan3D-2mv takes front/left/back/right).
+- The side view shows the creature's left side (head pointing left); mirror it for the other side.
+- Cut out each view first (grey background, soft floor shadow, and a Gemini sparkle on zephling_back).
+- They replace Era3D's guessed views for these five.
