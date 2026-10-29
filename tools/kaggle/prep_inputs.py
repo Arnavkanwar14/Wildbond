@@ -1,0 +1,48 @@
+# Builds tools/kaggle/creatures/<id>/ for forge_creature.py: RGBA front/left/back(/right) views for Hunyuan3D-2mv and
+# prepared.png (the front: Paint 2.1's reference, and face detail maps the mesh onto it). Cut-outs happen here, on the
+# laptop, so Kaggle and the laptop build from identical pixels (Arnav, 2026-10-29: "same quality on kaggle").
+#   mesh-forge/.venv/Scripts/python.exe tools/kaggle/prep_inputs.py
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parents[2]
+C = ROOT / "assets" / "concepts"
+OUT = Path(__file__).resolve().parent / "creatures"
+sys.path.insert(0, "C:/Users/Arnav/Projects/mesh-forge")
+from meshforge import core
+
+# Era3D turnarounds (from finish_picks.py): the pick is view 0, so it is the front, as in forge.py
+ERA3D = "salamagnus thermarch mosstusk airadon zaratusk galefang duskmaw zenithowl lunavore".split()
+# front/side/back sheets: the side view faces image-left, which is Hunyuan's "left" (forge.py, azimuth 90)
+SHEETS = "cinderlet embercoil scaldrin tuskit boulderhide zephling".split()
+
+for cid in ERA3D + SHEETS:
+    d = OUT / cid
+    d.mkdir(parents=True, exist_ok=True)
+    if cid in ERA3D:
+        v = C / "views" / cid
+        views = {"front": Image.open(C / f"{cid}_rgba.png"), "left": Image.open(v / "view_90_rgba.png"),
+                 "back": Image.open(v / "view_180_rgba.png"), "right": Image.open(v / "view_270_rgba.png")}
+    else:
+        views = {k: core.cut_out(Image.open(C / "views" / f"{cid}_{s}.png"))
+                 for k, s in (("front", "front"), ("left", "side"), ("back", "back"))}
+    for k, im in views.items():
+        im.convert("RGBA").save(d / f"{k}.png")
+    views["front"].convert("RGBA").save(d / "prepared.png")
+    print(cid, sorted(views))
+
+# contact sheet to check every side view really faces image-left
+ids = ERA3D + SHEETS
+sheet = Image.new("RGB", (4 * 200, len(ids) * 200), "white")
+draw = ImageDraw.Draw(sheet)
+for r, cid in enumerate(ids):
+    for c, k in enumerate(("front", "left", "back", "right")):
+        p = OUT / cid / f"{k}.png"
+        if p.exists():
+            im = Image.open(p).convert("RGBA")
+            im.thumbnail((200, 200))
+            sheet.paste(im, (c * 200, r * 200), im)
+    draw.text((4, r * 200 + 4), cid, fill="black")
+sheet.save(OUT.parent / "creatures_check.png")

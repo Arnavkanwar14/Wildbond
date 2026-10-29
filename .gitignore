@@ -22,3 +22,10 @@ __pycache__/
 /tools/kaggle/local_test.log
 /tools/kaggle/kernel/forge_test.ipynb
 /tools/kaggle/compare_laptop_vs_kaggle.png
+/tools/kaggle/kit/
+/tools/kaggle/kit_ds/
+/tools/kaggle/parity/
+/tools/kaggle/creatures/
+/tools/kaggle/creatures_check.png
+/tools/kaggle/parity_laptop.log
+/tools/kaggle/wildbond_out_local.zip
