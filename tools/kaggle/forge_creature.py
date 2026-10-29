@@ -29,7 +29,9 @@ if not ("--repaint" in sys.argv and (run / "mesh.glb").exists()):  # --repaint: 
     # Era3D's views gave twin heads, MV-Adapter's were rejected 2026-10-25, and Arnav ruled out Gemini views)
     # MESHFORGE_MAX_FACES: Zenithowl's 100k went into its feather spikes, leaving 613 faceted triangles on the face
     core.image_to_mesh_hunyuan(views or Image.open(src / "prepared.png"), run / "mesh.glb",
-                               int(os.environ.get("MESHFORGE_MAX_FACES", 100000)))
+                               int(os.environ.get("MESHFORGE_MAX_FACES", 100000)),
+                               seed=int((src / "seed.txt").read_text() if (src / "seed.txt").exists()
+                                        else os.environ.get("MESHFORGE_SEED", 0)))  # another seed: a fresh generation
     core.unload_models()
     times["shape"] = round(time.time() - t, 1)
 # P3-SAM's head guess picked Salamagnus's chest and all of Airadon, so heads are picked by eye on the front concept
@@ -59,6 +61,10 @@ if "shape" in times:  # new shapes only: drop fragments, mirror across the midli
     m, sym = symmetry.symmetrize(m, head)
     sym["dropped_faces"] = dropped
     m.export(run / "mesh.glb")
+if "--shape-only" in sys.argv:  # pick the best of several seeds by eye before spending GPU time on paint
+    (run / "result.json").write_text(json.dumps({"ok": True, "times": times, "symmetry": sym}, indent=1))
+    print(json.dumps({"ok": True, "times": times}))
+    sys.exit(0)
 t = time.time()
 r = subprocess.run([sys.executable, str(MF / "forge.py"), "redo", str(run), "--from", "texture", "--game", "15000",
                     *(["--rig"] if "--rig" in sys.argv else []), "--no-preview"], capture_output=True, text=True,

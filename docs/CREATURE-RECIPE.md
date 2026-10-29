@@ -46,6 +46,9 @@ Heavy GPU work runs on Kaggle (2× T4, 16 GB, max 2 sessions); the laptop (8 GB 
 
 Best long-term fix: **make concepts as front/side/back sheets from the start** (rule 1 beats everything).
 
+6. **Several seeds, shape only first** (`forge_creature.py --shape-only`, `seed.txt` per creature dir): ~8 min a
+   shape on Kaggle; compare clay renders against the concept, then paint only the winner.
+
 ### Cleanup / symmetry (stage 5)
 - Mirror the shape only if body mirror score ≤ 0.03 **and** head score ≤ 0.08 **and** the head sits on the midline.
   Otherwise leave it (turned heads would become a two-faced half head).
@@ -82,6 +85,8 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 | Seam ridge after mirroring | neighbour averaging, Taubin smoothing | no smoothing at all | don't smooth the seam |
 | Laptop crash | `mesh.split()` copied a 2K texture per fragment + GPU job at the same time | component labels on geometry only; one heavy job at a time | strip visuals before geometry ops |
 | Double eyes, speckle | projecting view drawings onto the texture | dropped | don't project; fix shape + repaint |
+| 250k faces had no effect | paint21.py reduced every mesh to 100k before painting | core passes MESHFORGE_MAX_FACES to paint21 `--faces` | check the painted mesh's face count, not just the shape's |
+| Patching body parts across two generations | whole-body SDF merge melted spikes; leg transplant (leg_swap.py) floated legs, grey seams | abandoned 2026-10-30 (Arnav: "just regenerate properly") | generate several seeds shape-only, pick the best whole body |
 | Merged shape repainted badly | Paint 2.1 on the merged shape | copy both sources' paint (`merge_paint.py`) | never repaint a merge |
 | face_mirror fixed 6% of texels | exact hash-cell lookup | KD-tree nearest, within r/20 | — |
 | Merge left a flat collar | hard box cut + smoothing | SDF blend across a band | use `merge_halves.py` |
