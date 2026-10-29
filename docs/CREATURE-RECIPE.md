@@ -21,6 +21,7 @@ Heavy GPU work runs on Kaggle (2× T4, 16 GB, max 2 sessions); the laptop (8 GB 
 | 5 | Cleanup | `meshforge/symmetry.py`: drop fragments, mirror only if safe | Kaggle (in `forge_creature.py`) |
 | 6 | Paint | Paint 2.1, **768 px, 9 views**, matte remap | Kaggle |
 | 7 | Face detail | repaint head submesh, bake back (brightness-only match) | Kaggle |
+| 7b | Eye pass (when the face pass loses the eyes) | `meshforge/blender_eye_paint.py`: pick the eye (u, v) on the mesh's +x side ortho, paints both sides | laptop |
 | 8 | Face symmetry (optional) | `meshforge/face_mirror.py` — paint only | laptop |
 | 9 | Game asset | 15k faces + baked maps | Kaggle |
 | 10 | Review | body ×4 + head ×4 sheet, sent to Arnav **every job** | laptop |
@@ -106,7 +107,7 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 | Duskmaw | 2.1 from concept (rebuild) | 768 | re-picked (.81, .29, .15) | done (s21b): cleaner shape, face landed |
 | Zenithowl | 2.1 from concept, **250k faces** | 768 | mesh pick + ref | s21b face was faceted (613 head tris at 100k) → rebuild in wildbond-zen |
 | Salamagnus | merge: old head/neck/chest + 2.1 body/legs | copied from old (front) + s21a (back) by merge_paint.py | from the sources | done 2026-10-30 (Arnav: "just work with the textures") |
-| Lunavore | 2.1 from concept | 768 | mesh pick + concept ref | face landed (wildbond-fixes); side still a little faceted |
+| Lunavore | 2.1 from concept | 768 | mesh pick + concept ref, + eye pass (u .109, v .229, len .035, tilt 15) | face pass gave white patches, no eyes → eye pass 2026-10-30 (fix/lun_eyes) |
 | Zaratusk | old Era3D shape (2.1 lost the tree) | 768 | concept pick | done (wildbond-fixes); face_mirror plane score 0.178, little visible change |
 | Thermarch | 2.1 from concept | 768 | concept pick | **decided: s21b version** (Arnav 2026-10-30: "this was ok"); fix2 face redo kept as backup only |
 | Airadon | 2.1 from concept (s21b) | 768 | mesh pick + ref (fix2) | fix2 face still smeared under the crown; waits on the Zenithowl 250k result |
