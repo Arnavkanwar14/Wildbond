@@ -1,0 +1,111 @@
+# Creature recipe — how a monster becomes a game model (living doc, started 2026-10-29)
+
+How Wildbond creatures are made, every choice with the evidence behind it, and every mistake with its fix. Written so
+the rest of the world's monsters can be made **automatically** by following the rules here, without re-learning them.
+Update it whenever a choice or a lesson changes (Arnav, 2026-10-29: "keep track ... so later you can do all choosing
+automation", "along with mistakes, how we fixed, which is better to do").
+
+Tools: mesh-forge (`C:\Users\Arnav\Projects\mesh-forge`), Kaggle kit + notebooks (`tools/kaggle/`), Blender 4.5.
+Heavy GPU work runs on Kaggle (2× T4, 16 GB, max 2 sessions); the laptop (8 GB VRAM) only preps, reviews and rigs.
+
+---
+
+## The pipeline, in order
+
+| # | Stage | Default (automate this) | Where |
+|---|---|---|---|
+| 1 | Concept | SDXL text-to-image board → Arnav picks (docs/ART-PICKS.md) | laptop |
+| 2 | Cut-out | BiRefNet → RGBA `prepared.png` | laptop (`prep_inputs.py`) |
+| 3 | Head pick | circle (u, v, r) on the **3D shape's front view**, plus `ref` on the concept | laptop, by eye (automation: open) |
+| 4 | Shape | see "Shape source" rules below | Kaggle |
+| 5 | Cleanup | `meshforge/symmetry.py`: drop fragments, mirror only if safe | Kaggle (in `forge_creature.py`) |
+| 6 | Paint | Paint 2.1, **768 px, 9 views**, matte remap | Kaggle |
+| 7 | Face detail | repaint head submesh, bake back (brightness-only match) | Kaggle |
+| 8 | Face symmetry (optional) | `meshforge/face_mirror.py` — paint only | laptop |
+| 9 | Game asset | 15k faces + baked maps | Kaggle |
+| 10 | Review | body ×4 + head ×4 sheet, sent to Arnav **every job** | laptop |
+| 11 | Rig | Puppeteer (`forge.py redo <run> --from rig`) | laptop, last |
+
+---
+
+## Choice rules (the "automatic chooser")
+
+### Shape source (stage 4)
+1. **Real front/side/back views of the same design exist** → Hunyuan3D-2mv from them. Cleanest results (the 6
+   starter/mid sheets: symmetry score ≈ 0.01). Mirror the one side profile for the other side.
+2. **Only the concept** → Hunyuan 2.1 single image (`forge_creature.py` with no view files). Good for compact bodies
+   (Salamagnus, Lunavore 2026-10-29: one head, solid back).
+3. **Concept has a big attached part** (tree on the back, huge wings) → 2.1 tends to shrink/lose it (Zaratusk's tree
+   became a tuft + spike tail). Keep the shape that preserves the silhouette, even an older one.
+4. **Two candidate shapes each better in different regions** → `tools/kaggle/merge_halves.py` (SDF blend inside a box,
+   BAND 0.2, gaussian 1.0), then repaint. (Salamagnus: old head/neck/chest + new body/legs.)
+5. **Never**: Era3D views for complex finals (twin heads, torn backs, mirrored "sides"); MV-Adapter views (rejected
+   2026-10-25: wings detach, tails flatten); Gemini views (Arnav ruled out 2026-10-29); paid generators (Tripo etc.).
+
+Best long-term fix: **make concepts as front/side/back sheets from the start** (rule 1 beats everything).
+
+### Cleanup / symmetry (stage 5)
+- Mirror the shape only if body mirror score ≤ 0.03 **and** head score ≤ 0.08 **and** the head sits on the midline.
+  Otherwise leave it (turned heads would become a two-faced half head).
+- The midline is searched over yaw too (3/4 concepts give rotated meshes).
+- No seam smoothing after mirroring.
+
+### Paint (stage 6)
+- 768 px, 9 views (Kaggle; 768 needs 16 GB). Roughness → 0.55 + 0.4r, metallic → 0 (kills the plastic/glassy look).
+- Paint conditions on the first reference image only: extra reference images do nothing.
+
+### Head (stages 3, 7)
+- Pick on the **mesh's own front render** (`scratchpad ortho.py`: framed exactly on mesh bounds). If the mesh doesn't
+  stand in the concept's pose (2.1 often turns 3/4 concepts side-on), add `"ref": {u, v, r}` on the concept so the face
+  reference crop is right (`face_detail.head_crop`).
+- Circle must cover eyes + brow + snout, not just the snout tip (Duskmaw's tiny pick on the muzzle gave blob eyes).
+
+### Review (stage 10)
+- Every job: concept + 4 body views + head front/side/back/side, old vs new when replacing. Grey clay for shape-only
+  checks. A "back of head" view showing a face on a big-bodied creature is the camera inside the body, not the model.
+
+---
+
+## Mistakes and fixes (what went wrong → what fixed it → what to do from the start)
+
+| Problem | Wrong / tried | What worked | Do from the start |
+|---|---|---|---|
+| Glossy, plastic paint | — | matte remap in `paint21.py` | always remap |
+| Smeared belly, soft trim | 512 paint; 768 on laptop stalled (8 GB) | 768 on Kaggle | paint at 768 on Kaggle |
+| Face soft / wrong spot | P3-SAM auto head (hit chest, whole body) | hand picks (u, v, r) | pick on the mesh front + concept ref |
+| Cyan face after face pass | per-channel colour match | brightness-only shift, ±0.08 | keep brightness-only |
+| Lopsided face sides | texture mirror with auto plane (wrong planes) | dropped; then `face_mirror.py` with a **head-local** plane | head-local plane only |
+| Twin heads, torn backs | repaint can't fix shape | rebuild shape (rules above) | right shape source first |
+| Two-faced head after mirroring | global body plane on a turned head (Galefang) | head score gate ≤ 0.08 | keep the gate |
+| Seam ridge after mirroring | neighbour averaging, Taubin smoothing | no smoothing at all | don't smooth the seam |
+| Laptop crash | `mesh.split()` copied a 2K texture per fragment + GPU job at the same time | component labels on geometry only; one heavy job at a time | strip visuals before geometry ops |
+| Double eyes, speckle | projecting view drawings onto the texture | dropped | don't project; fix shape + repaint |
+| Merge left a flat collar | hard box cut + smoothing | SDF blend across a band | use `merge_halves.py` |
+| Kaggle job died in minutes | changed shape method (2.1) without downloading its weights | weights cell in `make_full_notebook.py` | when changing a model, check the notebook downloads it |
+| Head pick missed on new shape | concept-space pick on a mesh in another pose | mesh-front pick + `ref` | see Head rules |
+| Redid an already-rejected idea | proposed MV-Adapter again | read mesh-forge CLAUDE.md first | grep both CLAUDE.md files before proposing a tool |
+| Cancelling a Kaggle run | — | cancelled runs lose ALL output | never cancel a run with finished creatures in it |
+| Kaggle RAM ~30 of 31 GB | 2.1 shape + paint on two GPUs | holds so far | if OOM: one creature per GPU at a time |
+| `prep_inputs.py` would restore bad views | — | CONCEPT_ONLY list | keep per-creature source decisions in code, not memory |
+
+---
+
+## Per-creature decisions so far
+
+| Creature | Shape | Paint | Face | Notes |
+|---|---|---|---|---|
+| Cinderlet, Tuskit, Zephling | 2mv from own sheets, mirrored | 768 | picked | done |
+| Embercoil, Scaldrin, Boulderhide | 2mv from own sheets | 768 | picked | done |
+| Galefang, Mosstusk | Era3D 2mv (kept) | 768 | picked | head turned → no mirror |
+| Duskmaw | 2.1 from concept (rebuild) | 768 | re-picked (.81, .29, .15) | in progress |
+| Salamagnus | merge: old head/neck/chest + 2.1 body/legs | 768 | concept pick | in progress; if head paint worse, bake old head paint over |
+| Lunavore | 2.1 from concept | 768 | mesh pick + concept ref | in progress |
+| Zaratusk | old Era3D shape (2.1 lost the tree) | 768 | concept pick + face_mirror | in progress |
+| Thermarch, Airadon, Zenithowl | 2.1 from concept | 768 | concept pick | in progress — check head lands (mesh pose!) |
+
+## Open for full automation
+- Head pick automation: OWLv2 boxes were close for most mids but wrong for some (eye instead of head); needs a rule
+  ("box containing both eyes", minimum size) and must run on the mesh front render, not the concept.
+- Shape-source choice: automatic test = build 2.1, run symmetry/silhouette check vs concept (IoU of front render vs
+  cut-out); fall back to another source when the silhouette loses a big part.
+- Concept generation as front/side/back sheets (removes most shape problems).
