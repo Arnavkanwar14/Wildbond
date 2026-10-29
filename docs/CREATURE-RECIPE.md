@@ -108,7 +108,8 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 | Salamagnus | merge: old head/neck/chest + 2.1 body/legs | copied from old (front) + s21a (back) by merge_paint.py | from the sources | done 2026-10-30 (Arnav: "just work with the textures") |
 | Lunavore | 2.1 from concept | 768 | mesh pick + concept ref | face landed (wildbond-fixes); side still a little faceted |
 | Zaratusk | old Era3D shape (2.1 lost the tree) | 768 | concept pick | done (wildbond-fixes); face_mirror plane score 0.178, little visible change |
-| Thermarch, Airadon | 2.1 from concept (s21b) | 768 | concept pick missed (meshes face the camera head-on) → mesh pick + ref | repaint in wildbond-fix2 |
+| Thermarch | 2.1 from concept | 768 | concept pick | **decided: s21b version** (Arnav 2026-10-30: "this was ok"); fix2 face redo kept as backup only |
+| Airadon | 2.1 from concept (s21b) | 768 | mesh pick + ref (fix2) | fix2 face still smeared under the crown; waits on the Zenithowl 250k result |
 
 ## Open for full automation
 - Head pick automation: OWLv2 boxes were close for most mids but wrong for some (eye instead of head); needs a rule
