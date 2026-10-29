@@ -29,3 +29,9 @@ __pycache__/
 /tools/kaggle/creatures_check.png
 /tools/kaggle/parity_laptop.log
 /tools/kaggle/wildbond_out_local.zip
+/tools/kaggle/forged/
+/tools/kaggle/dl_*/
+/tools/kaggle/heads/
+/tools/kaggle/viewtest/
+/tools/kaggle/paint_ds/
+/tools/kaggle/review/

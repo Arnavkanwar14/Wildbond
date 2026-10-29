@@ -21,12 +21,27 @@ src, run = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
 run.mkdir(parents=True, exist_ok=True)
 times = {}
 t = time.time()
-views = {k: Image.open(src / f"{k}.png") for k in ("front", "left", "back", "right") if (src / f"{k}.png").exists()}
 shutil.copy(src / "prepared.png", run / "prepared.png")
 shutil.copy(src / "prepared.png", run / "input.png")
-mesh = core.image_to_mesh_hunyuan(views, run / "mesh.glb", 100000)  # 2mv: 30 steps, octree 380, seed 0
-core.unload_models()
-times["shape"] = round(time.time() - t, 1)
+if not ("--repaint" in sys.argv and (run / "mesh.glb").exists()):  # --repaint: keep the shape, redo the rest
+    views = {k: Image.open(src / f"{k}.png") for k in ("front", "left", "back", "right") if (src / f"{k}.png").exists()}
+    core.image_to_mesh_hunyuan(views, run / "mesh.glb", 100000)  # 2mv: 30 steps, octree 380, seed 0
+    core.unload_models()
+    times["shape"] = round(time.time() - t, 1)
+# P3-SAM's head guess picked Salamagnus's chest and all of Airadon, so heads are picked by eye on the front concept
+# (head_pick.json: u, v, r as fractions of the cut-out's bounds). The mesh's X/Y bounds map onto those bounds, as in
+# face_detail.head_crop; depth: a sphere touching the front-most (+z) surface there. forge.py reuses face/head.json
+if (src / "head_pick.json").exists():
+    import numpy as np
+    import trimesh
+
+    pk = json.loads((src / "head_pick.json").read_text())
+    P = trimesh.load(str(run / "mesh.glb"), force="mesh").vertices
+    (x0, y0, _), (x1, y1, _) = P.min(0), P.max(0)
+    x, y, r = x0 + pk["u"] * (x1 - x0), y1 - pk["v"] * (y1 - y0), pk["r"] * (x1 - x0)
+    z = P[np.hypot(P[:, 0] - x, P[:, 1] - y) < r, 2].max() - r
+    (run / "face").mkdir(exist_ok=True)
+    (run / "face" / "head.json").write_text(json.dumps({"center": [x, y, float(z)], "radius": r}))
 t = time.time()
 r = subprocess.run([sys.executable, str(MF / "forge.py"), "redo", str(run), "--from", "texture", "--game", "15000",
                     *(["--rig"] if "--rig" in sys.argv else []), "--no-preview"], capture_output=True, text=True,

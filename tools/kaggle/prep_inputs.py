@@ -2,6 +2,7 @@
 # prepared.png (the front: Paint 2.1's reference, and face detail maps the mesh onto it). Cut-outs happen here, on the
 # laptop, so Kaggle and the laptop build from identical pixels (Arnav, 2026-10-29: "same quality on kaggle").
 #   mesh-forge/.venv/Scripts/python.exe tools/kaggle/prep_inputs.py
+import json
 import sys
 from pathlib import Path
 
@@ -18,6 +19,15 @@ ERA3D = "salamagnus thermarch mosstusk airadon zaratusk galefang duskmaw zenitho
 # front/side/back sheets: the side view faces image-left, which is Hunyuan's "left" (forge.py, azimuth 90)
 SHEETS = "cinderlet embercoil scaldrin tuskit boulderhide zephling".split()
 
+# head picked by eye on each front cut-out (2026-10-29; P3-SAM's guess hit Salamagnus's chest and all of Airadon):
+# u, v = centre as a fraction of the alpha bounds (u right, v down), r = radius as a fraction of their width.
+# forge_creature.py turns it into face/head.json for face detail, the game mesh and the rig
+HEADS = {"salamagnus": (.89, .45, .09), "thermarch": (.15, .61, .09), "mosstusk": (.75, .42, .18),
+         "airadon": (.32, .27, .13), "zaratusk": (.17, .80, .14), "galefang": (.80, .27, .16), "duskmaw": (.86, .29, .11),
+         "zenithowl": (.27, .27, .12), "lunavore": (.10, .22, .10), "cinderlet": (.50, .38, .35),
+         "embercoil": (.50, .22, .20), "scaldrin": (.50, .55, .22), "tuskit": (.50, .33, .30),
+         "boulderhide": (.50, .42, .25), "zephling": (.50, .38, .38)}
+
 for cid in ERA3D + SHEETS:
     d = OUT / cid
     d.mkdir(parents=True, exist_ok=True)
@@ -31,6 +41,8 @@ for cid in ERA3D + SHEETS:
     for k, im in views.items():
         im.convert("RGBA").save(d / f"{k}.png")
     views["front"].convert("RGBA").save(d / "prepared.png")
+    u, v, r = HEADS[cid]
+    (d / "head_pick.json").write_text(json.dumps({"u": u, "v": v, "r": r}))
     print(cid, sorted(views))
 
 # contact sheet to check every side view really faces image-left
