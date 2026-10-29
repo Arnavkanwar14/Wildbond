@@ -25,7 +25,7 @@ SHEETS = "cinderlet embercoil scaldrin tuskit boulderhide zephling".split()
 HEADS = {"salamagnus": (.89, .45, .09), "thermarch": (.15, .61, .09), "mosstusk": (.75, .42, .18),
          "airadon": (.32, .27, .13), "zaratusk": (.17, .80, .14), "galefang": (.80, .27, .16), "duskmaw": (.86, .29, .11),
          "zenithowl": (.27, .27, .12), "lunavore": (.10, .22, .10), "cinderlet": (.50, .38, .35),
-         "embercoil": (.50, .22, .20), "scaldrin": (.50, .55, .22), "tuskit": (.50, .33, .30),
+         "embercoil": (.50, .22, .20), "scaldrin": (.51, .64, .20), "tuskit": (.50, .33, .30),
          "boulderhide": (.50, .42, .25), "zephling": (.50, .38, .38)}
 
 for cid in ERA3D + SHEETS:
