@@ -18,7 +18,13 @@ How to update it:
 | Mosstusk (Tusk mid form, Mossglen) | **Arnav's Gemini image** (2026-10-28), a smooth toon version of mosstusk_t2i C11 | C11 (text-to-image) → Arnav's Gemini redo (original in mosstusk_source.png). Passes forge-ready. Era3D 6-view in views/mosstusk/ | assets/concepts/mosstusk.png |
 | Galefang (Chain mid form, wind) | galefang_t2i **D11** | Text-to-image. Passes forge-ready. Era3D 6-view in views/galefang/ | assets/concepts/galefang.png |
 | Duskmaw (Chain mid form, night) | duskmaw_t2i **B37** | Text-to-image. Passes forge-ready. Era3D 6-view in views/duskmaw/ | assets/concepts/duskmaw.png |
-| Airadon (Tusk final): direction only | boulderhide **C37** ("this direction ok but tusks look wrong etc", then "this looks like a final form not mid evo") | Text-to-image, boulderhide round 1 | assets/concepts/airadon_direction.png (still to fix: the tusks, ram horns, and no mountains yet) |
+| Salamagnus (final) | salamagnus_b37 **A11** | He liked salamagnus_t2i B37, but it was cropped, rearing, with loose flames. Recreated as a text-to-image board of B37's look, standing on four legs. Passes forge-ready. Era3D 6-view in views/salamagnus/ | assets/concepts/salamagnus.png |
+| Thermarch (final) | thermarch_t2i **D11** | Text-to-image, kept as is. Forge-ready WARN (soft edge 4.3%). Era3D 6-view in views/thermarch/ | assets/concepts/thermarch.png |
+| Airadon (final) | airadon_a37 **A11** | airadon_t2i A37 → detail pass at 0.4 (fur, face, feet, tusks, gold, bronze). Passes forge-ready. Era3D 6-view in views/airadon/ | assets/concepts/airadon.png |
+| Zaratusk (final) | zaratusk_t2i **B11** | Text-to-image, a tree-backed beast. Passes forge-ready. Era3D 6-view in views/zaratusk/ | assets/concepts/zaratusk.png |
+| Zenithowl (final) | zenithowl_t2i **D11** | Text-to-image. Passes forge-ready. Era3D 6-view in views/zenithowl/ | assets/concepts/zenithowl.png |
+| Lunavore (final) | lunavore_t2i **A11** | Text-to-image. Passes forge-ready. Era3D 6-view in views/lunavore/ | assets/concepts/lunavore.png |
+| Airadon (Tusk final): earlier direction only | boulderhide **C37** ("this direction ok but tusks look wrong etc", then "this looks like a final form not mid evo") | Text-to-image, boulderhide round 1 | assets/concepts/airadon_direction.png (still to fix: the tusks, ram horns, and no mountains yet) |
 
 ## Rule for every evolution (Arnav, 2026-10-28)
 "The evo should look like an evolved version of the previous form, but better and cooler looking with each evo."
@@ -91,6 +97,8 @@ alpha as the cut-out. FAIL means fix the picture first.
 - **Mosstusk / Galefang / Duskmaw picks:** he took designs with no trunk (Mosstusk C11 has a goat/ram face
   with tusks), gold armour accents (Galefang D11), and a sleek white-and-navy wolf without stars (Duskmaw B37).
   Silhouette and cool factor matter more to him than ticking every design-doc trait.
+- **Finals:** he picks for cool silhouette and 'is it possible in game' (ask the forge gate). Detail passes only
+  when he asks for them, and only on the one he names (Airadon only, 2026-10-29).
 - **Dislikes:**
   - The old procedural models ("kiddish": blobby head, boxy legs).
   - Purple/violet tints (a colour drift he never asked for).
