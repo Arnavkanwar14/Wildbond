@@ -15,3 +15,10 @@ __pycache__/
 /concepts/
 /tools/kaggle/wildbond-tuskit.zip
 /tools/kaggle/inputs_check.png
+/tools/kaggle/out/
+/tools/kaggle/out_local/
+/tools/kaggle/review_local/
+/tools/kaggle/review_kaggle/
+/tools/kaggle/local_test.log
+/tools/kaggle/kernel/forge_test.ipynb
+/tools/kaggle/compare_laptop_vs_kaggle.png

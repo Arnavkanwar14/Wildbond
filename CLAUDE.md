@@ -549,3 +549,4 @@ limit, one stalled. That work is done inline, in stage order; their reserved pat
 - Concept art (2026-10-28): every concept board is tailored to Arnav's picks - read docs/ART-PICKS.md first and update it after each pick. One house style: tools/concepts/sdxl.py STYLE.
 - Concept turnarounds: for the 5 decided creatures use Arnav's own front/side/back views in assets/concepts/views/ (Hunyuan3D-2mv) instead of Era3D-generated views (2026-10-28).
 - Concept picks: queue all boards in one job; Arnav picks all at once; finish with tools/concepts/finish_picks.py (2026-10-28).
+- Kaggle forge test (2026-10-29): tools/kaggle notebook runs Hunyuan3D-2 single view + 2mv multi-view + Paint turbo on Kaggle T4; pins diffusers 0.35.2 / transformers 4.57.6 (Kaggle's newer ones break the paint code; 4.44.2 has no py3.13 tokenizers wheel). Tuskit: laptop 9.7 min vs Kaggle 20 min (incl. ~4 min setup); same shapes, so Kaggle is for running in parallel, not for quality.

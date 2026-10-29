@@ -1,0 +1,3 @@
+{"id": "arnavkanwar/wildbond-forge-test", "title": "wildbond-forge-test", "code_file": "forge_test.ipynb",
+ "language": "python", "kernel_type": "notebook", "is_private": true, "enable_gpu": true, "enable_internet": true,
+ "machine_shape": "NvidiaTeslaT4", "dataset_sources": ["arnavkanwar/wildbond-tuskit"], "competition_sources": [], "kernel_sources": []}
