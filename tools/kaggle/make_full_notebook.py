@@ -16,7 +16,7 @@ PINS = {"diffusers": "0.35.2", "transformers": "4.57.6", "huggingface_hub": "0.3
 # dry-run checked for linux / Python 3.13, ready-made wheels only (fpsample has none: tools/kaggle/stubs/fpsample.py)
 REQS = ["diffusers", "transformers", "accelerate", "einops", "omegaconf", "trimesh", "pymeshlab", "pygltflib", "xatlas",
         "opencv-python", "spandrel", "timm", "pytorch-lightning==2.6.6", "scikit-image", "pybind11", "ninja", "psutil",
-        "tqdm", "spconv-cu126==2.3.8", "cumm-cu126", "addict", "numba", "scikit-learn", "safetensors"]
+        "tqdm", "spconv-cu126==2.3.8", "cumm-cu126", "addict", "numba", "scikit-learn", "safetensors", "shapely"]
 
 CELLS = [
 ("md", f"""# Wildbond forge: full mesh-forge pipeline on Kaggle
@@ -72,6 +72,11 @@ snapshot_download('tencent/Hunyuan3D-2mv', revision='3a761b539b29fe4ff64714813aa
                   local_dir=os.path.expanduser('~/.cache/hy3dgen/tencent/Hunyuan3D-2mv'))
 snapshot_download('tencent/Hunyuan3D-2.1', revision='0b94677654c57bb9a6b6845cd7b704ccf551d327',
                   allow_patterns=['hunyuan3d-paintpbr-v2-1/*'])  # the HF cache, where Paint 2.1 looks
+# the 2.1 shape model, for creatures built from the concept alone (no view files; the finals, 2026-10-29)
+snapshot_download('tencent/Hunyuan3D-2.1', revision='0b94677654c57bb9a6b6845cd7b704ccf551d327',
+                  allow_patterns=['hunyuan3d-dit-v2-1/config.yaml', 'hunyuan3d-dit-v2-1/model.fp16.ckpt',
+                                  'hunyuan3d-vae-v2-1/config.yaml'],
+                  local_dir=os.path.expanduser('~/.cache/hy3dgen/tencent/Hunyuan3D-2.1'))
 snapshot_download('facebook/dinov2-giant', revision='611a9d42f2335e0f921f1e313ad3c1b7178d206d',
                   allow_patterns=['config.json', 'model.safetensors', 'preprocessor_config.json'], local_dir=f'{{MF}}/models/dinov2-giant')
 snapshot_download('tencent/Hunyuan3D-Part', revision='677174466c53571e8bacd5050dff5948734a1a4d',

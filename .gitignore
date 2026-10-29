@@ -35,3 +35,7 @@ __pycache__/
 /tools/kaggle/viewtest/
 /tools/kaggle/paint_ds/
 /tools/kaggle/review/
+mv_ds/
+fix_ds/
+fix2_ds/
+fix/

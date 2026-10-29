@@ -25,7 +25,11 @@ shutil.copy(src / "prepared.png", run / "prepared.png")
 shutil.copy(src / "prepared.png", run / "input.png")
 if not ("--repaint" in sys.argv and (run / "mesh.glb").exists()):  # --repaint: keep the shape, redo the rest
     views = {k: Image.open(src / f"{k}.png") for k in ("front", "left", "back", "right") if (src / f"{k}.png").exists()}
-    core.image_to_mesh_hunyuan(views, run / "mesh.glb", 100000)  # 2mv: 30 steps, octree 380, seed 0
+    # 2mv: 30 steps, octree 380, seed 0. No view files: Hunyuan 2.1 from prepared.png alone (the finals, 2026-10-29:
+    # Era3D's views gave twin heads, MV-Adapter's were rejected 2026-10-25, and Arnav ruled out Gemini views)
+    # MESHFORGE_MAX_FACES: Zenithowl's 100k went into its feather spikes, leaving 613 faceted triangles on the face
+    core.image_to_mesh_hunyuan(views or Image.open(src / "prepared.png"), run / "mesh.glb",
+                               int(os.environ.get("MESHFORGE_MAX_FACES", 100000)))
     core.unload_models()
     times["shape"] = round(time.time() - t, 1)
 # P3-SAM's head guess picked Salamagnus's chest and all of Airadon, so heads are picked by eye on the front concept
@@ -41,7 +45,20 @@ if (src / "head_pick.json").exists():
     x, y, r = x0 + pk["u"] * (x1 - x0), y1 - pk["v"] * (y1 - y0), pk["r"] * (x1 - x0)
     z = P[np.hypot(P[:, 0] - x, P[:, 1] - y) < r, 2].max() - r
     (run / "face").mkdir(exist_ok=True)
-    (run / "face" / "head.json").write_text(json.dumps({"center": [x, y, float(z)], "radius": r}))
+    head = {"center": [x, y, float(z)], "radius": r}
+    if "ref" in pk:  # head on the concept too, when the mesh doesn't stand in the concept's pose (face_detail.head_crop)
+        head["ref"] = pk["ref"]
+    (run / "face" / "head.json").write_text(json.dumps(head))
+sym = None
+if "shape" in times:  # new shapes only: drop fragments, mirror across the midline if body and head allow it
+    import trimesh
+    from meshforge import symmetry
+
+    head = json.loads((run / "face" / "head.json").read_text()) if (run / "face" / "head.json").exists() else None
+    m, dropped = symmetry.clean(trimesh.load(str(run / "mesh.glb"), force="mesh"))
+    m, sym = symmetry.symmetrize(m, head)
+    sym["dropped_faces"] = dropped
+    m.export(run / "mesh.glb")
 t = time.time()
 r = subprocess.run([sys.executable, str(MF / "forge.py"), "redo", str(run), "--from", "texture", "--game", "15000",
                     *(["--rig"] if "--rig" in sys.argv else []), "--no-preview"], capture_output=True, text=True,
@@ -50,6 +67,7 @@ r = subprocess.run([sys.executable, str(MF / "forge.py"), "redo", str(run), "--f
 times["texture+face+game" + ("+rig" if "--rig" in sys.argv else "")] = round(time.time() - t, 1)
 result = json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"ok": False, "error": r.stderr[-500:]}
 result["times"] = times
+result["symmetry"] = sym
 (run / "result.json").write_text(json.dumps(result, indent=1))
 print(json.dumps(result))
 sys.exit(0 if result.get("ok") else 1)
