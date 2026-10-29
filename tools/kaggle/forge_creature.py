@@ -58,7 +58,7 @@ if "shape" in times:  # new shapes only: drop fragments, mirror across the midli
 
     head = json.loads((run / "face" / "head.json").read_text()) if (run / "face" / "head.json").exists() else None
     m, dropped = symmetry.clean(trimesh.load(str(run / "mesh.glb"), force="mesh"))
-    m, sym = symmetry.symmetrize(m, head)
+    m, sym = symmetry.symmetrize(m, head, lopsided_ok=(src / "mirror_head").exists())  # forward-facing lopsided heads
     sym["dropped_faces"] = dropped
     m.export(run / "mesh.glb")
 if "--shape-only" in sys.argv:  # pick the best of several seeds by eye before spending GPU time on paint

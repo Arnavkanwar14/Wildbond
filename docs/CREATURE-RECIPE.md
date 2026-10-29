@@ -53,7 +53,11 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 - Mirror the shape only if body mirror score ≤ 0.03 **and** head score ≤ 0.08 **and** the head sits on the midline.
   Otherwise leave it (turned heads would become a two-faced half head).
 - The midline is searched over yaw too (3/4 concepts give rotated meshes).
-- No seam smoothing after mirroring.
+- Seam: only the band-limited, symmetric smoothing in `smooth_seam` (4 edges wide). Whole-seam averaging/Taubin made
+  ridges; a hard seam left a crease down Lunavore's snout (2026-10-30).
+- After mirroring, `narrow_head` restores the head's original width slice by slice (mirroring doubles the wider
+  side; Lunavore's snout went cow-wide, Arnav: "if face too wide it looks like a cow not wolf").
+- `mirror_head` file in a creature dir: mirror a forward-facing head on the midline even if lopsided (Lunavore).
 
 ### Paint (stage 6)
 - 768 px, 9 views (Kaggle; 768 needs 16 GB). Roughness → 0.55 + 0.4r, metallic → 0 (kills the plastic/glassy look).
