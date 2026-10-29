@@ -13,3 +13,5 @@ __pycache__/
 .venv/
 # Concept candidates (tools/concepts/); approved picks get copied into assets/concepts/.
 /concepts/
+/tools/kaggle/wildbond-tuskit.zip
+/tools/kaggle/inputs_check.png
