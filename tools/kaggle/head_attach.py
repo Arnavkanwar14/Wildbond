@@ -18,7 +18,9 @@ body_p, head_p, hj, fj, out = sys.argv[1:6]
 H, F = json.loads(Path(hj).read_text()), json.loads(Path(fj).read_text())
 body, head = trimesh.load(body_p, force="mesh"), trimesh.load(head_p, force="mesh")
 c, r = np.array(H["center"]), H["radius"]
-fwd = np.array(F.get("forward", [1, 0, 0]), float)
+# snout direction: body middle -> head, level (the longest point near the head is often a mane spike pointing BACK:
+# Zenithowl's came out exactly reversed, 2026-10-30)
+fwd = np.array(F["forward"], float) if "forward" in F else (c - body.vertices.mean(0)) * [1, 0, 1]
 fwd /= np.linalg.norm(fwd)
 cut, collar = F.get("cut", 0.9), F.get("collar", 0.35)
 
@@ -38,13 +40,25 @@ T[:3, :3] *= s
 T[:3, 3] = [X0 - hx0 * s, Y1 - hy1 * s, near[:, 2].mean() - (hz0 + hz1) / 2 * s]
 head.apply_transform(T)
 
-# 2. refine: rigid + uniform scale ICP of the new face onto the old one (in front of the cut only)
+# 2. refine: rigid + uniform scale ICP of the new face onto the old one (in front of the cut only). The head build can
+# face another way than the body (Zenithowl's was ~40 deg off), so ICP starts from 12 turns about the vertical and the
+# best fit wins
 front = lambda v: (v - c) @ fwd > -cut * r
-src = head.sample(20000, seed=0)
-src = src[front(src)]
 dst = body.sample(60000, seed=0)
 dst = dst[front(dst) & (np.linalg.norm(dst - c, axis=1) < 2 * r)]
-M, _, cost = trimesh.registration.icp(src, dst, max_iterations=60, scale=True)
+pts = head.sample(20000, seed=0)
+pivot = head.bounds.mean(0)
+best = None
+for deg in range(0, 360, 30):
+    Y = trimesh.transformations.rotation_matrix(np.radians(deg), [0, 1, 0], pivot)
+    src = trimesh.transform_points(pts, Y)
+    src = src[front(src)]
+    if len(src) < 500:
+        continue
+    M, _, cost = trimesh.registration.icp(src, dst, max_iterations=60, scale=True)
+    if best is None or cost < best[0]:
+        best = (cost, M @ Y, deg)
+cost, M, turn = best
 head.apply_transform(M)
 
 # 3. cut: body loses everything in front of the neck cut (near the head only); head keeps its collar, pulled inward
@@ -76,5 +90,5 @@ sc = trimesh.Scene()
 sc.add_geometry(body, geom_name="body")
 sc.add_geometry(head, geom_name="head")
 sc.export(out)
-print(json.dumps({"scale_first": round(float(s), 4), "icp_cost": round(float(cost), 5), "icp_scale": round(float(np.cbrt(np.linalg.det(M[:3, :3]))), 3),
+print(json.dumps({"turn_deg": turn, "forward": fwd.round(3).tolist(), "scale_first": round(float(s), 4), "icp_cost": round(float(cost), 5), "icp_scale": round(float(np.cbrt(np.linalg.det(M[:3, :3]))), 3),
                   "body_faces": len(body.faces), "head_faces": len(head.faces), "loose_faces_dropped": dropped}))
