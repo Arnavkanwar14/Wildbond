@@ -49,6 +49,11 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 6. **Several seeds, shape only first** (`forge_creature.py --shape-only`, `seed.txt` per creature dir): ~8 min a
    shape on Kaggle; compare clay renders against the concept, then paint only the winner.
 
+7. **Hair/fur quality comes from the shape, not the paint**: Boulderhide/Mosstusk fur reads because the geometry has
+   carved clumps; Galefang's Era3D crest was smooth slabs and looked bad before and after the face pass (2026-10-30).
+   Duskmaw (2.1 from concept) has crisp blade parts and clean paint (Arnav: "duskmaw textures looks much better") →
+   Galefang rebuilt as 2.1 seeds from the concept.
+
 ### Cleanup / symmetry (stage 5)
 - Mirror the shape only if body mirror score ≤ 0.03 **and** head score ≤ 0.08 **and** the head sits on the midline.
   Otherwise leave it (turned heads would become a two-faced half head).
@@ -62,6 +67,9 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 ### Paint (stage 6)
 - 768 px, 9 views (Kaggle; 768 needs 16 GB). Roughness → 0.55 + 0.4r, metallic → 0 (kills the plastic/glassy look).
 - Paint conditions on the first reference image only: extra reference images do nothing.
+- One paint try is a gamble (Lunavore seed 0 came back camo-speckled, seed 1 clean): paint 2-3 variants of the chosen
+  shape (`<id>_p7` dirs with `paint_seed.txt`, `faces.txt` for a 100k paint) and pick the cleanest.
+- Review every paint with and without the face pass (`mesh_noface.glb`): Galefang's visor was sharper without it.
 
 ### Head (stages 3, 7)
 - Pick on the **mesh's own front render** (`scratchpad ortho.py`: framed exactly on mesh bounds). If the mesh doesn't
