@@ -49,7 +49,7 @@ dst = dst[front(dst) & (np.linalg.norm(dst - c, axis=1) < 2 * r)]
 pts = head.sample(20000, seed=0)
 pivot = head.bounds.mean(0)
 best = None
-for deg in range(0, 360, 30):
+for deg in F.get("turns", range(0, 360, 30)):  # "turns": limit the search (Zenithowl: the best fit at 90 faced sideways)
     Y = trimesh.transformations.rotation_matrix(np.radians(deg), [0, 1, 0], pivot)
     src = trimesh.transform_points(pts, Y)
     src = src[front(src)]
