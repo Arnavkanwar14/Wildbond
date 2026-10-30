@@ -120,3 +120,7 @@ for cinderlet, embercoil (the standing version), scaldrin, tuskit and zephling.
   He chose to polish his picks instead: Zenithowl = zenithowl_t2i **D11**, Zaratusk = zaratusk_t2i **C37** (green
   ram-horned giant, "make it better as some details look incomplete"). Polish = img2img of that same design at
   0.45/0.6/0.75 with simplifying words, aiming for "looks very good but not very complicated to model".
+- **Final picks (Arnav, 2026-10-30):** Zenithowl = his own image (winged white beast, gold crown and armour), saved as
+  assets/concepts/zenithowl_v2.png. Zaratusk = zaratusk_t2i **C37**, with the right half mirrored onto the left ("use
+  this side ... if similarity needed on other side") and the forest bits inside the horn loop cleared:
+  assets/concepts/zaratusk_v2.png. Both forged on Kaggle (kernel_finals2).
