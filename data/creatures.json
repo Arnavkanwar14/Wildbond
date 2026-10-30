@@ -123,7 +123,8 @@
         "surface": "fur",
         "grooves": 0.55
       },
-      "model": "/models/tuskit.glb"
+      "model": "/models/tuskit.glb",
+      "forged": "/models/forged/tuskit.glb"
     },
     "zephling": {
       "name": "Zephling",
@@ -197,6 +198,7 @@
         "cellsAcross": 104
       },
       "model": "/models/zephling.glb",
+      "forged": "/models/forged/zephling.glb",
       "authoring": {
         "nose": true,
         "surface": "fur"
@@ -260,6 +262,7 @@
       "eyeGlow": 0.6,
       "glowAccent": 0.35,
       "model": "/models/embercoil.glb",
+      "forged": "/models/forged/embercoil.glb",
       "line": "dragon",
       "stage": 2,
       "authoring": {
@@ -402,6 +405,7 @@
         "pupil": "#1a0f08"
       },
       "model": "/models/boulderhide.glb",
+      "forged": "/models/forged/boulderhide.glb",
       "authoring": {
         "design": "boulderhide",
         "note": "hand-built: tools/blender/designs/boulderhide.py"
@@ -467,6 +471,7 @@
         "pupil": "#10180a"
       },
       "model": "/models/mosstusk.glb",
+      "forged": "/models/forged/mosstusk.glb",
       "authoring": {
         "design": "mosstusk",
         "note": "hand-built: tools/blender/designs/mosstusk.py"
@@ -544,7 +549,8 @@
         "design": "galefang",
         "nose": true
       },
-      "model": "/models/galefang.glb"
+      "model": "/models/galefang.glb",
+      "forged": "/models/forged/galefang.glb"
     },
     "duskmaw": {
       "name": "Duskmaw",
@@ -607,7 +613,8 @@
         "design": "duskmaw",
         "nose": true
       },
-      "model": "/models/duskmaw.glb"
+      "model": "/models/duskmaw.glb",
+      "forged": "/models/forged/duskmaw.glb"
     },
     "salamagnus": {
       "name": "Salamagnus",
@@ -1024,6 +1031,7 @@
         "note": "hand-built: tools/blender/designs/lunavore.py on fenrir_grand.py (FINALS-PLAN pilot, Arnav picked B Moon Hound with C's chest, 2026-10-24)"
       },
       "model": "/models/lunavore.glb",
+      "forged": "/models/forged/lunavore.glb",
       "scale": 1.35,
       "gait": "stately"
     }
