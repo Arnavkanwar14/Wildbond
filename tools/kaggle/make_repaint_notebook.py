@@ -16,7 +16,7 @@ cells[1] = {**cells[1], "source": info[:info.index("CREATURES = ")] + f"CREATURE
 work = cells[6]["source"]
 seed = """    for cid in ids:  # the shape from the full sessions
         os.makedirs(f'{RUNS}/{cid}', exist_ok=True)
-        shutil.copy((glob.glob(f'/kaggle/input/**/runs/{cid}/mesh.glb', recursive=True) + glob.glob(f'/kaggle/input/**/{cid}_mesh.glb', recursive=True))[0], f'{RUNS}/{cid}/mesh.glb')
+        shutil.copy((glob.glob(f'/kaggle/input/**/runs/{cid.split("_")[0]}/mesh.glb', recursive=True) + glob.glob(f'/kaggle/input/**/{cid.split("_")[0]}_mesh.glb', recursive=True))[0], f'{RUNS}/{cid}/mesh.glb')
     for cid in ids:"""
 work = work.replace("    for cid in ids:", seed, 1)
 work = work.replace("'PYTHONIOENCODING': 'utf-8'}", "'PYTHONIOENCODING': 'utf-8', 'MESHFORGE_PAINT_VIEWS': '9', 'MESHFORGE_PAINT_RES': '768'}", 1)
