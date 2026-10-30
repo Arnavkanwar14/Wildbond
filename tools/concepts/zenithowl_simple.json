@@ -1,0 +1,14 @@
+{
+ "subject": "majestic white and gold armored sky beast, few large smooth gold armor plates, sky blue feather wings, gold crest helmet, strong four legs, clean simple shapes, symmetrical",
+ "init": "zen_d11.png",
+ "strengths": [
+  0.45,
+  0.6,
+  0.75
+ ],
+ "seeds": [
+  11,
+  37,
+  64
+ ]
+}

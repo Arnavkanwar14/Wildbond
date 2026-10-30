@@ -115,3 +115,8 @@ for cinderlet, embercoil (the standing version), scaldrin, tuskit and zephling.
 - The side view shows the creature's left side (head pointing left); mirror it for the other side.
 - Cut out each view first (grey background, soft floor shadow, and a Gemini sparkle on zephling_back).
 - They replace Era3D's guessed views for these five.
+- **Zenithowl / Zaratusk redo (Arnav, 2026-10-30):** the picked finals model badly ("complicated design go bad in
+  model"). Text-to-image finals lost the body (birds, deer); outline-guided ones from the mid form looked no bigger.
+  He chose to polish his picks instead: Zenithowl = zenithowl_t2i **D11**, Zaratusk = zaratusk_t2i **C37** (green
+  ram-horned giant, "make it better as some details look incomplete"). Polish = img2img of that same design at
+  0.45/0.6/0.75 with simplifying words, aiming for "looks very good but not very complicated to model".
