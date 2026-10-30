@@ -184,6 +184,8 @@ if DRAGON:  # the spine chain s0..s12 keeps its game position along the body, ce
 L = {k: v for k, v in L.items() if k in arm.data.bones or k == "root"}
 tip = hi[1]
 tails = sorted(b.name for b in arm.data.bones if b.name.startswith("tail"))
+if os.environ.get("BIND_NO_TAIL"):  # no real tail (Airadon): tail bones on its rump swung the hips side to side
+    tails = []
 y0 = by + 0.35 * (tip - by)
 for i, n in enumerate(tails):
     y = y0 + (tip - y0) * i / len(tails)
