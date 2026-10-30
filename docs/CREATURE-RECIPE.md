@@ -26,7 +26,7 @@ Heavy GPU work runs on Kaggle (2× T4, 16 GB, max 2 sessions); the laptop (8 GB 
 | 8b | Face symmetry (shape not mirrored) | `meshforge/face_mirror.py` — paint only | laptop |
 | 9 | Game asset | 15k faces + baked maps | Kaggle |
 | 10 | Review | body ×4 + head ×4 sheet, sent to Arnav **every job** | laptop |
-| 11 | Rig | Puppeteer (`forge.py redo <run> --from rig`) | laptop, last |
+| 11 | Rig | Puppeteer (`forge.py redo <run> --from rig`, ~4.5 min, laptop GPU approved 2026-10-30) for LANDMARKS ONLY - its labels can be wrong (Cinderlet: back legs named tail, head at the tail end), so name by position + head.json; then bind game.glb to the GAME skeleton (CLAUDE.md 2026-10-28, FORGE-PLAN stage 2) | laptop, last |
 
 ---
 
