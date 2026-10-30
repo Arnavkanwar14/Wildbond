@@ -22,7 +22,8 @@ Heavy GPU work runs on Kaggle (2× T4, 16 GB, max 2 sessions); the laptop (8 GB 
 | 6 | Paint | Paint 2.1, **768 px, 9 views**, matte remap | Kaggle |
 | 7 | Face detail | repaint head submesh, bake back (brightness-only match) | Kaggle |
 | 7b | Eye pass (when the face pass loses the eyes) | `meshforge/blender_eye_paint.py`: pick the eye (u, v) on the mesh's +x side ortho, paints both sides | laptop |
-| 8 | Face symmetry (optional) | `meshforge/face_mirror.py` — paint only | laptop |
+| 8 | Body paint mirror (every mirrored shape) | `tools/kaggle/mirror_paint.py in out +1/-1`: copy the good side's paint across the shape's mirror plane; render both sides, keep the clean one | laptop (CPU) |
+| 8b | Face symmetry (shape not mirrored) | `meshforge/face_mirror.py` — paint only | laptop |
 | 9 | Game asset | 15k faces + baked maps | Kaggle |
 | 10 | Review | body ×4 + head ×4 sheet, sent to Arnav **every job** | laptop |
 | 11 | Rig | Puppeteer (`forge.py redo <run> --from rig`) | laptop, last |
@@ -109,6 +110,7 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 | Kaggle RAM ~30 of 31 GB | 2.1 shape + paint on two GPUs | holds so far | if OOM: one creature per GPU at a time |
 | Faceted, smeared face on a spiky creature | 100k-face cap spent on spikes/feathers (Zenithowl head: 613 tris) | `MESHFORGE_MAX_FACES=250000`, same seed | check head triangle count (≥ ~5k in the head sphere) before painting |
 | Called a face "landed" from the body row | sheet label for the next creature sat under the head row | look at the head row of each creature itself | judge faces only from head close-ups |
+| Hidden side painted as camo, face split down the middle (Galefang s1, 2026-10-30) | paint seeds, 100k faces (helped little) | `mirror_paint.py` keeps the side the concept shows (+x for Galefang) | mirror the paint on every mirrored shape |
 | `prep_inputs.py` would restore bad views | — | CONCEPT_ONLY list | keep per-creature source decisions in code, not memory |
 
 ---
