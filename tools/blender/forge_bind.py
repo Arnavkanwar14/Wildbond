@@ -67,6 +67,9 @@ pj = {k: (R @ v, p) for k, (v, p) in pj.items()}
 
 src = load(ROOT / "assets" / "creatures" / f"{cid}-source.glb")
 arm = next(o for o in src if o.type == "ARMATURE")
+# leg bone names per body plan: lowbody (fup/flo/fft, bup/blo/bft) or quadruped (shoulder/fore/paw, thigh/hock/foot)
+LEG = ({"f": ("fup", "flo", "fft"), "b": ("bup", "blo", "bft")} if "fupL" in arm.data.bones else
+       {"f": ("shoulder", "fore", "paw"), "b": ("thigh", "hock", "foot")})
 gbody = max((o for o in src if o.type == "MESH" and o.name.startswith("body")), key=lambda o: len(o.data.vertices))
 G = np.array([gbody.matrix_world @ v.co for v in gbody.data.vertices])
 for o in src:
@@ -100,13 +103,24 @@ def chain(start):
 height = hi[2] - lo[2]
 legs = []
 for k, (v, p) in pj.items():
-    if p in pj and pj[p][1] is None:  # chains that start at the root joint
+    if p in pj and len(kids[p]) > 1:  # chains that branch off (Tuskit's front legs hang off the spine, not the root)
         c = chain(k)
         end = pj[c[-1]][0]
         if end.z < lo[2] + 0.3 * height and abs(pj[c[0]][0].x) > 0.15 * (hi[0] - lo[0]):
             legs.append([pj[j][0] for j in c])
 legs.sort(key=lambda c: c[0].y)  # front (head at -Y) first
 front, back = legs[:2], legs[2:4]
+if len(legs) < 4:  # Puppeteer missed legs (7 of 10 creatures on 2026-10-30): split what it found by body half, and
+    # stand any missing pair on the mesh's own ground contact in that half
+    midy = (lo[1] + hi[1]) / 2
+    front, back = [c for c in legs if c[0].y < midy], [c for c in legs if c[0].y >= midy]
+    for pair, half in ((front, P[:, 1] < midy), (back, P[:, 1] >= midy)):
+        if pair:
+            continue
+        g = P[half & (P[:, 2] < lo[2] + 0.08 * height) & (P[:, 0] > 0.05 * (hi[0] - lo[0]))]
+        foot = Vector(g.mean(0))
+        m = half & (np.abs(P[:, 1] - foot.y) < 0.05 * (hi[1] - lo[1])) & (np.abs(P[:, 0] - foot.x) < 0.1 * (hi[0] - lo[0]))
+        pair.append([Vector((foot.x, foot.y, float(np.percentile(P[m, 2], 70)))), foot])
 L = {}
 mirrored = []
 for name, pair in (("f", front), ("b", back)):
@@ -117,7 +131,8 @@ for name, pair in (("f", front), ("b", back)):
     knee = c[len(c) // 2] if len(c) > 2 else top.lerp(foot, 0.5)
     for side, sx in (("L", 1), ("R", -1)):  # Blender +X is the creature's left when it faces -Y
         f = lambda v: Vector((abs(v.x) * sx, v.y, v.z))
-        L[f"{name}up{side}"], L[f"{name}lo{side}"], L[f"{name}ft{side}"] = f(top), f(knee), f(foot)
+        up, lo_, ft = LEG[name]
+        L[up + side], L[lo_ + side], L[ft + side] = f(top), f(knee), f(foot)
     other = [o for o in pair if o is not c]
     if other and (abs(other[0][-1].z - foot.z) > 0.08 * height or abs(abs(other[0][-1].x) - abs(foot.x)) > 0.1 * (hi[0] - lo[0])):
         mirrored.append(name)
@@ -129,12 +144,15 @@ def centre_z(y):  # body centre height at a slice across the body
     return float((P[m, 2].min() + P[m, 2].max()) / 2) if m.any() else float(mid[2])
 
 
-fy = (L["fupL"].y + L["fupR"].y) / 2
-by = (L["bupL"].y + L["bupR"].y) / 2
+fy = L[LEG["f"][0] + "L"].y
+by = L[LEG["b"][0] + "L"].y
 L["chest"] = Vector((0, fy, centre_z(fy)))
 L["hips"] = Vector((0, by, centre_z(by)))
 L["head"] = Vector((0, hc.y + 0.75 * hr, hc.z - 0.1 * hr))  # neck pivot: behind the head sphere
 L["jaw"] = Vector((0, hc.y + 0.1 * hr, hc.z - 0.45 * hr))
+L["spine"] = L["hips"].lerp(L["chest"], 0.5)  # quadruped only (bones not in this skeleton are skipped below)
+L["neck"] = L["chest"].lerp(L["head"], 0.5)
+L = {k: v for k, v in L.items() if k in arm.data.bones or k == "root"}
 tip = hi[1]
 tails = sorted(b.name for b in arm.data.bones if b.name.startswith("tail"))
 y0 = by + 0.35 * (tip - by)
@@ -174,10 +192,41 @@ groups = {g.index for g in model.vertex_groups}
 empty = sum(1 for v in model.data.vertices if not any(g.group in groups and g.weight > 1e-3 for g in v.groups))
 fallback = False
 if empty > 0.02 * len(model.data.vertices):  # heat weighting fails on non-manifold AI meshes
+    # (Tuskit: 7510 unweighted; envelopes then tore the body on a head turn.) Weight a voxel-remeshed copy, which is
+    # one closed surface, and copy its weights to the nearest point of the real mesh
     for g in list(model.vertex_groups):
         model.vertex_groups.remove(g)
-    bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
-    fallback = True
+    proxy = model.copy()
+    proxy.data = model.data.copy()
+    bpy.context.scene.collection.objects.link(proxy)
+    for m in list(proxy.modifiers):
+        proxy.modifiers.remove(m)
+    proxy.data.remesh_voxel_size = float(max(hi - lo)) / 140
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = proxy
+    proxy.select_set(True)
+    bpy.ops.object.voxel_remesh()
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    for g in proxy.vertex_groups:
+        model.vertex_groups.new(name=g.name)
+    dt = model.modifiers.new("dt", "DATA_TRANSFER")
+    dt.object = proxy
+    dt.use_vert_data = True
+    dt.data_types_verts = {"VGROUP_WEIGHTS"}
+    dt.vert_mapping = "POLYINTERP_NEAREST"
+    dt.layers_vgroup_select_src = "ALL"
+    dt.layers_vgroup_select_dst = "NAME"
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = model
+    model.select_set(True)
+    bpy.ops.object.modifier_move_to_index(modifier="dt", index=0)
+    bpy.ops.object.modifier_apply(modifier="dt")
+    bpy.data.objects.remove(proxy)
+    groups = {g.index for g in model.vertex_groups}
+    empty = sum(1 for v in model.data.vertices if not any(g.group in groups and g.weight > 1e-3 for g in v.groups))
+    fallback = "proxy"
 
 bpy.ops.object.select_all(action="DESELECT")
 model.select_set(True)
@@ -231,7 +280,8 @@ def pose(rots):
 
 
 shots = [("rest", []),
-         ("stride", [("fupL", "X", 35), ("fupR", "X", -30), ("bupL", "X", -30), ("bupR", "X", 35)]),
+         ("stride", [(LEG["f"][0] + "L", "X", 35), (LEG["f"][0] + "R", "X", -30), (LEG["b"][0] + "L", "X", -30),
+                     (LEG["b"][0] + "R", "X", 35)]),
          ("head turn + jaw", [("head", "Z", 30), ("jaw", "X", -25)]),
          ("tail swing", [(n, "Z", 25) for n in tails])]
 files = []
