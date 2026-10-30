@@ -124,7 +124,7 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 | Duskmaw | 2.1 from concept (rebuild) | 768 | re-picked (.81, .29, .15) | done (s21b): cleaner shape, face landed |
 | Zenithowl | 2.1 from concept, **250k faces** | 768 | mesh pick + ref | s21b face was faceted (613 head tris at 100k) → rebuild in wildbond-zen |
 | Salamagnus | merge: old head/neck/chest + 2.1 body/legs | copied from old (front) + s21a (back) by merge_paint.py | from the sources | done 2026-10-30 (Arnav: "just work with the textures") |
-| Lunavore | 2.1 from concept | 768 | mesh pick + concept ref, + eye pass (u .109, v .229, len .035, tilt 15) | face pass gave white patches, no eyes → eye pass 2026-10-30 (fix/lun_eyes) |
+| Lunavore | 2.1 from concept, **seed 5** (Arnav 2026-10-30), mirrored on the laptop from `mesh_raw.glb` with head pick (.47, .25, .14) + narrow_head | 768 at 100k faces, paint seeds 0 and 7 | mesh pick (.50, .24, .14) + ref (.12, .22, .14) | seed 0's paint was camo specks: the concept has dozens of thin shards on a smooth body; seed 5 is the first shape with carved plate edges |
 | Zaratusk | old Era3D shape (2.1 lost the tree) | 768 | concept pick | done (wildbond-fixes); face_mirror plane score 0.178, little visible change |
 | Thermarch | 2.1 from concept | 768 | concept pick | **decided: s21b version** (Arnav 2026-10-30: "this was ok"); fix2 face redo kept as backup only |
 | Airadon | 2.1 from concept (s21b) | 768 | mesh pick + ref (fix2) | fix2 face still smeared under the crown; waits on the Zenithowl 250k result |
