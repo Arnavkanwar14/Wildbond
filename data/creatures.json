@@ -60,7 +60,8 @@
       "sculpt": {
         "cellsAcross": 104
       },
-      "model": "/models/cinderlet.glb"
+      "model": "/models/cinderlet.glb",
+      "forged": "/models/forged/cinderlet.glb"
     },
     "tuskit": {
       "name": "Tuskit",

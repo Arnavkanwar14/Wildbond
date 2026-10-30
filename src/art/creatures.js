@@ -706,14 +706,17 @@ const models = new Map();
 /** Loads every species' authored model. Call once at boot, before any creature is built. */
 export async function preloadModels() {
   const loader = new GLTFLoader();
-  await Promise.all(Object.entries(ALL).filter(([, s]) => s.model).map(async ([id, s]) => {
+  await Promise.all(Object.entries(ALL).filter(([, s]) => s.model || s.forged).map(async ([id, s]) => {
     // A body not baked yet keeps its procedural one instead of stopping the boot.
-    try { models.set(id, await loader.loadAsync(s.model)); } catch { console.warn(`no model yet for ${id}: ${s.model}`); }
+    // Forged bodies (FORGE-PLAN stage 2): mesh-forge models bound to the game skeleton at their own joint
+    // positions. ?models=legacy shows the old authored ones, for side-by-side shots.
+    const url = (!LEGACY && s.forged) || s.model;
+    try { models.set(id, { gltf: await loader.loadAsync(url), forged: url === s.forged }); } catch { console.warn(`no model yet for ${id}: ${url}`); }
   }));
 }
 
 /** Swaps the procedural body for the authored one, binding it to the same bones by name. */
-function useModel(built, spec, gltf) {
+function useModel(built, spec, { gltf, forged }) {
   let src = null;
   gltf.scene.traverse((o) => { if (o.isSkinnedMesh && !src) src = o; });
   const old = [];
@@ -756,6 +759,7 @@ export function buildCreature(id, { authored = true } = {}) {
   // The face and the procedural motion ride along with the secondary motion every caller already
   // runs each frame (after the clip has posed the skeleton, so they layer on top of it).
   const face = built.group.userData.face || null;
+const LEGACY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('models') === 'legacy';
   const body = procedural(built, spec.scale || 1);
   const secondary = built.secondary;
   built.secondary = (t, speed) => { secondary(t, speed); body.update(t, speed); face?.update(t); };
@@ -765,4 +769,39 @@ export function buildCreature(id, { authored = true } = {}) {
 export const SPECIES_IDS = Object.keys(ALL);
 
 /** True once a species has a built design (until then the spawner uses a stand-in). */
+  if (forged) adoptJoints(built, skeleton, gltf);
 export const hasDesign = (id) => Boolean(ALL[id]);
+  if (forged) {
+    // the painted model has its own eyes and face: hide the procedural face, eyes and accents
+    built.group.traverse((o) => { if (o.isMesh && o !== mesh) o.visible = false; });
+    built.group.userData.face = null;
+  }
+}
+
+/** Moves the game bones onto the forged model's joints (world positions, by name), keeping the game's bone
+ *  orientations (the clips' rotations assume them), and shifts the clips' hips position keys by the same amount.
+ *  Joints in the wrong place bend the skin around the wrong pivot (Cinderlet's were ~0.2 off). */
+function adoptJoints(built, skeleton, gltf) {
+  const target = new Map();
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse((o) => { if (o.isBone) target.set(o.name, o.getWorldPosition(new THREE.Vector3())); });
+  built.group.updateMatrixWorld(true);
+  const shift = new Map();
+  const visit = (b) => {
+    const t = target.get(b.name);
+    if (t) {
+      const before = b.position.clone();
+      b.position.copy(b.parent.worldToLocal(t.clone()));
+      b.updateMatrixWorld(true);
+      shift.set(b.name, b.position.clone().sub(before));
+    }
+    for (const c of b.children) if (c.isBone) visit(c);
+  };
+  for (const b of skeleton.bones) if (!b.parent?.isBone) visit(b);
+  skeleton.calculateInverses();
+  for (const c of built.clips || []) {
+    for (const tr of c.tracks) {
+      const d = tr.name.endsWith('.position') && shift.get(tr.name.slice(0, -9));
+      if (d && tr.name !== 'root.position') for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] += d.x; tr.values[i + 1] += d.y; tr.values[i + 2] += d.z; }
+    }
+  }
