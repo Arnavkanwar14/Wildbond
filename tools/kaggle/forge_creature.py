@@ -20,7 +20,7 @@ from meshforge import core
 src, run = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
 run.mkdir(parents=True, exist_ok=True)
 # paint variants of one shape (lunavore_p7 etc., 2026-10-30): one paint try is a gamble, so try a few and pick
-for f, k in (("paint_seed.txt", "MESHFORGE_PAINT_SEED"), ("faces.txt", "MESHFORGE_MAX_FACES"), ("views.txt", "MESHFORGE_PAINT_VIEWS")):
+for f, k in (("paint_seed.txt", "MESHFORGE_PAINT_SEED"), ("faces.txt", "MESHFORGE_MAX_FACES"), ("views.txt", "MESHFORGE_PAINT_VIEWS"), ("res.txt", "MESHFORGE_PAINT_RES")):
     if (src / f).exists():
         os.environ[k] = (src / f).read_text().strip()
 times = {}
