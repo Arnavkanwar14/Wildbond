@@ -60,6 +60,15 @@ mid = (lo + hi) / 2
 d = np.array(hc - Vector(mid))[:2]
 yaw = math.atan2(d[0], -d[1])  # angle from -Y to the head direction
 yaw = round(yaw / (math.pi / 2)) * (math.pi / 2)  # snap to an axis (meshes come axis-aligned)
+# ...except when the build stands at an angle (Mosstusk stood diagonally, 2026-10-30): the feet's footprint gives the
+# body's long axis, the head picks which end is the front
+foot = P[P[:, 2] < lo[2] + 0.1 * (hi[2] - lo[2]), :2]
+if len(foot) > 50:
+    ax = np.linalg.svd(foot - foot.mean(0), full_matrices=False)[2][0]
+    ax *= np.sign(ax @ d)
+    pca = math.atan2(ax[0], -ax[1])
+    if abs((pca - yaw + math.pi) % (2 * math.pi) - math.pi) > math.radians(25):  # small offsets are noise: keep the axis
+        yaw = pca
 R = Matrix.Rotation(-yaw, 4, "Z")
 model.data.transform(R)
 hc = R @ hc
@@ -118,9 +127,12 @@ if len(legs) < 4:  # Puppeteer missed legs (7 of 10 creatures on 2026-10-30): sp
         if pair:
             continue
         g = P[half & (P[:, 2] < lo[2] + 0.08 * height) & (P[:, 0] > 0.05 * (hi[0] - lo[0]))]
+        if len(g) == 0:  # that half doesn't touch the ground (a tail end): its lowest off-centre points
+            g = P[half & (P[:, 0] > 0.05 * (hi[0] - lo[0]))]
+            g = g[g[:, 2] < np.percentile(g[:, 2], 3)]
         foot = Vector(g.mean(0))
         m = half & (np.abs(P[:, 1] - foot.y) < 0.05 * (hi[1] - lo[1])) & (np.abs(P[:, 0] - foot.x) < 0.1 * (hi[0] - lo[0]))
-        pair.append([Vector((foot.x, foot.y, float(np.percentile(P[m, 2], 70)))), foot])
+        pair.append([Vector((foot.x, foot.y, float(np.percentile(P[m, 2], 70)) if m.any() else mid[2])), foot])
 L = {}
 mirrored = []
 for name, pair in (("f", front), ("b", back)):
