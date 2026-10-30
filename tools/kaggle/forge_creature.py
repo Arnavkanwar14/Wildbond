@@ -63,7 +63,12 @@ if "shape" in times:  # new shapes only: drop fragments, mirror across the midli
     head = json.loads((run / "face" / "head.json").read_text()) if (run / "face" / "head.json").exists() else None
     shutil.copy(run / "mesh.glb", run / "mesh_raw.glb")  # re-mirror on the laptop once the head is picked on it
     m, dropped = symmetry.clean(trimesh.load(str(run / "mesh.glb"), force="mesh"))
-    m, sym = symmetry.symmetrize(m, head, lopsided_ok=(src / "mirror_head").exists())  # forward-facing lopsided heads
+    # no head pick, no mirror: without the head gate Zenithowl seed 0 was mirrored through the side of its turned head
+    # (flat two-faced mask, no snout, 2026-10-30). mesh_raw.glb can be mirrored on the laptop once the head is picked
+    if head:
+        m, sym = symmetry.symmetrize(m, head, lopsided_ok=(src / "mirror_head").exists())  # forward-facing lopsided heads
+    else:
+        sym = {"mirrored": False, "reason": "no head pick"}
     sym["dropped_faces"] = dropped
     m.export(run / "mesh.glb")
 if "--shape-only" in sys.argv:  # pick the best of several seeds by eye before spending GPU time on paint
