@@ -78,7 +78,10 @@ pj = {k: (R @ v, p) for k, (v, p) in pj.items()}
 src = load(ROOT / "assets" / "creatures" / f"{cid}-source.glb")
 arm = next(o for o in src if o.type == "ARMATURE")
 # leg bone names per body plan: lowbody (fup/flo/fft, bup/blo/bft) or quadruped (shoulder/fore/paw, thigh/hock/foot)
+# or dragon (Salamagnus, Thermarch: two-bone legs fore/forePaw, hind/hindPaw; "-" = no middle bone, skipped)
+DRAGON = "s0" in arm.data.bones
 LEG = ({"f": ("fup", "flo", "fft"), "b": ("bup", "blo", "bft")} if "fupL" in arm.data.bones else
+       {"f": ("fore", "-", "forePaw"), "b": ("hind", "-", "hindPaw")} if DRAGON else
        {"f": ("shoulder", "fore", "paw"), "b": ("thigh", "hock", "foot")})
 gbody = max((o for o in src if o.type == "MESH" and o.name.startswith("body")), key=lambda o: len(o.data.vertices))
 G = np.array([gbody.matrix_world @ v.co for v in gbody.data.vertices])
@@ -119,10 +122,18 @@ for k, (v, p) in pj.items():
         if end.z < lo[2] + 0.3 * height and abs(pj[c[0]][0].x) > 0.15 * (hi[0] - lo[0]):
             legs.append([pj[j][0] for j in c])
 legs.sort(key=lambda c: c[0].y)  # front (head at -Y) first
+# BIND_GROUND_LEGS=1 (and dragons) skip Puppeteer's legs: they came back on the fins and tail for Scaldrin and
+# Airadon (2026-10-30), so all four legs stand on the mesh's own ground contacts
+GROUND = bool(os.environ.get("BIND_GROUND_LEGS")) or DRAGON
+if GROUND:
+    legs = []
 front, back = legs[:2], legs[2:4]
 if len(legs) < 4:  # Puppeteer missed legs (7 of 10 creatures on 2026-10-30): split what it found by body half, and
     # stand any missing pair on the mesh's own ground contact in that half
     midy = (lo[1] + hi[1]) / 2
+    gy = P[P[:, 2] < lo[2] + 0.08 * height, 1]
+    if GROUND and len(gy):  # between the front and back feet (a long tail moves the body's middle back)
+        midy = (gy.min() + gy.max()) / 2
     front, back = [c for c in legs if c[0].y < midy], [c for c in legs if c[0].y >= midy]
     for pair, half in ((front, P[:, 1] < midy), (back, P[:, 1] >= midy)):
         if pair:
@@ -165,6 +176,11 @@ L["head"] = Vector((0, hc.y + 0.75 * hr, hc.z - 0.1 * hr))  # neck pivot: behind
 L["jaw"] = Vector((0, hc.y + 0.1 * hr, hc.z - 0.45 * hr))
 L["spine"] = L["hips"].lerp(L["chest"], 0.5)  # quadruped only (bones not in this skeleton are skipped below)
 L["neck"] = L["chest"].lerp(L["head"], 0.5)
+if DRAGON:  # the spine chain s0..s12 keeps its game position along the body, centred in the model's body
+    for b in arm.data.bones:
+        if b.name[0] == "s" and b.name[1:].isdigit():
+            y = (arm.matrix_world @ b.head_local).y
+            L[b.name] = Vector((0, y, centre_z(min(max(y, lo[1]), hi[1]))))
 L = {k: v for k, v in L.items() if k in arm.data.bones or k == "root"}
 tip = hi[1]
 tails = sorted(b.name for b in arm.data.bones if b.name.startswith("tail"))
@@ -243,6 +259,18 @@ if empty > 0.02 * len(model.data.vertices) or os.environ.get("BIND_PROXY"):  # h
     empty = sum(1 for v in model.data.vertices if not any(g.group in groups and g.weight > 1e-3 for g in v.groups))
     fallback = "proxy"
 
+if os.environ.get("BIND_STIFF_FEET"):  # long blade feet fan out when the foot bone bends (Scaldrin, Airadon,
+    # 2026-10-30): the foot follows its lower leg instead
+    for side in "LR":
+        for leg in LEG.values():
+            src, dst = model.vertex_groups.get(leg[2] + side), model.vertex_groups.get(leg[1] + side)
+            if not (src and dst):
+                continue
+            for v in model.data.vertices:
+                w = next((g.weight for g in v.groups if g.group == src.index), 0)
+                if w:
+                    dst.add([v.index], w, "ADD")
+            model.vertex_groups.remove(src)
 bpy.ops.object.select_all(action="DESELECT")
 model.select_set(True)
 arm.select_set(True)

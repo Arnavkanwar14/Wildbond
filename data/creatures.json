@@ -339,6 +339,7 @@
       "eyeGlow": 0.6,
       "glowAccent": 0.35,
       "model": "/models/scaldrin.glb",
+      "forged": "/models/forged/scaldrin.glb",
       "line": "dragon",
       "stage": 2,
       "authoring": {
@@ -674,6 +675,7 @@
       "eyeGlow": 0.6,
       "glowAccent": 0.35,
       "model": "/models/salamagnus.glb",
+      "forged": "/models/forged/salamagnus.glb",
       "line": "dragon",
       "stage": 3,
       "authoring": {
@@ -751,6 +753,7 @@
       "eyeGlow": 0.6,
       "glowAccent": 0.35,
       "model": "/models/thermarch.glb",
+      "forged": "/models/forged/thermarch.glb",
       "line": "dragon",
       "stage": 3,
       "authoring": {
@@ -818,6 +821,7 @@
         "pupil": "#1a0f08"
       },
       "model": "/models/airadon.glb",
+      "forged": "/models/forged/airadon.glb",
       "authoring": {
         "design": "airadon",
         "note": "hand-built: tools/blender/designs/airadon.py"
