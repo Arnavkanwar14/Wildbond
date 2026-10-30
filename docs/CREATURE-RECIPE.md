@@ -138,3 +138,5 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 - Shape-source choice: automatic test = build 2.1, run symmetry/silhouette check vs concept (IoU of front render vs
   cut-out); fall back to another source when the silhouette loses a big part.
 - Concept generation as front/side/back sheets (removes most shape problems).
+
+- 2026-10-30 Zenithowl: eye mesh (blender_eye_mesh.py) rejected ("eyes not good at all, not where eyes are supposed to be"); concept eye sits high under the gold brow at the mask edge, not on the cheek. Smudged AI fur paint -> concept_paint.py (part classes, metal only on flat gold plates, head gold = fur). Head gets its own build like Salamagnus (kernel_zenhead, crop 195,50,555,410 + ESRGAN on CPU).
