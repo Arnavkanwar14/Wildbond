@@ -35,7 +35,9 @@ if not ("--repaint" in sys.argv and (run / "mesh.glb").exists()):  # --repaint: 
     core.image_to_mesh_hunyuan(views or Image.open(src / "prepared.png"), run / "mesh.glb",
                                int(os.environ.get("MESHFORGE_MAX_FACES", 100000)),
                                seed=int((src / "seed.txt").read_text() if (src / "seed.txt").exists()
-                                        else os.environ.get("MESHFORGE_SEED", 0)))  # another seed: a fresh generation
+                                        else os.environ.get("MESHFORGE_SEED", 0)),  # another seed: a fresh generation
+                               # octree.txt: same seed, finer surface grid (Salamagnus's tiny head was mush at 384)
+                               octree=int((src / "octree.txt").read_text()) if (src / "octree.txt").exists() else None)
     core.unload_models()
     times["shape"] = round(time.time() - t, 1)
 # P3-SAM's head guess picked Salamagnus's chest and all of Airadon, so heads are picked by eye on the front concept
