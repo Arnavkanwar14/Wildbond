@@ -25,19 +25,25 @@ fwd /= np.linalg.norm(fwd)
 cut, collar = F.get("cut", 0.9), F.get("collar", 0.35)
 
 # 1. first placement from the images: head mesh bounds <-> the head's alpha box in the crop <-> concept <-> body bounds
-(bx0, by0, _), (bx1, by1, _) = body.bounds
-cx0, cy0, cx1, cy1 = F["concept_bbox"]
-px = lambda X, Y: (bx0 + (X - cx0) / (cx1 - cx0) * (bx1 - bx0), by1 - (Y - cy0) / (cy1 - cy0) * (by1 - by0))
-k = (F["crop"][2] - F["crop"][0]) / F["crop_px"]  # crop image px -> concept px
-ax0, ay0, ax1, ay1 = F["head_alpha_bbox"]
 (hx0, hy0, hz0), (hx1, hy1, hz1) = head.bounds
-X0, Y1 = px(F["crop"][0] + ax0 * k, F["crop"][1] + ay0 * k)
-X1, Y0 = px(F["crop"][0] + ax1 * k, F["crop"][1] + ay1 * k)
-s = (X1 - X0) / (hx1 - hx0)
 near = body.vertices[np.linalg.norm(body.vertices - c, axis=1) < r]
 T = np.eye(4)
+if "concept_bbox" in F:
+    (bx0, by0, _), (bx1, by1, _) = body.bounds
+    cx0, cy0, cx1, cy1 = F["concept_bbox"]
+    px = lambda X, Y: (bx0 + (X - cx0) / (cx1 - cx0) * (bx1 - bx0), by1 - (Y - cy0) / (cy1 - cy0) * (by1 - by0))
+    k = (F["crop"][2] - F["crop"][0]) / F["crop_px"]  # crop image px -> concept px
+    ax0, ay0, ax1, ay1 = F["head_alpha_bbox"]
+    X0, Y1 = px(F["crop"][0] + ax0 * k, F["crop"][1] + ay0 * k)
+    X1, Y0 = px(F["crop"][0] + ax1 * k, F["crop"][1] + ay1 * k)
+    s = (X1 - X0) / (hx1 - hx0)
+    T[:3, 3] = [X0 - hx0 * s, Y1 - hy1 * s, near[:, 2].mean() - (hz0 + hz1) / 2 * s]
+else:  # a body that doesn't stand in the concept's pose (Zenithowl's multi-view rebuild faces front): the head mesh's
+    # width onto the old head's width around the head sphere, centred on it; ICP below does the rest
+    wide = body.vertices[np.linalg.norm(body.vertices - c, axis=1) < 1.5 * r]
+    s = np.ptp(wide[:, 0]) / (hx1 - hx0)
+    T[:3, 3] = c - head.bounds.mean(0) * s
 T[:3, :3] *= s
-T[:3, 3] = [X0 - hx0 * s, Y1 - hy1 * s, near[:, 2].mean() - (hz0 + hz1) / 2 * s]
 head.apply_transform(T)
 
 # 2. refine: rigid + uniform scale ICP of the new face onto the old one (in front of the cut only). The head build can
