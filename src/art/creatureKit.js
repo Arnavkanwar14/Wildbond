@@ -146,20 +146,22 @@ export function assemble(rig, pieces, mats) {
  * The body material for a species with an authored model (CREATURE-PLAN CD6): the same stylized
  * surface and rim as the procedural body, but coloured and normal-mapped from the baked textures.
  */
-export function modelMaterial(spec, map, nmap, emap = null) {
+export function modelMaterial(spec, map, nmap, emap = null, forged = false) {
+  // a forged (mesh-forge) model carries its own paint: the species' sheen and rim colours were tuned for the old
+  // procedural colours and tint it (Lunavore's lavender rim turned its white fur purple, 2026-10-30), so neutral
   const set = creatureMaterials(spec);
   if (set.model) return set.model;
   const finish = spec.finish || {};
   const m = new THREE.MeshPhysicalNodeMaterial({
     roughness: finish.roughness ?? 0.8, metalness: 0, sheen: finish.sheen ?? 0.3, sheenRoughness: 0.6,
-    sheenColor: new THREE.Color(spec.colors.body), specularIntensity: finish.specular ?? style.creatureSpecular,
+    sheenColor: new THREE.Color(forged ? '#ffffff' : spec.colors.body), specularIntensity: finish.specular ?? style.creatureSpecular,
   });
   m.colorNode = vec4(texture(map, uv()).rgb.mul(brush(bindPosition, 'creature', bindNormal)), 1);
   m.normalNode = normalMap(texture(nmap, uv()));
   stylize(m);
   const viewDir = normalize(vec3(0).sub(positionView));
   const fresnel = pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), 3);
-  const rim = uniform(new THREE.Color(spec.colors.rim)).mul(fresnel).mul(set.rimStrength);
+  const rim = uniform(new THREE.Color(forged ? '#ffffff' : spec.colors.rim)).mul(fresnel).mul(set.rimStrength);
   // Baked glow (tools/blender/bake.py): fronds, seams and coals light up, pulsing gently.
   m.emissiveNode = emap ? rim.add(texture(emap, uv()).rgb.mul(sin(time.mul(2.3)).mul(0.25).add(1.6))) : rim;
   set.model = m;

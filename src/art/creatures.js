@@ -687,6 +687,8 @@ export function takeCreature(id) {
   c.group.rotation.set(0, 0, 0);
   c.face?.express('idle');
   c.lookAt?.(null);
+  // the boot's shader warm-up shows every face part; a forged model keeps its painted face only
+  if (c.forged) c.group.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) o.visible = false; });
   return c;
 }
 
@@ -736,7 +738,7 @@ function useModel(built, spec, { gltf, forged }) {
   // The outline hull takes its colour from vertex colours; give it the body's own.
   const c = new THREE.Color(spec.colors.body);
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).map((_, i) => [c.r, c.g, c.b][i % 3]), 3));
-  const mesh = new THREE.SkinnedMesh(geo, modelMaterial(spec, src.material.map, src.material.normalMap, src.material.emissiveMap));
+  const mesh = new THREE.SkinnedMesh(geo, modelMaterial(spec, src.material.map, src.material.normalMap, src.material.emissiveMap, forged));
   mesh.bind(skeleton, old[0].bindMatrix);
   mesh.castShadow = true;
   mesh.frustumCulled = false;
@@ -747,6 +749,7 @@ function useModel(built, spec, { gltf, forged }) {
     // the painted model has its own eyes and face: hide the procedural face, eyes and accents
     built.group.traverse((o) => { if (o.isMesh && o !== mesh) o.visible = false; });
     built.group.userData.face = null;
+    built.forged = true;
   }
 }
 
