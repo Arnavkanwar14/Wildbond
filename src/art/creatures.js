@@ -714,6 +714,7 @@ export async function preloadModels() {
     try { models.set(id, { gltf: await loader.loadAsync(url), forged: url === s.forged }); } catch { console.warn(`no model yet for ${id}: ${url}`); }
   }));
 }
+const LEGACY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('models') === 'legacy';
 
 /** Swaps the procedural body for the authored one, binding it to the same bones by name. */
 function useModel(built, spec, { gltf, forged }) {
@@ -723,6 +724,7 @@ function useModel(built, spec, { gltf, forged }) {
   built.group.traverse((o) => { if (o.isSkinnedMesh && o.material === built.mats.body) old.push(o); });
   if (!src || !old.length) return;
   const skeleton = old[0].skeleton;
+  if (forged) adoptJoints(built, skeleton, gltf);
   const index = new Map(skeleton.bones.map((b, i) => [b.name, i]));
   const remap = src.skeleton.bones.map((b) => index.get(b.name) ?? 0);
   const geo = src.geometry.clone();
@@ -741,36 +743,6 @@ function useModel(built, spec, { gltf, forged }) {
   for (const o of old) o.parent.remove(o);
   built.group.add(mesh);
   built.modelMesh = mesh;
-}
-
-/** Builds one creature by species id. `authored: false` skips its model (the Blender export). */
-export function buildCreature(id, { authored = true } = {}) {
-  const spec = ALL[id];
-  if (!spec) throw new Error(`unknown species "${id}"`);
-  const plan = PLANS[spec.plan];
-  if (!plan) throw new Error(`no body plan "${spec.plan}" for ${id}`);
-  const built = plan(spec);
-  if (models.has(id) && authored) useModel(built, spec, models.get(id));
-  // Outlines on the body only: on thin accent parts (filaments, quills, whiskers) they read as
-  // scribbles. Eyes, wings and glow stay clean.
-  const outlined = [];
-  built.group.traverse((o) => { if (o.isSkinnedMesh && (o.material === built.mats.body || o === built.modelMesh)) outlined.push(o); });
-  addOutlines(built.group, outlined, 'creature');
-  // The face and the procedural motion ride along with the secondary motion every caller already
-  // runs each frame (after the clip has posed the skeleton, so they layer on top of it).
-  const face = built.group.userData.face || null;
-const LEGACY = typeof location !== 'undefined' && new URLSearchParams(location.search).get('models') === 'legacy';
-  const body = procedural(built, spec.scale || 1);
-  const secondary = built.secondary;
-  built.secondary = (t, speed) => { secondary(t, speed); body.update(t, speed); face?.update(t); };
-  return { id, spec, ...built, face, kick: body.kick, lookAt: body.lookAt };
-}
-
-export const SPECIES_IDS = Object.keys(ALL);
-
-/** True once a species has a built design (until then the spawner uses a stand-in). */
-  if (forged) adoptJoints(built, skeleton, gltf);
-export const hasDesign = (id) => Boolean(ALL[id]);
   if (forged) {
     // the painted model has its own eyes and face: hide the procedural face, eyes and accents
     built.group.traverse((o) => { if (o.isMesh && o !== mesh) o.visible = false; });
@@ -805,3 +777,31 @@ function adoptJoints(built, skeleton, gltf) {
       if (d && tr.name !== 'root.position') for (let i = 0; i < tr.values.length; i += 3) { tr.values[i] += d.x; tr.values[i + 1] += d.y; tr.values[i + 2] += d.z; }
     }
   }
+}
+
+/** Builds one creature by species id. `authored: false` skips its model (the Blender export). */
+export function buildCreature(id, { authored = true } = {}) {
+  const spec = ALL[id];
+  if (!spec) throw new Error(`unknown species "${id}"`);
+  const plan = PLANS[spec.plan];
+  if (!plan) throw new Error(`no body plan "${spec.plan}" for ${id}`);
+  const built = plan(spec);
+  if (models.has(id) && authored) useModel(built, spec, models.get(id));
+  // Outlines on the body only: on thin accent parts (filaments, quills, whiskers) they read as
+  // scribbles. Eyes, wings and glow stay clean.
+  const outlined = [];
+  built.group.traverse((o) => { if (o.isSkinnedMesh && (o.material === built.mats.body || o === built.modelMesh)) outlined.push(o); });
+  addOutlines(built.group, outlined, 'creature');
+  // The face and the procedural motion ride along with the secondary motion every caller already
+  // runs each frame (after the clip has posed the skeleton, so they layer on top of it).
+  const face = built.group.userData.face || null;
+  const body = procedural(built, spec.scale || 1);
+  const secondary = built.secondary;
+  built.secondary = (t, speed) => { secondary(t, speed); body.update(t, speed); face?.update(t); };
+  return { id, spec, ...built, face, kick: body.kick, lookAt: body.lookAt };
+}
+
+export const SPECIES_IDS = Object.keys(ALL);
+
+/** True once a species has a built design (until then the spawner uses a stand-in). */
+export const hasDesign = (id) => Boolean(ALL[id]);
