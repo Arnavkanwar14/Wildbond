@@ -22,25 +22,26 @@ head = json.loads(Path(hj).read_text())
 c, r = np.array(head["center"]), head["radius"]
 m = trimesh.load(src, force="mesh")
 # the plane must run along the snout: face_mirror.head_plane on Zaratusk's bowed, half-buried head found a plane cutting
-# the face front-to-back (normal 30 deg off the snout direction). So the normal is searched within 25 deg of
-# perpendicular to forward (body middle -> head, level) and the offset across the head, by mirrored-surface distance
+# the face front-to-back (normal 30 deg off the snout direction), and a free offset put the plane next to the good eye
+# (Arnav: "eyes too close, nose weird"). So the plane goes through the snout tip (the front-most 0.3% of the head's
+# points along forward = body middle -> head, level) and only its turn is searched, within 25 deg, by mirrored distance
 fwd = (c - m.vertices.mean(0)) * [1, 0, 1]
 fwd /= np.linalg.norm(fwd)
 pts = m.sample(60000, seed=0)
 pts = pts[np.linalg.norm(pts - c, axis=1) < 1.2 * r]
+t = (pts - c) @ fwd
+tip = pts[t >= np.percentile(t, 99.7)].mean(0)
 tree = cKDTree(pts)
 side0 = np.cross([0, 1, 0], fwd)
-best = (np.inf, None, None)
-for a in np.radians(np.arange(-25, 26, 2.5)):
+best = (np.inf, None)
+for a in np.radians(np.arange(-25, 26, 1)):
     nn = side0 * np.cos(a) + fwd * np.sin(a)
-    for off in np.linspace(-0.4 * r, 0.4 * r, 17):
-        q0 = c + nn * off
-        refl = pts - 2 * ((pts - q0) @ nn)[:, None] * nn
-        sc = float(np.mean(np.minimum(tree.query(refl, workers=-1)[0], 0.25 * r))) / r
-        if sc < best[0]:
-            best = (sc, nn, q0)
-plane = {"score": round(best[0], 3), "normal": best[1].round(3).tolist(), "forward": fwd.round(3).tolist()}
-n, p0 = best[1] * keep, best[2]
+    refl = pts - 2 * ((pts - tip) @ nn)[:, None] * nn
+    sc = float(np.mean(np.minimum(tree.query(refl, workers=-1)[0], 0.25 * r))) / r
+    if sc < best[0]:
+        best = (sc, nn)
+plane = {"score": round(best[0], 3), "normal": best[1].round(3).tolist(), "tip": tip.round(3).tolist()}
+n, p0 = best[1] * keep, tip
 
 V = m.vertices.copy()
 side = (V - p0) @ n
@@ -60,7 +61,7 @@ m.vertices = V
 tmp = Path(out).with_suffix(".shape.glb")
 m.export(tmp)
 
-opt = {**head, "normal": n.tolist(), "point": p0.tolist(), "fade": [1.6, 2.2]}  # paint reaches further back than the shape: the eye smear ran along the brow
+opt = {**head, "normal": n.tolist(), "point": p0.tolist(), "fade": [1.6, 2.2], "reach": 0.15}  # paint reaches further back than the shape: the eye smear ran along the brow
 rr = subprocess.run([str(core.BLENDER), "-b", "-P", str(Path(core.__file__).with_name("blender_face_mirror.py")), "--",
                      str(tmp), out, json.dumps(opt)], capture_output=True, text=True)
 line = next((l for l in rr.stdout.splitlines() if l.startswith("MIRROR ")), None)
