@@ -157,7 +157,9 @@ export function modelMaterial(spec, map, nmap, emap = null, forged = false) {
     sheenColor: new THREE.Color(forged ? '#ffffff' : spec.colors.body), specularIntensity: finish.specular ?? style.creatureSpecular,
   });
   m.colorNode = vec4(texture(map, uv()).rgb.mul(brush(bindPosition, 'creature', bindNormal)), 1);
-  m.normalNode = normalMap(texture(nmap, uv()));
+  // a forged model's baked normal map lights one side wrong and washes it white (Lunavore, 2026-10-30): its paint
+  // already carries the detail
+  if (!forged) m.normalNode = normalMap(texture(nmap, uv()));
   stylize(m);
   const viewDir = normalize(vec3(0).sub(positionView));
   const fresnel = pow(float(1).sub(clamp(dot(normalView, viewDir), 0, 1)), 3);

@@ -9,6 +9,7 @@
 # 4. review: rest + 3 test poses (stride, head turn + jaw open, tail swing), 3/4 view each
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -203,7 +204,9 @@ bpy.ops.object.parent_set(type="ARMATURE_AUTO")
 groups = {g.index for g in model.vertex_groups}
 empty = sum(1 for v in model.data.vertices if not any(g.group in groups and g.weight > 1e-3 for g in v.groups))
 fallback = False
-if empty > 0.02 * len(model.data.vertices):  # heat weighting fails on non-manifold AI meshes
+# BIND_PROXY=1 always weights through the proxy: heat weights on thin blade feet split one piece between two bones
+# and tore it on a stride (Scaldrin, Airadon, 2026-10-30)
+if empty > 0.02 * len(model.data.vertices) or os.environ.get("BIND_PROXY"):  # heat weighting fails on non-manifold AI meshes
     # (Tuskit: 7510 unweighted; envelopes then tore the body on a head turn.) Weight a voxel-remeshed copy, which is
     # one closed surface, and copy its weights to the nearest point of the real mesh
     for g in list(model.vertex_groups):
