@@ -8,6 +8,7 @@
 # Every image is cleaned before anyone sees it: BiRefNet cut-out, stray blobs dropped, holes in the body
 # filled, a 1 px fringe eaten, recentred on white. Writes <name>.png (clean, white) + <name>_rgba.png.
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -16,7 +17,7 @@ import torch
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 
-MF = Path(r"C:\Users\Arnav\Projects\mesh-forge")
+MF = Path(os.environ.get("MESHFORGE", r"C:\Users\Arnav\Projects\mesh-forge"))  # Kaggle: /tmp/mf
 sys.path.insert(0, str(MF))
 
 # Also 77 tokens max, most important first: what breaks Arnav's rules (sheets, real animals, existing Pokemon).
@@ -114,7 +115,10 @@ def sheet(paths, out, cols, label=True):
 def gpu_lock():
     """One SDXL job at a time: two at once overflow 8 GB and both crawl (~250 s/step, 2026-10-28). The OS lock
     on concepts/.gpu.lock is released when the process dies, so a crash never leaves it stuck."""
-    import msvcrt
+    try:
+        import msvcrt
+    except ImportError:  # Kaggle (Linux): one job per kernel anyway
+        return None
     path = Path(__file__).resolve().parents[2] / "concepts" / ".gpu.lock"
     path.parent.mkdir(exist_ok=True)
     f = open(path, "a+")

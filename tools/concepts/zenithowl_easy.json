@@ -1,0 +1,13 @@
+{
+ "subject": "symmetrical white gold sky beast, head facing forward, pointed ears, four sturdy legs, wings folded on back, short gold mane, smooth armor plates",
+ "init": "zenithowl_rgba.png",
+ "strengths": [
+  0.55,
+  0.7
+ ],
+ "seeds": [
+  11,
+  37,
+  64
+ ]
+}

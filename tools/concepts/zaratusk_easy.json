@@ -1,0 +1,13 @@
+{
+ "subject": "symmetrical sturdy beast, head facing forward, small tree on back, round solid leafy canopy, thick branches, pale armor, tusks, chunky legs",
+ "init": "zaratusk_rgba.png",
+ "strengths": [
+  0.55,
+  0.7
+ ],
+ "seeds": [
+  11,
+  37,
+  64
+ ]
+}
