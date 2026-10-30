@@ -61,6 +61,7 @@ if "shape" in times:  # new shapes only: drop fragments, mirror across the midli
     from meshforge import symmetry
 
     head = json.loads((run / "face" / "head.json").read_text()) if (run / "face" / "head.json").exists() else None
+    shutil.copy(run / "mesh.glb", run / "mesh_raw.glb")  # re-mirror on the laptop once the head is picked on it
     m, dropped = symmetry.clean(trimesh.load(str(run / "mesh.glb"), force="mesh"))
     m, sym = symmetry.symmetrize(m, head, lopsided_ok=(src / "mirror_head").exists())  # forward-facing lopsided heads
     sym["dropped_faces"] = dropped
