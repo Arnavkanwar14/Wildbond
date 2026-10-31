@@ -888,6 +888,7 @@
         "pupil": "#10180a"
       },
       "model": "/models/zaratusk.glb",
+      "forged": "/models/forged/zaratusk.glb",
       "authoring": {
         "design": "zaratusk",
         "note": "hand-built: tools/blender/designs/zaratusk.py"

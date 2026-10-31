@@ -64,7 +64,7 @@ yaw = round(yaw / (math.pi / 2)) * (math.pi / 2)  # snap to an axis (meshes come
 # ...except when the build stands at an angle (Mosstusk stood diagonally, 2026-10-30): the feet's footprint gives the
 # body's long axis, the head picks which end is the front
 foot = P[P[:, 2] < lo[2] + 0.1 * (hi[2] - lo[2]), :2]
-if len(foot) > 50:
+if len(foot) > 50 and not os.environ.get("BIND_NO_PCA"):  # a crouching biped (Zaratusk) spreads its feet sideways: PCA reads that as its length
     ax = np.linalg.svd(foot - foot.mean(0), full_matrices=False)[2][0]
     ax *= np.sign(ax @ d)
     pca = math.atan2(ax[0], -ax[1])
@@ -190,6 +190,9 @@ y0 = by + 0.35 * (tip - by)
 for i, n in enumerate(tails):
     y = y0 + (tip - y0) * i / len(tails)
     L[n] = Vector((0, y, centre_z(y)))
+if os.environ.get("BIND_TAIL_PTS"):  # a curled tail (tail_curl.py): the tail bones follow its centreline, not a straight line
+    for n, q in zip(tails, json.loads(Path(os.environ["BIND_TAIL_PTS"]).read_text())):
+        L[n] = M @ (R @ Vector((q[0], -q[2], q[1])))  # glTF -> Blender, then the same turn/scale/lift as the mesh
 L["root"] = Vector((0, 0, 0))
 
 bpy.context.view_layer.objects.active = arm
