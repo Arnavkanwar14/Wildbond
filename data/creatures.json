@@ -969,6 +969,7 @@
         "note": "hand-built: tools/blender/designs/zenithowl.py"
       },
       "model": "/models/zenithowl.glb",
+      "forged": "/models/forged/zenithowl.glb",
       "scale": 1.6
     },
     "lunavore": {
