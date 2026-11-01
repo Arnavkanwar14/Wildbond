@@ -1,102 +1,147 @@
 ﻿# mesh-forge
 
-Free, local text/image â†’ 3D mesh (`.glb`), in the spirit of Meshy / Tripo.
-Runs on a single 8 GB NVIDIA GPU.
+Turns **one picture (or a text prompt)** into a **game-ready, rigged 3D creature**, using free open-source models that run on
+your own machine. It is the pipeline that built the creatures in Wildbond (the folder above this one), in the spirit of
+Meshy and Tripo but with no subscription.
 
-- **Image â†’ 3D (default):** [Hunyuan3D-2](https://github.com/Tencent/Hunyuan3D-2) shape model: best geometry, ~3â€“5 min, ~6 GB VRAM, add `--texture` for PBR texture maps: colour, roughness and metallic (+~4 min, 4.6 GB peak)
-- **Image â†’ 3D (fast):** [TripoSR](https://github.com/VAST-AI-Research/TripoSR) (MIT), vendored in `tsr/` with Windows fixes: ~20 s, rougher, vertex colours
-- **Text â†’ image:** [SDXL-Turbo](https://huggingface.co/stabilityai/sdxl-turbo) (1 step), then the image â†’ 3D path
-- Background removal: `rembg` with BiRefNet (`birefnet-general`, MIT)
-
-## Setup (Windows, Python 3.11, NVIDIA GPU)
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+ picture / prompt
+       |
+       v
+ 1. PREPARE   cut the creature out of its background        -> prepared.png
+       |
+       v
+ 2. SHAPE     build the 3D shape (Hunyuan3D)                -> mesh.glb
+       |
+       v
+ 3. TEXTURE   paint colour + roughness + metal maps         -> mesh.glb (textured)
+       |
+       v
+ 4. FACE      repaint the head alone, at 5x the detail      -> mesh.glb (sharper face)
+       |
+       v
+ 5. GAME      shrink to ~15,000 triangles, bake the maps    -> game.glb
+       |
+       v
+ 6. RIG       add a skeleton and skin weights               -> game_rigged.glb
 ```
 
-`requirements.txt` pulls torch from the CUDA 12.8 index, which RTX 50-series (Blackwell) cards need.
-Model weights download from Hugging Face on first run (TripoSR ~1.7 GB, SDXL-Turbo ~7 GB).
+Each stage can be rerun on its own (`forge.py redo <run> --from texture|face|game|rig`), and a finished run can be edited
+(recoloured, rescaled, re-clipped, re-textured) without starting over.
 
-### Hunyuan3D-2 setup (default engine)
+## How it works, stage by stage
 
-Hunyuan's own loader downloads every weight format (~23 GB). Fetch just the two files it uses (~5.1 GB) instead:
+| # | Stage | What happens | Model / tool | Code |
+|---|---|---|---|---|
+| 0 | Text to picture (only for `text` jobs) | The prompt becomes one picture in a single step. | SDXL-Turbo | `meshforge/core.py: text_to_image` |
+| 1 | Prepare | The creature is cut out of the background and centred on a plain background. A cut-out picture with transparency is used as it is. | BiRefNet through rembg (GPU version in `_birefnet_gpu`) | `core.cut_out` |
+| 2 | Shape | By default **multi-view**: Era3D invents 6 side views so wings and tails stay attached, then Hunyuan3D-2mv builds the shape from them. `--no-multiview` uses the single picture with Hunyuan3D 2.1 instead (about 7 min faster). The mesh is cut down to `--faces` (default 100,000). | Era3D, Hunyuan3D-2mv / 2.1 | `core.image_to_mesh_hunyuan`, `bench/era3d_views.py` |
+| 3 | Texture (`--texture`) | The picture is "de-lit", the mesh is rendered from several cameras, a diffusion model paints every view so they agree, and the views are baked onto the mesh's UV map. Output: colour, roughness and metallic maps. Roughness is lifted so creatures look matte, not plastic. `--paint 2.0` is the older, colour-only model. | Hunyuan3D-Paint 2.1 | `meshforge/paint21.py`, `core.texture_mesh_pbr` |
+| 4 | Face detail (on by default with Paint 2.1) | Paint 2.1 gives the head only about 60-100 pixels per view, so faces come out soft. This pass finds the head, repaints it alone with the cropped, enlarged picture as the reference (about 5x the texels), and blends it back in at the neck. | P3-SAM head finder, Paint 2.1, Blender | `meshforge/face_detail.py`, `blender_face_merge.py` |
+| 5 | Game version (`--game [TRIS]`) | Blender, headless: rebuild the surface, cut it to the target triangle count (default 15,000), unwrap new UVs, and **bake** the high-detail colour and normals onto the small mesh. `--quads` makes an all-quad low-poly instead. | Blender | `meshforge/blender_game.py`, `core.game_asset` |
+| 6 | Rig (`--rig`) | An AI auto-rigger places a skeleton and skin weights and writes ready-made clips (idle, wing flap, tail sway). | Puppeteer | `meshforge/rig_puppeteer.py`, `blender_rig.py` |
 
-```powershell
-git clone https://github.com/Tencent/Hunyuan3D-2 third_party\Hunyuan3D-2
-.venv\Scripts\python.exe -c "from huggingface_hub import hf_hub_download as d; import os; [d('tencent/Hunyuan3D-2', f'{s}/{f}', local_dir=os.path.expanduser('~/.cache/hy3dgen/tencent/Hunyuan3D-2')) for s in ('hunyuan3d-dit-v2-0','hunyuan3d-vae-v2-0') for f in ('config.yaml','model.fp16.safetensors')]"
-```
+Only one model is on the GPU at a time, and each heavy step runs in its own process, so memory is freed between stages.
 
-### Texture setup (`--texture`, optional)
+### What you get in a run folder
 
-`--texture` uses Hunyuan3D-Paint 2.1 (PBR: albedo + metallic + roughness), run by `meshforge/paint21.py` in its own process. Peak VRAM is about 4.6 GB: the 3.9 GB UNet and DINOv2-giant stream to the GPU layer by layer. A texture takes about 3.5 minutes, plus a Blender step that writes the GLB. Setup: clone `https://github.com/Tencent/Hunyuan3D-2.1` into `third_party/Hunyuan3D-2.1`. Then `snapshot_download('tencent/Hunyuan3D-2.1', allow_patterns=['hunyuan3d-paintpbr-v2-1/*'])` and download `facebook/dinov2-giant` to `models/dinov2-giant`. Build `hy3dpaint/DifferentiableRenderer` the same way as step 4 below. It reuses the `custom_rasterizer` built there.
+| File | Stage | What it is |
+|---|---|---|
+| `input.png`, `prepared.png` | 0-1 | the picture you gave, and the cut-out used for everything else |
+| `mesh.glb` | 2-4 | the full-detail model (about 100,000 faces, textured) |
+| `preview.png` | any | a quick three-angle picture of the result |
+| `face/head.json` | 4 | where the head is (sphere centre and radius), used by later steps |
+| `game.glb` (+ colour, normal, ORM maps) | 5 | the small game model with baked textures |
+| `game_rigged.glb` | 6 | the game model with skeleton, weights and clips |
+| `status.json`, `forge.log` | all | live progress for tools and agents |
 
-Shape speed patch (Hunyuan3D-2 repo, 2026-10-27): in `hy3dgen/shapegen/models/autoencoders/volume_decoders.py`, both lines `next_points = torch.stack(nidx, dim=1)` become `next_points = torch.stack(nidx, dim=1).float()  # mesh-forge patch: int indices x int(resolution) = 0`. This turns on hierarchical shape decoding (105 s -> 9 s, same mesh). Without it, `core.load_hunyuan` logs a warning and uses the slow dense decoder.
+### Editing a finished run (`forge.py edit`)
 
-`--paint 2.0` falls back to Hunyuan3D-Paint 2.0 (colour only, 7.2 GB peak, ~5 min), which needs the steps below:
+Nothing is regenerated unless you ask. You can recolour (hue, saturation, brightness), set the height or origin, scale
+body parts by bone name, stretch a bone chain, add clips (walk, attack, roar, idle, wing flap, tail sway), or retexture
+from another picture or a text prompt (about 5-6 min). Each edit goes in `<run>/edits/<name>/`.
 
-Needs about 10 GB more disk and two compiled extensions. The build tools are free: CUDA Toolkit 12.8 and VS 2022 Build Tools (C++ workload). Peak VRAM is about 7.2 GB, so it fits 8 GB. Each texture takes about 5 minutes.
-
-1. Download weights (~10 GB). Use `snapshot_download` with `local_dir=~/.cache/hy3dgen/tencent/Hunyuan3D-2` and `allow_patterns=['hunyuan3d-delight-v2-0/*', 'hunyuan3d-paint-v2-0-turbo/*']`. Skip `hunyuan3d-paint-v2-0-turbo/unet/diffusion_pytorch_model.bin` (7.3 GB) and use the safetensors copy instead.
-2. Patch the paint UNet loader `~/.cache/hy3dgen/.../hunyuan3d-paint-v2-0-turbo/unet/modules.py` in `from_pretrained`. When the `.bin` is missing, `safetensors.torch.load_file` the `.safetensors` instead, drop keys containing `image_proj_model` or `_ip.`, then `load_state_dict(strict=True)`.
-3. Patch `hy3dgen/texgen/custom_rasterizer/lib/custom_rasterizer_kernel/rasterizer.h`. Under `#ifdef __CUDACC__`, include `<torch/types.h>` plus `<torch/csrc/autograd/generated/variable_factories.h>` instead of `<torch/extension.h>`. This works around nvcc + MSVC "'std': ambiguous symbol".
-4. Build from an x64 VS prompt (`vcvars64.bat`) with `CUDA_HOME` set to `...\CUDA\v12.8`, `TORCH_CUDA_ARCH_LIST=12.0` (RTX 50xx) and `DISTUTILS_USE_SDK=1`:
-   - `cd hy3dgen\texgen\custom_rasterizer` then `pip install --no-build-isolation .`
-   - `cd hy3dgen\texgen\differentiable_renderer` then `python setup.py build_ext --inplace`
-
-### Game asset (`--game [TRIS]`, optional)
-
-Writes `game.glb` next to `mesh.glb`. The steps are a voxel remesh, a decimate to TRIS triangles (default 15000), a Smart UV unwrap, then baking from the high-poly: a 2048 colour map, a tangent-space normal map and an ORM map (R = ambient occlusion, G = roughness estimated from curvature, B = metallic 0, the packing Unity, Unreal and glTF read). It runs in headless Blender on the CPU and takes about 45 s. It needs Blender 4.5 at `~/Blender/blender-4.5.3-windows-x64/blender.exe`, or set the `BLENDER` env var. Use it with `--texture`; without one the colour map is plain grey. Standalone: `blender -b -P meshforge/blender_game.py -- in.glb out.glb --tris 15000`.
-
-Add `--quads` for an all-quad low-poly with even edge flow, the kind riggers and modellers want, instead of the decimated triangles. Instant Meshes (`pynanoinstantmeshes`, CPU, under 1 s) builds it, then the same maps are baked onto it. To keep the face, P3-SAM part segmentation first finds the head (~2.5 min, ~6.9 GB VRAM). The head is then temporarily blown up 3x before remeshing, so it gets ~3x smaller quads and the eyes and muzzle survive. The trade-off at the same triangle budget: the rest gets coarser, so tail spikes and wing edges come out simpler than with decimation. Raise the budget (`--game 25000`) if they matter. Without P3-SAM set up, quads stay even, and the face comes out lumpy.
-
-P3-SAM setup (for `--quads`): clone `https://github.com/Tencent-Hunyuan/Hunyuan3D-Part` into `third_party/Hunyuan3D-Part`. Make a venv there and add a `.pth` file pointing at the main venv's site-packages (torch is shared, as with Era3D). Install `spconv-cu126 addict fpsample numba scikit-learn` into it. Download `p3sam/p3sam.safetensors` from `tencent/Hunyuan3D-Part` into `models/p3sam`, and `sonata.pth` from `facebook/sonata` into `models/sonata`. Licence: Tencent Hunyuan 3D-Part Community License (not valid in the EU, UK or South Korea).
-
-### Auto-rig (`--rig`, optional)
-
-With `--game`, `--rig` also writes `game_rigged.glb`: the game mesh with a skeleton and skin weights, ready to pose or animate in Blender or three.js (`SkinnedMesh`). [Puppeteer](https://github.com/Seed3D/Puppeteer) (Apache-2.0) predicts the joints (~45 s, 3 GB VRAM) and then the weights (~1 min, 6.1 GB), and Blender writes the GLB. On the fox it found 27 joints: head, both wings, arms, legs and a tail chain. Joint names are generic (`joint0`...), with no left/right labels.
-
-Setup: clone Puppeteer into `third_party/Puppeteer`. Make a venv there with a `.pth` to the main venv (as for Era3D), and install `lightning==2.2.* vtk` plus its `requirements.txt` minus flash-attn, torch_scatter and pyrender. Run its two `download.py` scripts (4 checkpoints, ~11 GB). Then make the junction `skinning/third_partys/Michelangelo` -> `skeleton/third_partys/Michelangelo`. `meshforge/rig_puppeteer.py` swaps flash-attn, torch_scatter and DDP for plain PyTorch.
-
-### Multi-view setup (`--multiview`, on by default)
-
-Era3D, a 3D-aware view generator, turns the cut-out into 6 eye-level views (0/45/90/180/270/315Â°, 512 px). Wings and tails stay attached between views. Hunyuan3D-2mv then builds the shape from your real image as the front, plus Era3D's left, back and right views. Views take about 80 s at 5.7 GB VRAM, and the shape takes about 5.5 min. On the fox this beat single-image 2.1: two clean wings, two legs and a natural tail. (MV-Adapter was used before, but its views broke wings and tails apart.)
-
-Era3D needs diffusers 0.26, so it gets its own small venv that reuses the main venv's CUDA torch through a `.pth` file:
+## Quick start
 
 ```powershell
-git clone --depth 1 https://github.com/pengHTYX/Era3D third_party\Era3D
-C:\Users\Arnav\AppData\Local\Programs\Python\Python311\python.exe -m venv third_party\Era3D\.venv
-Set-Content third_party\Era3D\.venv\Lib\site-packages\zz_main_venv.pth "$PWD\.venv\Lib\site-packages"
-third_party\Era3D\.venv\Scripts\python.exe -m pip install diffusers==0.26.0 transformers==4.37.2 huggingface_hub==0.24.6 accelerate==0.27.2 "tokenizers>=0.14,<0.16" omegaconf einops icecream
+# one picture -> shape, textures, face detail, 15k game model, rig
+.venv\Scripts\python.exe forge.py image examples\poly_fox.png --texture --game --rig
+
+# one prompt -> the same
+.venv\Scripts\python.exe forge.py text "a red wooden treasure chest" --seed 3 --texture --game
+
+# rerun only later stages of an existing run
+.venv\Scripts\python.exe forge.py redo outputs\<run> --from game --rig
 ```
 
-Then download the weights:
-- `pengHTYX/MacLab-Era3D-512-6view` (4 GB) into `models/era3d-512-6view`
-- `tencent/Hunyuan3D-2mv`: `hunyuan3d-dit-v2-mv/{config.yaml, model.fp16.safetensors}` into `~/.cache/hy3dgen/tencent/Hunyuan3D-2mv`
-
-xformers isn't needed: `bench/era3d_views.py` routes Era3D's attention through PyTorch's SDPA.
-
-To look at results in 3D, run `python bench/make_viewer.py`, then `python -m http.server 8765 --directory compare`, and open http://localhost:8765/viewer.html.
-
-## Usage
-
-```powershell
-.venv\Scripts\python.exe forge.py image examples\chair.png
-.venv\Scripts\python.exe forge.py text "a red wooden treasure chest" --seed 3
-```
-
-Each run creates `outputs/<timestamp>_<name>/` containing `input.png`, `prepared.png`, `mesh.glb` and `preview.png`.
-Progress goes to stderr. The last stdout line is JSON, so scripts and AI agents can parse it:
+Progress goes to stderr. The last stdout line is JSON, so scripts and AI agents can read the result:
 
 ```json
 {"ok": true, "glb": "...mesh.glb", "preview": "...preview.png", "vertices": 42076, "faces": 84156, "seconds": 23.6}
 ```
 
-Options: `--engine hunyuan|triposr` (default hunyuan), `--faces N` (hunyuan, default 100000), `--texture` (hunyuan, PBR texture maps, see Texture setup), `--paint 2.1|2.0` (texture model, default 2.1), `--multiview/--no-multiview` (hunyuan, generates side/back views first, on by default, see Multi-view setup), `--game [TRIS]` (also writes a low-poly `game.glb` with baked maps, see Game asset), `--quads` (all-quad game mesh), `--rig` (rigged game_rigged.glb, see Auto-rig), `--res` (triposr marching-cubes resolution, default 256), `--seed` (text only), `--out DIR`, `--no-preview`.
+Setup, every flag and the weight downloads are in **[docs/SETUP.md](docs/SETUP.md)**.
 
-## Notes
+### Commands and main options
 
-- Only one model sits on the GPU at a time: SDXL-Turbo is unloaded before TripoSR loads.
-- Licenses: TripoSR is MIT (see `tsr/LICENSE`). SDXL-Turbo uses the Stability AI Community License. Hunyuan3D-2 uses the Tencent Hunyuan 3D 2.0 Community License: commercial use is allowed, Tencent claims no rights in outputs, but it is not licensed in the EU, UK or South Korea, and products with over 1M monthly users need a separate licence. Era3D code is AGPL-3.0: fine for this local tool, but check before shipping it inside a product.
-- Roadmap: see `PLAN.md`.
+| Command | What it does |
+|---|---|
+| `image <path>` | picture to 3D |
+| `text "<prompt>"` | prompt to picture to 3D |
+| `redo <run> --from texture\|face\|game\|rig` | rerun later stages in place |
+| `edit <run>` | recolour, rescale, re-clip or retexture a finished run |
+
+| Option | Meaning |
+|---|---|
+| `--engine hunyuan\|triposr` | Hunyuan3D (best, minutes) or TripoSR (fast, rough, about 20 s) |
+| `--shape 2.1\|2.0` | Hunyuan shape model version |
+| `--multiview` / `--no-multiview` | Era3D side views on (default) or single picture |
+| `--faces N` | face budget of the full-detail mesh (default 100,000) |
+| `--texture`, `--paint 2.1\|2.0` | paint the maps, and with which model |
+| `--face-detail` / `--no-face-detail` | the head repaint (default on, about 4 min) |
+| `--game [TRIS]`, `--quads` | small game model, optionally all-quad |
+| `--rig` | skeleton and skin weights (needs `--game`) |
+| `--out`, `--run-dir`, `--no-preview` | where to write, and skip the preview image |
+
+### Tuning the paint step with environment variables
+
+Used by the Kaggle runs (see below). Set before starting `forge.py`:
+
+| Variable | Effect |
+|---|---|
+| `MESHFORGE_PAINT_VIEWS` | number of paint cameras (6 default, 9 adds views that reach under the body) |
+| `MESHFORGE_PAINT_RES` | paint resolution per view (768 is sharper but needs a 16 GB GPU) |
+| `MESHFORGE_PAINT_SEED` | seed for the paint, so you can try several looks of the same shape |
+| `MESHFORGE_MAX_FACES` | keep more faces through the paint step (shape step default is 100,000) |
+| `MESHFORGE` | the folder the scripts should treat as mesh-forge |
+
+## Use from an AI agent
+
+`mcp_server.py` is an MCP server, so a Claude session can start jobs, watch `status.json` and fetch results without
+loading any model itself. Each job is a separate `forge.py` process, so a job keeps running if the session ends. Details
+in **[docs/agent.md](docs/agent.md)**.
+
+## Running on Kaggle
+
+Wildbond's `tools/kaggle/` runs this same pipeline on Kaggle's free GPUs (`forge_creature.py` is the entry point). It adds
+per-creature settings: several paint seeds, more paint views, a head position hint, and fixes such as mirroring one
+side's paint onto the other.
+
+## Hardware
+
+Built for a single 8 GB NVIDIA GPU (tested on an RTX 5060 laptop). Rough local times: shape 3-5 min, texture +3 min,
+face detail +4 min, game version under 1 min, rig +1.6 min. Heavy or repeated jobs are better on Kaggle's 16 GB cards.
+
+## Licences
+
+The code in this folder is a snapshot of a personal project; check each model before shipping a game with its output.
+
+- **TripoSR** (vendored in `tsr/`): MIT.
+- **SDXL-Turbo**: Stability AI Community License.
+- **Hunyuan3D 2.x** (shape and paint): Tencent's community licence. Commercial use is allowed and Tencent claims no rights
+  in the outputs, but it **does not cover the EU, UK and South Korea**, and outputs may not be used to train other AI models.
+- **Era3D, BiRefNet, Puppeteer, Blender**: see their own repositories.
+
+## Roadmap
+
+See [PLAN.md](PLAN.md).
