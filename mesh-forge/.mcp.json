@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "rea": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "rea-agents@6.7.0", "--mcp"]
+    },
+    "mesh-forge": {
+      "command": "C:\\Users\\Arnav\\Projects\\mesh-forge\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\Users\\Arnav\\Projects\\mesh-forge\\mcp_server.py"]
+    }
+  }
+}

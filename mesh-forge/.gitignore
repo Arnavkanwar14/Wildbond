@@ -1,0 +1,9 @@
+.venv/
+outputs/
+__pycache__/
+*.pyc
+*.glb
+.env
+third_party/
+compare/
+models/
