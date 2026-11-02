@@ -28,10 +28,13 @@ PICKS = {
     "rillfin": (.82, .33, .17), "fossegrim": (.88, .12, .10), "mirebloom": (.50, .35, .30),
     "lotusage": (.50, .35, .30), "pebblehorn": (.32, .48, .20), "monocrag": (.82, .42, .15),
     "cragmaw": (.85, .38, .14), "lindmaw": (.85, .33, .14),
+    # moth redo (v2 boards, 2026-11-02)
+    "emberfly": (.40, .60, .20), "obakandle": (.50, .38, .25), "hollowmoth": (.50, .32, .25),
+    "oneirmoth": (.50, .30, .15),
 }
 # spikes, crests, filaments and beards: 100k faces went into Zenithowl's spikes and left its face faceted (recipe)
 SPIKY = {"thistlewisp", "galeclock", "ringelder", "bramblehog", "briarwarden", "fossegrim", "monocrag", "cragmaw",
-         "lindmaw"}
+         "lindmaw", "obakandle", "oneirmoth"}
 
 
 def main():

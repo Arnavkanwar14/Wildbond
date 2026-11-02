@@ -146,7 +146,10 @@ two were suggested, the first was taken. Approved files: assets/concepts/<id>.pn
 | Monocrag | monocrag_t2i **A11** | PASS (several horns, not one great horn) |
 | Cragmaw | cragmaw_t2i **A11** | PASS |
 | Lindmaw | lindmaw_t2i **B11** | PASS |
-| Emberfly, Obakandle, Hollowmoth, Oneirmoth | **redo** | the signature (lantern, mask) was lost, or the moth turned humanoid |
+| Emberfly | emberfly_v2 **C64** (round 2) | PASS: round fuzzy body, glowing lantern belly |
+| Obakandle | obakandle_v2 **D64** (round 2) | PASS: paper-lantern body with a grin and flame wings (two eyes, not one) |
+| Hollowmoth | hollowmoth_v2 **B37** (round 2) | PASS: pale round mask body, dark blue wings (design said dark body) |
+| Oneirmoth | oneirmoth_v2 **B37** (round 2) | PASS: same family as Hollowmoth B37, taller, plume crest |
 
 What round 1 taught (use it for the redo and for later boards):
 - A colour word for a small part spreads to the whole body: "pink gill frills" and "pink flower" turned Rillfin,
@@ -156,3 +159,7 @@ What round 1 taught (use it for the redo and for later boards):
 - Stone and armour words ("plates", "armored") bring back the faceted low-poly look Arnav rejected: add
   "smooth rounded" next to them.
 - Lily pads and pedestals: SDXL stands creatures on them. Say "lily pad worn as a hat" and keep "no base".
+
+Round 2 (moths, tools/concepts/<id>_v2.json): leading with the moth plan's shape ("round fuzzy body, four wings, no
+arms, hovering") brought the lanterns back. Pink still crept into the right-hand column with no pink in any prompt,
+so "lilac" and "pale" read as pink to SDXL. Rishabh approved Claude's four suggestions ("they look cool").
