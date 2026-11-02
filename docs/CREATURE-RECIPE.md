@@ -84,6 +84,10 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 
 ---
 
+- **"On its feet" applies to walking plans only (2026-11-02).** The gate checks for separate legs because the walk
+  cycle moves them. Puff (hovers, no legs) and mushroom (6 cm stub legs) plans skip it: Thistlewisp B64 and Ringelder
+  A64 failed it on a round base and still go to the forge. Moths hover too, so the same waiver applies to them.
+
 ## Mistakes and fixes (what went wrong → what fixed it → what to do from the start)
 
 | Problem | Wrong / tried | What worked | Do from the start |

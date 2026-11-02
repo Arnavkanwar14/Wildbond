@@ -124,3 +124,35 @@ for cinderlet, embercoil (the standing version), scaldrin, tuskit and zephling.
   assets/concepts/zenithowl_v2.png. Zaratusk = zaratusk_t2i **C37**, with the right half mirrored onto the left ("use
   this side ... if similarity needed on other side") and the forest bits inside the horn loop cleared:
   assets/concepts/zaratusk_v2.png. Both forged on Kaggle (kernel_finals2).
+
+## Wild roster (round 1, 2026-11-02)
+Boards: tools/concepts/<id>_t2i.json, rendered on Kaggle with tools/kaggle/make_concepts_notebook.py (Rishabh's account,
+rishabhgarg202/wildbond-concepts). Rishabh approved Claude's suggested pick on every board ("all are approved"); where
+two were suggested, the first was taken. Approved files: assets/concepts/<id>.png, _rgba.png, _forge.png.
+
+| Creature | Pick | Forge gate |
+|---|---|---|
+| Thistlewisp | thistlewisp_t2i **B64** | on-its-feet waived (puff plan hovers, no walk legs) |
+| Galeclock | galeclock_t2i **B11** | WARN: one small detached part |
+| Glowcap | glowcap_t2i **A64** | PASS |
+| Ringelder | ringelder_t2i **A64** | on-its-feet waived (mushroom plan: 6 cm stub legs) |
+| Bramblehog | bramblehog_t2i **C37** | PASS |
+| Briarwarden | briarwarden_t2i **B64** | PASS |
+| Rillfin | rillfin_t2i **C37** | PASS |
+| Fossegrim | fossegrim_t2i **C37** | PASS |
+| Mirebloom | mirebloom_t2i **B37** | PASS |
+| Lotusage | lotusage_t2i **C37** | PASS |
+| Pebblehorn | pebblehorn_t2i **D64** | PASS (red horns, off the grey palette) |
+| Monocrag | monocrag_t2i **A11** | PASS (several horns, not one great horn) |
+| Cragmaw | cragmaw_t2i **A11** | PASS |
+| Lindmaw | lindmaw_t2i **B11** | PASS |
+| Emberfly, Obakandle, Hollowmoth, Oneirmoth | **redo** | the signature (lantern, mask) was lost, or the moth turned humanoid |
+
+What round 1 taught (use it for the redo and for later boards):
+- A colour word for a small part spreads to the whole body: "pink gill frills" and "pink flower" turned Rillfin,
+  Fossegrim, Mirebloom and Lotusage pink. Name small parts by shape and leave their colour out, or say "small".
+- "Moth spirit" with a mask face drifts into tall humanoid fairies; "moth" alone drifts into bees and butterflies.
+  The moth plan needs "round fuzzy body, four wings, no arms, no legs visible" up front.
+- Stone and armour words ("plates", "armored") bring back the faceted low-poly look Arnav rejected: add
+  "smooth rounded" next to them.
+- Lily pads and pedestals: SDXL stands creatures on them. Say "lily pad worn as a hat" and keep "no base".
