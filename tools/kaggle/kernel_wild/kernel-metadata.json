@@ -1,0 +1,16 @@
+{
+ "id": "rishabhgarg202/wildbond-wild-forge",
+ "title": "wildbond-wild-forge",
+ "code_file": "forge_full.ipynb",
+ "language": "python",
+ "kernel_type": "notebook",
+ "is_private": true,
+ "enable_gpu": true,
+ "enable_internet": true,
+ "machine_shape": "NvidiaTeslaT4",
+ "dataset_sources": [
+  "rishabhgarg202/wildbond-wild-kit"
+ ],
+ "competition_sources": [],
+ "kernel_sources": []
+}

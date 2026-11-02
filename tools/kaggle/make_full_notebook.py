@@ -3,6 +3,7 @@
 # a time (one per T4). The laptop only rigs afterwards (Arnav, 2026-10-29: "do most on kaggle", "same quality").
 #   python tools/kaggle/make_full_notebook.py airadon salamagnus     (creatures alternate between GPU 0 and 1)
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -160,7 +161,7 @@ nb = {"nbformat": 4, "nbformat_minor": 5,
                    "language_info": {"name": "python"}},
       "cells": [{"cell_type": "markdown" if k == "md" else "code", "metadata": {}, "source": src,
                  **({} if k == "md" else {"outputs": [], "execution_count": None})} for k, src in CELLS]}
-out = Path(__file__).with_name("kernel_full") / "forge_full.ipynb"
+out = Path(__file__).with_name(os.environ.get("NB_DIR", "kernel_full")) / "forge_full.ipynb"  # NB_DIR: another kernel folder
 out.parent.mkdir(exist_ok=True)
 out.write_text(json.dumps(nb, indent=1), encoding="utf-8")
 print(out)
