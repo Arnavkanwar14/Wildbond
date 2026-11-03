@@ -112,7 +112,13 @@ def symmetrize(mesh, head=None, lopsided_ok=False):
     keep = halves[s]
     b = keep.copy()
     b.apply_transform(trimesh.transformations.reflection_matrix([c, 0, 0], [1, 0, 0]))
-    b.invert()  # reflection flips winding
+    # A reflection flips the winding, but trimesh's apply_transform already flips the faces back when the matrix has
+    # a negative determinant. An unconditional invert() here turned the mirrored half inside out (2026-11-03: 9 wild
+    # creatures painted half black, and Galefang's "camo" hidden side was this too). Compare with the kept half's
+    # reflected normals instead, so it is right whichever way trimesh behaves.
+    want = keep.face_normals * np.array([-1.0, 1.0, 1.0])
+    if float((b.face_normals * want).sum(1).mean()) < 0:
+        b.invert()
     out = trimesh.util.concatenate([keep, b])
     out.merge_vertices()
     smooth_seam(out, c)

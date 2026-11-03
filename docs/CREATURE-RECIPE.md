@@ -115,6 +115,8 @@ Best long-term fix: **make concepts as front/side/back sheets from the start** (
 | Faceted, smeared face on a spiky creature | 100k-face cap spent on spikes/feathers (Zenithowl head: 613 tris) | `MESHFORGE_MAX_FACES=250000`, same seed | check head triangle count (≥ ~5k in the head sphere) before painting |
 | Called a face "landed" from the body row | sheet label for the next creature sat under the head row | look at the head row of each creature itself | judge faces only from head close-ups |
 | Hidden side painted as camo, face split down the middle (Galefang s1, 2026-10-30) | paint seeds, 100k faces (helped little) | `mirror_paint.py` keeps the side the concept shows (+x for Galefang) | mirror the paint on every mirrored shape |
+| Mirrored half painted wrong / rendered black (9 wild creatures, 2026-11-03; also Galefang's "camo" side) | `mirror_paint.py` after the fact | `symmetry.symmetrize` called `b.invert()` after a reflection, but trimesh's `apply_transform` already re-flips faces for a negative-determinant matrix, so the copy came out inside out; Paint 2.1 then painted it from behind and the game bake got inward normals. Now it inverts only if the copy's normals disagree with the kept half's reflected normals | check both halves of a mirrored mesh face outward before paint |
+| Head pick hit no vertex: run fails at `forge_creature.py` head sphere (Cragmaw, 2026-11-03) | concept-space pick on a 3/4 concept | Hunyuan 2.1 turns the body to face +z; pick on the mesh front (`mesh.glb` from the failed run) | pick heads on the mesh front for every side-on concept |
 | `prep_inputs.py` would restore bad views | — | CONCEPT_ONLY list | keep per-creature source decisions in code, not memory |
 
 ---

@@ -20,6 +20,8 @@ HERE = Path(__file__).resolve().parent
 C = ROOT / "assets" / "concepts"
 MF = ROOT / "mesh-forge"
 
+# Cragmaw was re-picked on its mesh (2026-11-03): Hunyuan 2.1 turned the 3/4 concept to face +z, so the concept-
+# space pick (.85, .38) landed on no vertex and the run failed. Pick on the mesh front when a concept is side-on.
 # head picked by eye on each cut-out (u, v = centre as a fraction of the alpha bounds, r = radius as a fraction of
 # their width), covering eyes + brow + snout (recipe: a tiny pick on the muzzle gave Duskmaw blob eyes)
 PICKS = {
@@ -27,7 +29,7 @@ PICKS = {
     "ringelder": (.50, .45, .32), "bramblehog": (.50, .28, .32), "briarwarden": (.38, .42, .25),
     "rillfin": (.82, .33, .17), "fossegrim": (.88, .12, .10), "mirebloom": (.50, .35, .30),
     "lotusage": (.50, .35, .30), "pebblehorn": (.32, .48, .20), "monocrag": (.82, .42, .15),
-    "cragmaw": (.85, .38, .14), "lindmaw": (.85, .33, .14),
+    "cragmaw": (.50, .45, .17), "lindmaw": (.85, .33, .14),
     # moth redo (v2 boards, 2026-11-02)
     "emberfly": (.40, .60, .20), "obakandle": (.50, .38, .25), "hollowmoth": (.50, .32, .25),
     "oneirmoth": (.50, .30, .15),
