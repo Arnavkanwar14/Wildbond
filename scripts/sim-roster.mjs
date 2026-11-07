@@ -9,6 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { Roster } from '../src/game/monster.js';
 import { Battle } from '../src/battle/engine.js';
+import { drive as play, pick } from './sim-play.mjs';
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), 'utf8'));
 const designs = { ...load('creatures').species, ...load('creatures-wild').species };
@@ -48,19 +49,8 @@ function duel(a, b, level) {
 
 function fight(a, b, level, foeLevel = level) {
   const battle = new Battle({ roster, rules, party: [roster.create(a, level)], foes: [roster.create(b, foeLevel)], rng, cards: 0, wild: true, canFlee: false });
-  const drive = (gen) => {
-    let step = gen.next();
-    while (!step.done) {
-      const ev = step.value;
-      step = gen.next(ev.type === 'timing' ? (rng() < 0.5 ? 'resonant' : 'plain') : ev.type === 'choose-replacement' ? ev.options[0].index : undefined);
-    }
-  };
-  drive(battle.start());
-  while (!battle.over && battle.turns < 60) {
-    const o = battle.options();
-    const best = [...o.moves].sort((x, y) => y.power * y.multiplier - x.power * x.multiplier)[0];
-    drive(battle.turn({ kind: 'move', moveId: (rng() < 0.8 ? best : o.moves[Math.floor(rng() * o.moves.length)]).id }));
-  }
+  play(battle.start(), rng);
+  while (!battle.over && battle.turns < 60) play(battle.turn(pick(battle, rng, rules.stab)), rng);
   return { won: battle.result === 'win', turns: battle.turns };
 }
 
@@ -161,7 +151,7 @@ for (const lead of ['cinderlet', 'tuskit', 'zephling']) {
   // zephling is the fast starter and the guardian is slow, so it sits high by design; 6 points
   // of boss HP swings these rates by 13, so tune in steps of 2-3.
   const shown = Math.round(rateVs * 100);   // compare what we print, or 39.96% fails as '40%'
-  if (shown < 40 || shown > 88) problems.push(`${lead} vs vaelgrim: ${pct(rateVs)} (want 40-88%)`);
+  if (shown < 55 || shown > 80) problems.push(`${lead} vs vaelgrim: ${pct(rateVs)} (want 55-80%, docs/BATTLE-PLAN.md)`);
 }
 
 // --- 5. type chart ---------------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 {
-  "_comment": "Base stats per species (names and types live with the designs in creatures*.json). Stats grow as floor(2 * base * level / 100) + 5 (data/progression.json). catchRate 0-255 feeds the Godot catch formula; xpYield sets the reward. learnset is [level, move]; a creature knows its latest four. surge is the signature move unlocked at full Bond.",
+  "_comment": "Base stats per species (names and types live with the designs in creatures*.json). Stats grow as floor(2 * base * level / 100) + 5 (data/progression.json). catchRate 0-255 feeds the Godot catch formula; xpYield sets the reward. learnset is [level, move]; a creature knows its latest four. surge is the signature move unlocked at full Bond. 2026-11-07 (docs/BATTLE-PLAN.md): support moves added per line; zephling loses its early Shade Bite (void beat the guardian), cinderlet gets Mud Kick at 4 against water; zephling atk 60->57, thermarch atk 96->100.",
   "cinderlet": {
     "hp": 45,
     "atk": 62,
@@ -18,8 +18,12 @@
         "ember"
       ],
       [
-        5,
-        "quick-jab"
+        4,
+        "mud-kick"
+      ],
+      [
+        7,
+        "kindle"
       ],
       [
         9,
@@ -65,6 +69,10 @@
         "rock-butt"
       ],
       [
+        11,
+        "stone-skin"
+      ],
+      [
         13,
         "quake-stomp"
       ],
@@ -80,7 +88,7 @@
   },
   "zephling": {
     "hp": 50,
-    "atk": 60,
+    "atk": 57,
     "def": 44,
     "spd": 70,
     "catchRate": 45,
@@ -105,7 +113,7 @@
       ],
       [
         11,
-        "shade-bite"
+        "updraft"
       ],
       [
         13,
@@ -143,6 +151,10 @@
         "cinder-rain"
       ],
       [
+        15,
+        "kindle"
+      ],
+      [
         16,
         "headbutt"
       ],
@@ -176,6 +188,10 @@
       [
         14,
         "rill-surge"
+      ],
+      [
+        15,
+        "mist-veil"
       ],
       [
         16,
@@ -217,6 +233,10 @@
         "duststorm"
       ],
       [
+        15,
+        "stone-skin"
+      ],
+      [
         16,
         "headbutt"
       ],
@@ -242,6 +262,10 @@
       [
         14,
         "thorn-snare"
+      ],
+      [
+        15,
+        "photosynth"
       ],
       [
         16,
@@ -279,6 +303,10 @@
         "gale-fang"
       ],
       [
+        15,
+        "updraft"
+      ],
+      [
         16,
         "headbutt"
       ],
@@ -308,6 +336,10 @@
       [
         14,
         "hollow-wail"
+      ],
+      [
+        15,
+        "dread-gaze"
       ],
       [
         16,
@@ -426,6 +458,10 @@
         "rill-surge"
       ],
       [
+        8,
+        "mist-veil"
+      ],
+      [
         16,
         "headbutt"
       ]
@@ -450,6 +486,10 @@
       [
         6,
         "thorn-snare"
+      ],
+      [
+        8,
+        "photosynth"
       ],
       [
         16,
@@ -504,6 +544,10 @@
         "hollow-wail"
       ],
       [
+        10,
+        "dread-gaze"
+      ],
+      [
         16,
         "headbutt"
       ]
@@ -530,6 +574,10 @@
         "lumen-pulse"
       ],
       [
+        10,
+        "mending-glow"
+      ],
+      [
         16,
         "headbutt"
       ]
@@ -554,6 +602,10 @@
       [
         10,
         "quake-stomp"
+      ],
+      [
+        12,
+        "war-cry"
       ],
       [
         16,
@@ -632,7 +684,7 @@
   },
   "thermarch": {
     "hp": 92,
-    "atk": 96,
+    "atk": 100,
     "def": 84,
     "spd": 94,
     "catchRate": 45,

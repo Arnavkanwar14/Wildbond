@@ -18,6 +18,18 @@ export function gradePress(ms, ring) {
   return 'plain';
 }
 
+/** A move's ring clock: real ms since the ring appeared → ms on the standard ring (scaled, a feint's pause held). */
+export function ringClock(ms, speed = {}) {
+  let t = ms;
+  if (speed.hold) t = ms < speed.holdAt ? ms : ms < speed.holdAt + speed.hold ? speed.holdAt : ms - speed.hold;
+  return t / (speed.scale ?? 1);
+}
+/** The inverse: ms on the standard ring → real ms since the ring appeared. */
+export function ringRaw(t, speed = {}) {
+  const ms = t * (speed.scale ?? 1);
+  return speed.hold && ms >= speed.holdAt ? ms + speed.hold : ms;
+}
+
 export const strikeMultiplier = (grade, rules) => rules.strike[grade] ?? 1;
 export const braceReduction = (grade, rules) => rules.brace[grade] ?? 0;
 export const sealMultiplier = (grade, rules) => rules.seal[grade] ?? 1;

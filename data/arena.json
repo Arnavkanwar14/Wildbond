@@ -320,6 +320,26 @@
     "choosePath": "{name} has earned more than one path. Which does it become?",
     "pathHeading": "Choose a path",
     "evolved": "{from} became {to}!",
+    "parried": "{name} parried it!",
+    "counter": "{name} strikes back!",
+    "broken": "{name} is Broken! It loses its next action.",
+    "brokenSkip": "{name} is Broken and cannot act!",
+    "stageUp": "{name}'s {stat} rose!",
+    "stageDown": "{name}'s {stat} fell!",
+    "stageMax": "{name}'s {stat} won't go any further.",
+    "healed": "{name} recovered {amount} HP.",
+    "noFocus": "Not enough Focus",
+    "statNames": {
+      "atk": "attack",
+      "def": "defence"
+    },
+    "ringNames": {
+      "fast": "Quick",
+      "normal": "",
+      "slow": "Heavy",
+      "feint": "Feint"
+    },
+    "supportTag": "Support",
     "grades": {
       "strike": {
         "perfect": "Perfect!",
@@ -328,8 +348,8 @@
         "plain": ""
       },
       "brace": {
-        "perfect": "Perfect guard!",
-        "resonant": "Guarded",
+        "perfect": "Parry!",
+        "resonant": "Dodge",
         "early": "Too early",
         "plain": ""
       },

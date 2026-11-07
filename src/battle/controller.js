@@ -8,7 +8,7 @@ import * as THREE from 'three/webgpu';
 import beh from '../../data/behaviour.json';
 import motion from '../../data/motion.json';
 import { Battle } from './engine.js';
-import { gradePress } from './formulas.js';
+import { gradePress, ringClock, ringRaw } from './formulas.js';
 import { roster, rules, stage, progression } from './data.js';
 import { Arena } from './arena.js';
 import { Vfx } from './vfx.js';
@@ -240,7 +240,7 @@ export class BattleMode {
   render(frameDt) {
     if (!this.active || !this.arena.spots) return;
     this.arena.render(frameDt);
-    if (this.ring) this.ui.drawRing(this.ringElapsed(), this.arena.screen(this.arena.point(this.ring.target, 0.55)));
+    if (this.ring) this.ui.drawRing(ringClock(this.ringElapsed(), this.ring.speed), this.arena.screen(this.arena.point(this.ring.target, 0.55)));
   }
 
   // --- timing rings ----------------------------------------------------------------------------
@@ -254,7 +254,7 @@ export class BattleMode {
     return new Promise((resolve) => {
       this.ring = {
         role: ev.role, target: ev.target, startWall: performance.now(), startClock: this.clock,
-        pressMs: null, grade: null, resolveAt: null, resolve,
+        pressMs: null, grade: null, resolveAt: null, resolve, speed: ev.speed || {},
       };
       this.ui.showRing(ev.role);
     });
@@ -263,24 +263,27 @@ export class BattleMode {
   updateRing(input) {
     const r = this.ring;
     const ring = rules.ring;
+    // Real ms since the ring appeared; t is the same moment on the standard ring (a move's speed
+    // stretches it, a feint holds it still), which is what the windows are measured on.
     const elapsed = this.ringElapsed();
+    const t = ringClock(elapsed, r.speed);
     if (r.pressMs === null) {
       let pressAt = null;
       if (this.autoGrade) {
         const at = { perfect: ring.impactMs, resonant: ring.resonant[0] + 10, early: ring.earliestPress / 2 }[this.autoGrade];
-        if (at !== undefined && elapsed >= at) pressAt = r.startWall + at;
+        if (at !== undefined && t >= at) pressAt = r.startWall + ringRaw(at, r.speed);
       } else if (input.pressed('resonate')) {
         pressAt = input.pressedAt('resonate') ?? performance.now();
       }
       if (pressAt !== null) {
         r.pressMs = Math.max(0, pressAt - r.startWall);
-        r.grade = gradePress(r.pressMs, ring);
+        r.grade = gradePress(ringClock(r.pressMs, r.speed), ring);
         // A good press lands now; anything else lands when the ring closes.
-        r.resolveAt = r.grade === 'perfect' || r.grade === 'resonant' ? r.pressMs : Math.max(r.pressMs, ring.impactMs);
+        r.resolveAt = r.grade === 'perfect' || r.grade === 'resonant' ? r.pressMs : Math.max(r.pressMs, ringRaw(ring.impactMs, r.speed));
         this.onPress(r);
       }
     }
-    if (r.resolveAt === null && elapsed >= ring.resonant[1]) {
+    if (r.resolveAt === null && t >= ring.resonant[1]) {
       r.grade = 'plain';
       r.resolveAt = elapsed;
     }
@@ -360,7 +363,7 @@ export class BattleMode {
         return undefined;
 
       case 'timing': {
-        const impact = rules.ring.impactMs / 1000;
+        const impact = ringRaw(rules.ring.impactMs, ev.speed) / 1000;
         if (ev.role === 'seal') {
           this.game.player.anim.play('throw', { force: true });
           sfx.play('throw');
@@ -396,7 +399,8 @@ export class BattleMode {
         else if (ev.multiplier < 1) sfx.play('weak', { delay: 0.06 });
         ui.refresh(b);
         ui.floater(arena.screen(arena.point(ev.side, 1.1)), ev.amount, ev);
-        const notes = [ev.crit && T.crit, ev.multiplier > 1 && T.strong, ev.multiplier < 1 && T.weak].filter(Boolean);
+        const notes = ev.parry ? [fill(T.parried, { name: nameOf(ev.side) })]
+          : [ev.crit && T.crit, ev.multiplier > 1 && T.strong, ev.multiplier < 1 && T.weak].filter(Boolean);
         if (notes.length) ui.message(notes.join(' '));
         await this.beat(timing.hit);
         return undefined;
@@ -596,6 +600,60 @@ export class BattleMode {
         await this.beat(timing.message * 1.5);
         return undefined;
       }
+
+      case 'focus':
+      case 'break-fill':
+        ui.refresh(b);
+        return undefined;
+
+      case 'break':
+        ui.refresh(b);
+        vfx.burst(arena.point('foe', 0.6), 'bond', P.counts.bond * 2);
+        arena.punch(stage.camera.punchCrit);
+        sfx.play('strong');
+        ui.message(fill(T.broken, { name: nameOf('foe') }));
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'broken-skip':
+        ui.setIntent(null);
+        ui.refresh(b);
+        arena.play(ev.side, 'hit');
+        ui.message(fill(T.brokenSkip, { name: nameOf(ev.side) }));
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'counter': {
+        const at = arena.point(ev.side, 0.55);
+        arena.play(ev.by, 'attack');
+        arena.play(ev.side, 'hit');
+        arena.punch(stage.camera.punch);
+        vfx.burst(at, ev.moveType, P.counts.resonant ?? P.counts.plain);
+        vfx.flashAt(at, stage.typeColors[ev.moveType]);
+        sfx.play('hit', { gain: 0.8 });
+        ui.refresh(b);
+        ui.floater(arena.screen(arena.point(ev.side, 1.1)), ev.amount, { role: 'strike', grade: 'resonant' });
+        ui.message(fill(T.counter, { name: nameOf(ev.by) }));
+        await this.beat(timing.hit);
+        return undefined;
+      }
+
+      case 'stage':
+        ui.refresh(b);
+        vfx.burst(arena.point(ev.side, 0.5), ev.moveType, P.counts.status);
+        sfx.play('status');
+        ui.message(ev.by ? fill(ev.by > 0 ? T.stageUp : T.stageDown, { name: nameOf(ev.side), stat: T.statNames[ev.stat] })
+          : fill(T.stageMax, { name: nameOf(ev.side), stat: T.statNames[ev.stat] }));
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'heal':
+        ui.refresh(b);
+        vfx.burst(arena.point(ev.side, 0.5), 'heal', P.counts.status);
+        sfx.play('status');
+        ui.message(fill(T.healed, { name: nameOf(ev.side), amount: ev.amount }));
+        await this.beat(timing.message);
+        return undefined;
 
       case 'invalid':
         console.warn('[battle] invalid action:', ev.reason);

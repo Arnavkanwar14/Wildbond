@@ -1,13 +1,13 @@
 // Balance sim (HANDOFF G3): node scripts/sim-battles.mjs
 // Runs the real battle engine in Node. Every starter meets every wild species at parity (the wild
-// species' zone level, both sides the same level), 200 fights per matchup; timing is random with
-// half the rings Resonant and half plain. The player picks its strongest move against the foe most
-// of the time. Targets: median turns 3-5 per matchup (2 allowed when the starter is super
+// species' zone level, both sides the same level), 200 fights per matchup; timing and move choice
+// are an average player (scripts/sim-play.mjs). Targets: median turns 3-5 per matchup (2 allowed when the starter is super
 // effective), no wild species winning over 65%.
 // Then the Guardian: a party of three at `GUARDIAN_PARTY_LEVEL` against Vaelgrim with its phases.
 import { readFileSync } from 'node:fs';
 import { Roster } from '../src/game/monster.js';
 import { Battle } from '../src/battle/engine.js';
+import { drive as play, pick } from './sim-play.mjs';
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), 'utf8'));
 const rules = load('battle');
@@ -25,7 +25,6 @@ const roster = new Roster({
 const FIGHTS = 200;
 const STARTERS = ['cinderlet', 'tuskit', 'zephling'];
 const GUARDIAN_PARTY_LEVEL = Number(process.env.GUARDIAN_PARTY_LEVEL || 13);
-const RESONANT = Number(process.env.RESONANT || 0.5);
 
 function mulberry32(seed) {
   let t = seed >>> 0;
@@ -40,23 +39,8 @@ function mulberry32(seed) {
 /** One fight to the end. Returns { won, turns }. */
 function fight(party, foes, rng, extra = {}) {
   const b = new Battle({ roster, rules, party, foes, rng, cards: 0, wild: true, canFlee: false, ...extra });
-  const drive = (gen) => {
-    let step = gen.next();
-    while (!step.done) {
-      const ev = step.value;
-      let answer;
-      if (ev.type === 'timing') answer = rng() < RESONANT ? 'resonant' : 'plain';
-      else if (ev.type === 'choose-replacement') answer = ev.options[0].index;
-      step = gen.next(answer);
-    }
-  };
-  drive(b.start());
-  while (!b.over && b.turns < 60) {
-    const o = b.options();
-    const best = [...o.moves].sort((x, y) => y.power * y.multiplier - x.power * x.multiplier)[0];
-    const pick = rng() < 0.8 ? best : o.moves[Math.floor(rng() * o.moves.length)];
-    drive(b.turn({ kind: 'move', moveId: pick.id }));
-  }
+  play(b.start(), rng);
+  while (!b.over && b.turns < 60) play(b.turn(pick(b, rng, rules.stab)), rng);
   return { won: b.result === 'win', turns: b.turns };
 }
 
@@ -85,8 +69,9 @@ for (const [wild, level] of Object.entries(wildLevels)) {
       turns.push(r.turns);
     }
     const m = median(turns);
-    // A super-effective starter ending it in 2 turns is the reward for reading types, not a flaw.
-    const strong = roster.typeMultiplier(roster.species(starter).type, roster.species(wild).type) > 1;
+    // A starter with a super-effective move ending it in 2 turns is the reward for reading types, not a flaw.
+    const strong = [roster.species(starter).type, ...roster.movesAt(starter, level).map((id) => roster.move(id).type)]
+      .some((type) => roster.typeMultiplier(type, roster.species(wild).type) > 1);
     if (m > 5 || (m < 3 && !strong)) problems.push(`${starter} vs ${wild} (Lv ${level}): median ${m} turns`);
     return `${pct(wins / FIGHTS)} win, ${m} turns`.padEnd(18);
   });

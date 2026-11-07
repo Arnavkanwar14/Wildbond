@@ -114,8 +114,13 @@ export class Arena {
       foe: this.ground(centre.clone().addScaledVector(axis, this.gap / 2)),
     };
     this.centre = this.spots.ally.clone().lerp(this.spots.foe, 0.5);
-    // Behind the ally and away from the camera, so the apprentice never blocks the fight.
-    this.apprentice = this.ground(this.spots.ally.clone().addScaledVector(axis, -L.apprenticeBack).addScaledVector(this.side, -L.apprenticeSide));
+    // Behind the ally and away from the camera, so the apprentice never blocks the fight. A long
+    // creature reaches back past its spot by about half its length (a final form's tail is
+    // metres long - Salamagnus's 3.4 m body ran through him), so he steps back and out by that.
+    const ally = this.sides.ally;
+    const reach = ally ? creatureExtent(ally.built) * (ally.built.spec?.scale || 1) * ally.size * 0.5 : 0;
+    const extra = Math.max(0, reach - 0.8);
+    this.apprentice = this.ground(this.spots.ally.clone().addScaledVector(axis, -(L.apprenticeBack + extra)).addScaledVector(this.side, -(L.apprenticeSide + extra * 0.5)));
     this.facing = { ally: Math.atan2(axis.x, axis.z), foe: Math.atan2(-axis.x, -axis.z) };
     this.place('ally');
     this.place('foe');

@@ -69,7 +69,7 @@
 .bt-detail small { display: block; margin-top: 6px; color: var(--ink-3); }
 em.strong { color: var(--good); }
 em.weak { color: var(--danger); }
-.bt-aux { display: flex; flex-direction: column; gap: 6px; }
+.bt-aux { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }  /* Strike, Surge, Switch, Flee in two rows */
 .bt-btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px;
   background: var(--glass); border: 1px solid var(--line); font: 500 14px/1 var(--body); color: var(--ink); cursor: pointer; }
 .bt-btn:hover:not(:disabled) { border-color: var(--gold); }
@@ -170,3 +170,18 @@ em.weak { color: var(--danger); }
 @media (prefers-reduced-motion: reduce) {
   .battle *, .battle.off * { animation: none !important; transition: none !important; }
 }
+
+/* Focus pips and the Break bar (docs/BATTLE-PLAN.md). */
+.bt-meters { margin-top: 6px; display: flex; align-items: center; gap: 10px; }
+.bt-foe .bt-meters { justify-content: flex-end; }
+.bt-focus { display: inline-flex; gap: 3px; }
+.bt-focus i { width: 9px; height: 9px; transform: rotate(45deg); border: 1px solid var(--resonance); opacity: .55; }
+.bt-focus i.on { background: var(--resonance); opacity: 1; box-shadow: 0 0 6px rgba(95, 214, 196, .6); }
+.bt-break { position: relative; width: 70px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.bt-break i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--gold); transition: width .25s ease; }
+.bt-break.broken i { background: #fff4d0; box-shadow: 0 0 10px var(--gold); animation: bt-pulse 0.8s ease-in-out infinite; }
+.bt-seg.dim { fill: rgba(11, 16, 20, .45); }
+.bt-label.dim { opacity: .45; }
+.bt-label i u { text-decoration: none; color: var(--resonance); letter-spacing: 1px; }
+.bt-detail-stats.short { color: var(--danger); }
+.bt-basic span { font: 500 10px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; }

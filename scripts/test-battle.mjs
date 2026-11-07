@@ -88,16 +88,117 @@ test('timing multiplies strike damage: Resonant x1.3, Perfect x1.5', () => {
   assert.equal(hit('early'), plain, 'an early press is a plain strike');
 });
 
-test('bracing removes 40% on Resonant and 70% on Perfect', () => {
-  const taken = (grade) => {
+test('a Resonant brace dodges 60%; a Perfect one parries it all and counters', () => {
+  const run = (grade) => {
     const b = battle({ party: [roster.create('pebblehorn', 30)], foes: [roster.create('cragmaw', 30)] });
     drive(b.start());
-    return drive(b.turn({ kind: 'move', moveId: 'tackle' }), { grade: (ev) => (ev.role === 'brace' ? grade : 'plain') })
-      .find((e) => e.type === 'hit' && e.by === 'foe').amount;
+    const events = drive(b.turn({ kind: 'move', moveId: 'tackle' }), { grade: (ev) => (ev.role === 'brace' ? grade : 'plain') });
+    return { events, taken: events.find((e) => e.type === 'hit' && e.by === 'foe').amount, b };
   };
-  const plain = taken('plain');
-  assert.ok(Math.abs(taken('resonant') / plain - 0.6) < 0.06, `resonant brace ${taken('resonant')} vs ${plain}`);
-  assert.ok(Math.abs(taken('perfect') / plain - 0.3) < 0.06, `perfect brace ${taken('perfect')} vs ${plain}`);
+  const plain = run('plain').taken;
+  assert.ok(Math.abs(run('resonant').taken / plain - 0.4) < 0.06, `dodge ${run('resonant').taken} vs ${plain}`);
+  const parry = run('perfect');
+  assert.equal(parry.taken, 0, 'a parry takes nothing');
+  const counter = parry.events.find((e) => e.type === 'counter');
+  assert.ok(counter && counter.side === 'foe' && counter.amount > 0, 'a parry counters');
+  assert.ok(parry.events.some((e) => e.type === 'focus' && e.side === 'ally' && e.gained > 0), 'a parry gives Focus');
+  assert.ok(!run('plain').events.some((e) => e.type === 'counter'), 'no counter without a parry');
+});
+
+test('Focus: strong moves cost it, light moves and good strikes give it back', () => {
+  const ally = roster.create('zephling', 13);
+  ally.moves = ['gust', 'gale-fang'];
+  const b = battle({ party: [ally], foes: [roster.create('pebblehorn', 13)] });
+  drive(b.start());
+  assert.equal(b.st(ally).focus, rules.focus.start);
+  assert.equal(b.check({ kind: 'move', moveId: 'gale-fang' }), 'not enough focus', 'Gale Fang costs 3');
+  assert.equal(b.options().moves.find((m) => m.id === 'gale-fang').affordable, false);
+  drive(b.turn({ kind: 'move', moveId: 'gust' }), { grade: (ev) => (ev.role === 'strike' ? 'resonant' : 'plain') });
+  assert.equal(b.st(ally).focus, rules.focus.start + 2, 'Gust gives 1, a Resonant strike 1');
+  drive(b.turn({ kind: 'move', moveId: 'gale-fang' }));
+  assert.equal(b.st(ally).focus, rules.focus.start + 2 - 3);
+});
+
+test('the basic Strike is free, in the creature\'s own type, and needs no move slot', () => {
+  const ally = roster.create('cinderlet', 5);
+  const b = battle({ party: [ally], foes: [roster.create('bramblehog', 5)] });
+  drive(b.start());
+  const basic = b.options().basic;
+  assert.equal(basic.type, 'fire');
+  assert.equal(basic.cost, 0);
+  assert.ok(!ally.moves.includes('strike'));
+  const used = drive(b.turn({ kind: 'move', moveId: 'strike' })).find((e) => e.type === 'use' && e.side === 'ally');
+  assert.equal(used.moveType, 'fire');
+});
+
+test('same-type moves hit 20% harder', () => {
+  const hit = (moveId) => {
+    const b = battle({ party: [roster.create('pebblehorn', 30)], foes: [roster.create('pebblehorn', 30)] });
+    drive(b.start());
+    return drive(b.turn({ kind: 'move', moveId })).find((e) => e.type === 'hit' && e.by === 'ally').amount;
+  };
+  // Tackle (neutral) and Mud Kick (earth) share power 40.
+  assert.equal(roster.move('tackle').power, roster.move('mud-kick').power);
+  assert.ok(Math.abs(hit('mud-kick') / hit('tackle') - rules.stab) < 0.08, `${hit('mud-kick')} vs ${hit('tackle')}`);
+});
+
+test('chains ask for one ring per hit, each graded on its own', () => {
+  const b = battle({ party: [roster.create('zephling', 8)], foes: [roster.create('pebblehorn', 30)] });
+  drive(b.start());
+  const grades = ['perfect', 'plain'];
+  const events = drive(b.turn({ kind: 'move', moveId: 'quick-jab' }), { grade: (ev) => (ev.role === 'strike' ? grades[ev.hit] : 'plain') });
+  const rings = events.filter((e) => e.type === 'timing' && e.role === 'strike');
+  assert.deepEqual(rings.map((e) => [e.hit, e.hits, e.ring]), [[0, 2, 'fast'], [1, 2, 'fast']]);
+  const hits = events.filter((e) => e.type === 'hit' && e.by === 'ally');
+  assert.deepEqual(hits.map((e) => e.grade), grades);
+  assert.ok(hits[0].amount > hits[1].amount, 'the Perfect hit lands harder');
+});
+
+test('a full Break bar costs the foe its next action, and it takes more damage meanwhile', () => {
+  const ally = roster.create('cinderlet', 20);
+  ally.moves = ['ember'];
+  const b = battle({ party: [ally], foes: [roster.create('bramblehog', 30)] });
+  drive(b.start());
+  b.st(b.foe).brk = rules.breakBar.max - 1;
+  const events = drive(b.turn({ kind: 'move', moveId: 'ember' }), { grade: (ev) => (ev.role === 'strike' ? 'perfect' : 'plain') });
+  assert.ok(events.some((e) => e.type === 'break'), 'Broken');
+  const order = events.filter((e) => e.type === 'use' || e.type === 'broken-skip').map((e) => e.type + ':' + e.side);
+  assert.ok(order.includes('broken-skip:foe') || b.st(b.foe).broken, 'it loses an action');
+  if (b.st(b.foe).broken) {
+    const next = drive(b.turn({ kind: 'move', moveId: 'strike' }));
+    assert.ok(next.some((e) => e.type === 'hit' && e.by === 'ally' && e.broken), 'hit while Broken');
+    assert.ok(next.some((e) => e.type === 'broken-skip'));
+  }
+  assert.equal(b.st(b.foe).broken, false, 'it gets back up');
+  assert.equal(b.st(b.foe).brk, 0);
+});
+
+test('support moves: stages, heals and Focus, which always land', () => {
+  const ally = roster.create('tuskit', 10);
+  ally.moves = ['war-cry', 'photosynth', 'updraft', 'mist-veil'];
+  const b = battle({ party: [ally], foes: [roster.create('pebblehorn', 10)] });
+  drive(b.start());
+  drive(b.turn({ kind: 'move', moveId: 'war-cry' }));
+  assert.equal(b.st(ally).atk, 1);
+  drive(b.turn({ kind: 'move', moveId: 'mist-veil' }));
+  assert.equal(b.st(b.foe).atk, -1);
+  const f = b.st(ally).focus;
+  drive(b.turn({ kind: 'move', moveId: 'updraft' }));
+  assert.equal(b.st(ally).focus, Math.min(rules.focus.max, f + 2));
+  ally.hp = Math.ceil(roster.stats(ally).hp / 2);
+  const heal = drive(b.turn({ kind: 'move', moveId: 'photosynth' })).find((e) => e.type === 'heal');
+  assert.ok(heal && heal.amount > 0);
+  assert.ok(Math.abs(b.stageMult(1) - 1.25) < 1e-9 && Math.abs(b.stageMult(-1) - 0.8) < 1e-9);
+});
+
+test('the foe only shows moves it can pay for, with their ring speed', () => {
+  const foe = roster.create('cragmaw', 20);
+  const b = battle({ party: [roster.create('tuskit', 20)], foes: [foe] });
+  b.st(foe).focus = 0;
+  drive(b.start());
+  const mv = b.moveOf(b.intent.moveId, foe);
+  assert.equal(mv.cost, 0, `${mv.id} is free`);
+  assert.ok(b.intent.ring, 'the intent shows how the ring closes');
 });
 
 test('Bond fills on good timing and Surge spends it', () => {
@@ -110,15 +211,16 @@ test('Bond fills on good timing and Surge spends it', () => {
   assert.equal(b.options().surge.ready, true);
   assert.equal(drive(b.turn({ kind: 'surge' }))[0].type, 'use');
   assert.equal(ally.bond, 0, 'Surge spends all Bond');
-  assert.equal(drive(b.turn({ kind: 'surge' }))[0].type, 'invalid', 'no Surge without Bond');
+  if (!b.over) assert.equal(drive(b.turn({ kind: 'surge' }))[0].type, 'invalid', 'no Surge without Bond');
+  assert.equal(b.check({ kind: 'surge' }), 'bond not full');
 });
 
 test('move buttons show effectiveness against the creature out', () => {
-  const b = battle({ party: [roster.create('zephling', 5)], foes: [roster.create('bramblehog', 5)] });
+  const b = battle({ party: [roster.create('zephling', 5)], foes: [roster.create('pebblehorn', 5)] });
   drive(b.start());
   const gust = b.options().moves.find((m) => m.id === 'gust');
-  assert.equal(gust.multiplier, types.wind.grass, 'wind beats grass');
-  assert.ok(types.wind.grass > 1, 'the chart still favours wind over grass');
+  assert.equal(gust.multiplier, types.wind.earth, 'wind beats earth');
+  assert.ok(types.wind.earth > 1 && types.wind.grass < 1, 'wind wears stone, forests break the gale');
 });
 
 test('the foe shows its intent before the player chooses', () => {
@@ -203,12 +305,10 @@ test('burn and root tick at the end of the turn; root feeds the rooter', () => {
 });
 
 test('victory pays experience; losing every creature is a defeat', () => {
-  // A creature holds four moves, so a level-30 zephling has long since dropped quick-jab for the
-  // coverage moves it learns later; use whatever it actually knows.
   const champion = roster.create('zephling', 30);
   const strong = battle({ party: [champion], foes: [roster.create('thistlewisp', 2)] });
   drive(strong.start());
-  const events = drive(strong.turn({ kind: 'move', moveId: champion.moves[0] }));
+  const events = drive(strong.turn({ kind: 'move', moveId: 'strike' }));
   assert.equal(strong.result, 'win');
   assert.ok(events.some((e) => e.type === 'xp' && e.amount > 0));
 
@@ -237,6 +337,7 @@ test('battles count what evolution reads: move types, wins by time, zones, faint
   const ally = roster.create('zephling', 20);
   const b = battle({ party: [ally], foes: [roster.create('thistlewisp', 2)], context: { period: 'night', zone: 'mossglen' } });
   drive(b.start());
+  b.st(ally).focus = rules.focus.max;
   drive(b.turn({ kind: 'move', moveId: 'gale-fang' }));
   assert.equal(b.result, 'win');
   assert.equal(ally.tallies.uses.wind, 1);

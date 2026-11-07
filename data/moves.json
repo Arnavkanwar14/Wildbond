@@ -1,19 +1,26 @@
 {
-  "_comment": "Every move deals damage; tactics come from type, priority, the three statuses and timing. power 0-120, accuracy in percent, priority above 0 acts first. effect.chance is 0-1. surge moves are signatures, usable only at full Bond.",
+  "_comment": "Moves (docs/BATTLE-PLAN.md, 2026-11-07). power per hit 0-120 (0 = a support move: no ring, its effect always lands), accuracy in percent, priority above 0 acts first. cost = Focus spent, gain = Focus given back (light moves). hits = rings in a chain, each graded on its own. ring = how the ring closes (data/battle.json ringSpeeds; the foe's shows with its intent). effect: {status, chance} on a hit, or a support effect {stat: atk|def, by: +-steps, who: self|foe}, {heal: share of max HP}, {focus: n}. surge moves are signatures, usable only at full Bond (no Focus).",
   "tackle": {
     "name": "Tackle",
     "type": "neutral",
     "power": 40,
     "accuracy": 100,
-    "desc": "A full-body shove."
+    "desc": "A full-body shove.",
+    "cost": 0,
+    "gain": 1,
+    "ring": "fast"
   },
   "quick-jab": {
     "name": "Quick Jab",
     "type": "neutral",
-    "power": 30,
+    "power": 18,
     "accuracy": 100,
     "priority": 1,
-    "desc": "Strikes before the foe can move."
+    "desc": "Two quick jabs before the foe can move.",
+    "cost": 0,
+    "gain": 1,
+    "ring": "fast",
+    "hits": 2
   },
   "ember": {
     "name": "Ember",
@@ -24,29 +31,38 @@
       "status": "burn",
       "chance": 0.1
     },
-    "desc": "A spit of sparks. May burn."
+    "desc": "A spit of sparks. May burn.",
+    "cost": 0,
+    "gain": 1,
+    "ring": "fast"
   },
   "flame-lash": {
     "name": "Flame Lash",
     "type": "fire",
-    "power": 65,
+    "power": 36,
     "accuracy": 95,
     "effect": {
       "status": "burn",
       "chance": 0.2
     },
-    "desc": "A whip of fire. May burn."
+    "desc": "Two lashes of flame. May burn.",
+    "cost": 2,
+    "ring": "fast",
+    "hits": 2
   },
   "cinder-rain": {
     "name": "Cinder Rain",
     "type": "fire",
-    "power": 85,
+    "power": 32,
     "accuracy": 85,
     "effect": {
       "status": "burn",
       "chance": 0.15
     },
-    "desc": "Embers fall from above. May burn."
+    "desc": "Three falling cinders. May burn.",
+    "cost": 3,
+    "ring": "fast",
+    "hits": 3
   },
   "splash-jet": {
     "name": "Splash Jet",
@@ -57,7 +73,10 @@
       "status": "soak",
       "chance": 0.15
     },
-    "desc": "A cold jet. May soak, slowing the foe."
+    "desc": "A cold jet. May soak, slowing the foe.",
+    "cost": 0,
+    "gain": 1,
+    "ring": "fast"
   },
   "rill-surge": {
     "name": "Rill Surge",
@@ -68,7 +87,9 @@
       "status": "soak",
       "chance": 0.2
     },
-    "desc": "A rushing wave. May soak."
+    "desc": "A rushing wave. May soak.",
+    "cost": 2,
+    "ring": "normal"
   },
   "undertow": {
     "name": "Undertow",
@@ -79,14 +100,19 @@
       "status": "soak",
       "chance": 0.3
     },
-    "desc": "Drags the foe under. May soak."
+    "desc": "Drags the foe under. May soak.",
+    "cost": 3,
+    "ring": "feint"
   },
   "leaf-nip": {
     "name": "Leaf Nip",
     "type": "grass",
     "power": 40,
     "accuracy": 100,
-    "desc": "Razor-edged leaves."
+    "desc": "Razor-edged leaves.",
+    "cost": 0,
+    "gain": 1,
+    "ring": "fast"
   },
   "thorn-snare": {
     "name": "Thorn Snare",
@@ -97,85 +123,115 @@
       "status": "root",
       "chance": 0.3
     },
-    "desc": "Thorns bind the foe. May root: no escape, and it feeds you."
+    "desc": "Thorns bind the foe. May root: no escape, and it feeds you.",
+    "cost": 2,
+    "ring": "normal"
   },
   "bramble-burst": {
     "name": "Bramble Burst",
     "type": "grass",
     "power": 80,
     "accuracy": 90,
-    "desc": "An eruption of briars."
+    "desc": "An eruption of briars.",
+    "cost": 3,
+    "ring": "slow"
   },
   "gust": {
     "name": "Gust",
     "type": "wind",
     "power": 40,
     "accuracy": 100,
-    "desc": "A buffeting blast of air."
+    "desc": "A buffeting blast of air.",
+    "cost": 0,
+    "gain": 1,
+    "ring": "fast"
   },
   "razor-draft": {
     "name": "Razor Draft",
     "type": "wind",
-    "power": 55,
+    "power": 30,
     "accuracy": 100,
     "priority": 1,
-    "desc": "A cutting wind that strikes first."
+    "desc": "Two slicing drafts of air.",
+    "cost": 2,
+    "ring": "fast",
+    "hits": 2
   },
   "gale-fang": {
     "name": "Gale Fang",
     "type": "wind",
-    "power": 80,
+    "power": 46,
     "accuracy": 90,
-    "desc": "A bite carried on a storm."
+    "desc": "Two biting gusts.",
+    "cost": 3,
+    "ring": "fast",
+    "hits": 2
   },
   "mud-kick": {
     "name": "Mud Kick",
     "type": "earth",
     "power": 40,
     "accuracy": 100,
-    "desc": "Wet earth, flung hard."
+    "desc": "Wet earth, flung hard.",
+    "cost": 0,
+    "gain": 1,
+    "ring": "fast"
   },
   "rock-butt": {
     "name": "Rock Butt",
     "type": "earth",
     "power": 65,
     "accuracy": 90,
-    "desc": "A headlong charge of stone."
+    "desc": "A headlong charge of stone.",
+    "cost": 2,
+    "ring": "normal"
   },
   "quake-stomp": {
     "name": "Quake Stomp",
     "type": "earth",
     "power": 85,
     "accuracy": 85,
-    "desc": "The ground itself strikes."
+    "desc": "The ground itself strikes.",
+    "cost": 3,
+    "ring": "feint"
   },
   "glimmer": {
     "name": "Glimmer",
     "type": "origin",
     "power": 50,
     "accuracy": 100,
-    "desc": "A flash of first light."
+    "desc": "A flash of first light.",
+    "cost": 0,
+    "gain": 1,
+    "ring": "fast"
   },
   "lumen-pulse": {
     "name": "Lumen Pulse",
     "type": "origin",
     "power": 75,
     "accuracy": 95,
-    "desc": "A ring of old radiance."
+    "desc": "A ring of old radiance.",
+    "cost": 3,
+    "ring": "slow"
   },
   "shade-bite": {
     "name": "Shade Bite",
     "type": "void",
     "power": 50,
     "accuracy": 100,
-    "desc": "Teeth from the dark."
+    "desc": "Teeth from the dark.",
+    "cost": 0,
+    "gain": 1,
+    "ring": "fast"
   },
   "hollow-wail": {
     "name": "Hollow Wail",
     "type": "void",
     "power": 75,
     "accuracy": 90,
-    "desc": "A cry that empties the air."
+    "desc": "A cry that empties the air.",
+    "cost": 3,
+    "ring": "feint"
   },
   "wyrmfire-coil": {
     "name": "Wyrmfire Coil",
@@ -187,7 +243,9 @@
       "status": "burn",
       "chance": 0.5
     },
-    "desc": "Cinderlet's Surge: a spiral of dragonfire."
+    "desc": "Cinderlet's Surge: a spiral of dragonfire.",
+    "cost": 0,
+    "ring": "slow"
   },
   "tusk-rampart": {
     "name": "Tusk Rampart",
@@ -195,7 +253,9 @@
     "power": 120,
     "accuracy": 100,
     "surge": true,
-    "desc": "Tuskit's Surge: the earth rises behind its charge."
+    "desc": "Tuskit's Surge: the earth rises behind its charge.",
+    "cost": 0,
+    "ring": "slow"
   },
   "chainbreaker-howl": {
     "name": "Chainbreaker Howl",
@@ -203,7 +263,9 @@
     "power": 120,
     "accuracy": 100,
     "surge": true,
-    "desc": "Zephling's Surge: the howl that breaks old chains."
+    "desc": "Zephling's Surge: the howl that breaks old chains.",
+    "cost": 0,
+    "ring": "slow"
   },
   "scalding-coil": {
     "name": "Scalding Coil",
@@ -215,7 +277,9 @@
       "status": "soak",
       "chance": 0.5
     },
-    "desc": "Scaldrin's Surge: a boiling spiral of rainwater."
+    "desc": "Scaldrin's Surge: a boiling spiral of rainwater.",
+    "cost": 0,
+    "ring": "slow"
   },
   "overgrowth-charge": {
     "name": "Overgrowth Charge",
@@ -227,7 +291,9 @@
       "status": "root",
       "chance": 0.4
     },
-    "desc": "Mosstusk's Surge: a charge that leaves the ground overgrown."
+    "desc": "Mosstusk's Surge: a charge that leaves the ground overgrown.",
+    "cost": 0,
+    "ring": "slow"
   },
   "night-howl": {
     "name": "Night Howl",
@@ -235,27 +301,134 @@
     "power": 120,
     "accuracy": 100,
     "surge": true,
-    "desc": "Duskmaw's Surge: the dark answers its call."
+    "desc": "Duskmaw's Surge: the dark answers its call.",
+    "cost": 0,
+    "ring": "slow"
   },
   "headbutt": {
     "name": "Headbutt",
     "type": "neutral",
     "power": 60,
     "accuracy": 95,
-    "desc": "A plain running blow that any creature can land."
+    "desc": "A plain running blow that any creature can land.",
+    "cost": 2,
+    "ring": "normal"
   },
   "crash-charge": {
     "name": "Crash Charge",
     "type": "neutral",
     "power": 85,
     "accuracy": 90,
-    "desc": "A reckless charge that ignores how the two sides match up."
+    "desc": "A reckless charge that ignores how the two sides match up.",
+    "cost": 3,
+    "ring": "feint"
   },
   "duststorm": {
     "name": "Duststorm",
     "type": "wind",
-    "power": 65,
+    "power": 24,
     "accuracy": 90,
-    "desc": "Grit kicked up by heavy hooves, flaying leaves and eyes alike."
+    "desc": "Three blasts of grit.",
+    "cost": 2,
+    "ring": "fast",
+    "hits": 3
+  },
+  "war-cry": {
+    "name": "War Cry",
+    "type": "neutral",
+    "power": 0,
+    "accuracy": 100,
+    "cost": 1,
+    "effect": {
+      "stat": "atk",
+      "by": 1,
+      "who": "self"
+    },
+    "desc": "Raises your attack."
+  },
+  "kindle": {
+    "name": "Kindle",
+    "type": "fire",
+    "power": 0,
+    "accuracy": 100,
+    "cost": 1,
+    "effect": {
+      "stat": "atk",
+      "by": 1,
+      "who": "self"
+    },
+    "desc": "Stokes an inner fire. Raises your attack."
+  },
+  "stone-skin": {
+    "name": "Stone Skin",
+    "type": "earth",
+    "power": 0,
+    "accuracy": 100,
+    "cost": 1,
+    "effect": {
+      "stat": "def",
+      "by": 1,
+      "who": "self"
+    },
+    "desc": "Hardens the hide. Raises your defence."
+  },
+  "mist-veil": {
+    "name": "Mist Veil",
+    "type": "water",
+    "power": 0,
+    "accuracy": 100,
+    "cost": 1,
+    "effect": {
+      "stat": "atk",
+      "by": -1,
+      "who": "foe"
+    },
+    "desc": "A blinding mist. Lowers the foe's attack."
+  },
+  "photosynth": {
+    "name": "Photosynth",
+    "type": "grass",
+    "power": 0,
+    "accuracy": 100,
+    "cost": 2,
+    "effect": {
+      "heal": 0.3
+    },
+    "desc": "Drinks in the light. Restores 30% of HP."
+  },
+  "updraft": {
+    "name": "Updraft",
+    "type": "wind",
+    "power": 0,
+    "accuracy": 100,
+    "cost": 0,
+    "effect": {
+      "focus": 2
+    },
+    "desc": "Rides a rising wind. Gives 2 Focus."
+  },
+  "dread-gaze": {
+    "name": "Dread Gaze",
+    "type": "void",
+    "power": 0,
+    "accuracy": 100,
+    "cost": 1,
+    "effect": {
+      "stat": "def",
+      "by": -1,
+      "who": "foe"
+    },
+    "desc": "A stare from the dark. Lowers the foe's defence."
+  },
+  "mending-glow": {
+    "name": "Mending Glow",
+    "type": "origin",
+    "power": 0,
+    "accuracy": 100,
+    "cost": 2,
+    "effect": {
+      "heal": 0.3
+    },
+    "desc": "A warm first light. Restores 30% of HP."
   }
 }

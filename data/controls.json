@@ -100,6 +100,10 @@
     "move4": [
       "Digit4"
     ],
+    "basic": [
+      "KeyT",
+      "Digit5"
+    ],
     "seal": [
       "KeyQ",
       "Pad2"

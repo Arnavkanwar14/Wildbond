@@ -1,82 +1,82 @@
 {
   "fire": {
-    "fire": 1.0,
+    "fire": 1,
     "water": 0.65,
     "grass": 1.7,
-    "wind": 1.0,
-    "earth": 1.0,
-    "origin": 1.0,
-    "void": 1.0,
-    "neutral": 1.0
+    "wind": 0.65,
+    "earth": 1.7,
+    "origin": 1,
+    "void": 1,
+    "neutral": 1
   },
   "water": {
     "fire": 1.7,
-    "water": 1.0,
+    "water": 1,
     "grass": 0.65,
-    "wind": 1.0,
-    "earth": 1.0,
-    "origin": 1.0,
-    "void": 1.0,
-    "neutral": 1.0
+    "wind": 1.7,
+    "earth": 0.65,
+    "origin": 1,
+    "void": 1,
+    "neutral": 1
   },
   "grass": {
     "fire": 0.65,
     "water": 1.7,
-    "grass": 1.0,
-    "wind": 1.0,
-    "earth": 1.7,
-    "origin": 1.0,
-    "void": 1.0,
-    "neutral": 1.0
+    "grass": 1,
+    "wind": 1.7,
+    "earth": 0.65,
+    "origin": 1,
+    "void": 1,
+    "neutral": 1
   },
   "wind": {
-    "fire": 1.0,
-    "water": 1.0,
-    "grass": 1.7,
-    "wind": 1.0,
-    "earth": 1.0,
-    "origin": 1.0,
-    "void": 0.65,
-    "neutral": 1.0
+    "fire": 1.7,
+    "water": 0.65,
+    "grass": 0.65,
+    "wind": 1,
+    "earth": 1.7,
+    "origin": 1,
+    "void": 1,
+    "neutral": 1
   },
   "earth": {
-    "fire": 1.0,
+    "fire": 0.65,
     "water": 1.7,
-    "grass": 0.65,
-    "wind": 1.0,
-    "earth": 1.0,
-    "origin": 1.0,
-    "void": 1.0,
-    "neutral": 1.0
+    "grass": 1.7,
+    "wind": 0.65,
+    "earth": 1,
+    "origin": 1,
+    "void": 1,
+    "neutral": 1
   },
   "origin": {
-    "fire": 1.0,
-    "water": 1.0,
-    "grass": 1.0,
-    "wind": 1.0,
-    "earth": 1.0,
-    "origin": 1.0,
+    "fire": 1,
+    "water": 1,
+    "grass": 1,
+    "wind": 1,
+    "earth": 1,
+    "origin": 1,
     "void": 1.7,
-    "neutral": 1.0
+    "neutral": 1
   },
   "void": {
-    "fire": 1.0,
-    "water": 1.0,
-    "grass": 1.0,
-    "wind": 1.7,
-    "earth": 1.0,
+    "fire": 1,
+    "water": 1,
+    "grass": 1,
+    "wind": 1,
+    "earth": 1,
     "origin": 1.7,
-    "void": 1.0,
-    "neutral": 1.0
+    "void": 1,
+    "neutral": 1
   },
   "neutral": {
-    "fire": 1.0,
-    "water": 1.0,
-    "grass": 1.0,
-    "wind": 1.0,
-    "earth": 1.0,
-    "origin": 1.0,
-    "void": 1.0,
-    "neutral": 1.0
+    "fire": 1,
+    "water": 1,
+    "grass": 1,
+    "wind": 1,
+    "earth": 1,
+    "origin": 1,
+    "void": 1,
+    "neutral": 1
   }
 }

@@ -53,7 +53,26 @@ export class Battle {
     this.participants = new Set([this.allyIndex]);
     this.skipFoeTurn = opening === 'ambush';
     this.caught = null;
+    // Battle-only state per creature (never saved): Focus, atk/def stages, the Break bar.
+    this.states = new WeakMap();
   }
+
+  /** A creature's battle state, made on first use. */
+  st(m) {
+    let s = this.states.get(m);
+    if (!s) { s = { focus: this.rules.focus.start, atk: 0, def: 0, brk: 0, broken: false }; this.states.set(m, s); }
+    return s;
+  }
+
+  /** A move by id; 'strike' is the basic Strike, in the creature's own type. */
+  moveOf(id, m) {
+    if (id !== 'strike') return { hits: 1, ring: 'normal', cost: 0, gain: 0, ...this.roster.move(id) };
+    const b = this.rules.basic;
+    return { id, name: b.name, type: this.typeOf(m), power: b.power, accuracy: 100, priority: 0, cost: 0, gain: b.gain, hits: 1, ring: 'normal', desc: b.desc };
+  }
+
+  /** The multiplier of n raise (n > 0) or lower (n < 0) steps. */
+  stageMult(n) { const k = 1 + this.rules.stage.step * Math.abs(n); return n >= 0 ? k : 1 / k; }
 
   get ally() { return this.party[this.allyIndex]; }
   get foe() { return this.foes[this.foeIndex]; }
@@ -73,14 +92,23 @@ export class Battle {
     return {
       side, uid: m.uid, speciesId: m.speciesId, name: m.nickname || s.name, type: s.type, level: m.level,
       hp: m.hp, maxHp: this.roster.stats(m).hp, bond: m.bond, bondMax: this.rules.bond.max, status: m.status,
+      ...this.battleState(m),
     };
   }
 
-  moveView(id, targetType) {
-    const mv = this.roster.move(id);
+  battleState(m) {
+    const s = this.st(m);
+    return { focus: s.focus, focusMax: this.rules.focus.max, breakBar: s.brk, breakMax: this.rules.breakBar.max, broken: s.broken, stages: { atk: s.atk, def: s.def } };
+  }
+
+  moveView(id, targetType, user = this.ally, surge = false) {
+    const mv = this.moveOf(id, user);
+    const cost = surge ? 0 : mv.cost;
     return {
       id, name: mv.name, type: mv.type, power: mv.power, accuracy: mv.accuracy, priority: mv.priority,
-      effect: mv.effect || null, desc: mv.desc, multiplier: this.roster.typeMultiplier(mv.type, targetType),
+      effect: mv.effect || null, desc: mv.desc, multiplier: mv.power ? this.roster.typeMultiplier(mv.type, targetType) : 1,
+      cost, gain: mv.gain, hits: mv.hits, ring: mv.ring, stab: mv.power > 0 && mv.type === this.typeOf(user),
+      affordable: this.st(user).focus >= cost,
     };
   }
 
@@ -104,7 +132,9 @@ export class Battle {
     const surgeId = this.roster.species(ally.speciesId).surge;
     return {
       moves: ally.moves.map((id) => this.moveView(id, foeType)),
-      surge: surgeId ? { ...this.moveView(surgeId, foeType), ready: ally.bond >= this.rules.bond.max } : null,
+      basic: this.moveView('strike', foeType),
+      surge: surgeId ? { ...this.moveView(surgeId, foeType, ally, true), ready: ally.bond >= this.rules.bond.max } : null,
+      focus: this.st(ally).focus, focusMax: this.rules.focus.max,
       seal: this.wild ? { cards: this.cards, chance: this.sealChance() } : null,
       switches: this.party.map((m, index) => ({
         index, ...this.summary(m), available: index !== this.allyIndex && m.hp > 0 && !trapped,
@@ -142,7 +172,7 @@ export class Battle {
     if (action.kind === 'move' || action.kind === 'surge') {
       const surge = action.kind === 'surge';
       const moveId = surge ? this.roster.species(this.ally.speciesId).surge : action.moveId;
-      const order = foeActs ? this.order(this.roster.move(moveId), this.roster.move(foeMove)) : ['ally'];
+      const order = foeActs ? this.order(this.moveOf(moveId, this.ally), this.moveOf(foeMove, this.foe)) : ['ally'];
       for (const side of order) {
         if (side === 'ally') yield* this.useMove('ally', moveId, surge);
         else yield* this.useMove('foe', foeMove);
@@ -182,7 +212,10 @@ export class Battle {
     const ally = this.ally;
     const trapped = Boolean(ally.status && this.rules.statuses[ally.status].trapped);
     switch (action.kind) {
-      case 'move': return ally.moves.includes(action.moveId) ? null : 'unknown move';
+      case 'move': {
+        if (action.moveId !== 'strike' && !ally.moves.includes(action.moveId)) return 'unknown move';
+        return this.st(ally).focus >= this.moveOf(action.moveId, ally).cost ? null : 'not enough focus';
+      }
       case 'surge': return this.roster.species(ally.speciesId).surge && ally.bond >= this.rules.bond.max ? null : 'bond not full';
       case 'seal': return this.wild && this.cards > 0 ? null : 'no seal';
       case 'switch': {
@@ -208,70 +241,167 @@ export class Battle {
   *chooseIntent() {
     const foe = this.foe;
     const allyType = this.typeOf(this.ally);
-    const weights = foe.moves.map((id) => {
-      const mv = this.roster.move(id);
-      return Math.max(1, mv.power) * this.roster.typeMultiplier(mv.type, allyType);
+    // Only what it can pay for; the basic Strike is always there.
+    const focus = this.st(foe).focus;
+    const ids = [...foe.moves, 'strike'].filter((id) => this.moveOf(id, foe).cost <= focus);
+    const weights = ids.map((id) => {
+      const mv = this.moveOf(id, foe);
+      if (!mv.power) return 30;
+      return mv.power * (mv.hits || 1) * this.roster.typeMultiplier(mv.type, allyType) * (mv.type === this.typeOf(foe) ? this.rules.stab : 1);
     });
     let roll = this.rng() * weights.reduce((s, w) => s + w, 0);
     let index = weights.findIndex((w) => (roll -= w) <= 0);
     if (index < 0) index = weights.length - 1;
-    const mv = this.roster.move(foe.moves[index]);
-    this.intent = { moveId: mv.id, name: mv.name, moveType: mv.type };
+    const mv = this.moveOf(ids[index], foe);
+    this.intent = { moveId: mv.id, name: mv.name, moveType: mv.type, ring: mv.ring, hits: mv.hits, power: mv.power };
     yield { type: 'intent', ...this.intent };
+  }
+
+  *focusGain(side, n) {
+    const s = this.st(this.of(side));
+    const before = s.focus;
+    s.focus = Math.max(0, Math.min(this.rules.focus.max, before + n));
+    if (s.focus !== before) yield { type: 'focus', side, focus: s.focus, gained: s.focus - before, max: this.rules.focus.max };
+  }
+
+  /** One hit's damage, before timing. */
+  damage(attacker, defender, move) {
+    const multiplier = this.roster.typeMultiplier(move.type, this.typeOf(defender));
+    const crit = this.rng() < this.rules.crit.chance;
+    const a = this.roster.stats(attacker);
+    const d = this.roster.stats(defender);
+    const sa = this.st(attacker);
+    const sd = this.st(defender);
+    const atk = a.atk * (attacker.status === 'burn' ? this.rules.statuses.burn.attack : 1) * this.stageMult(sa.atk);
+    const def = d.def * this.stageMult(sd.def);
+    let amount = rollDamage({ level: attacker.level, power: move.power, atk, def, multiplier, crit }, this.rules, this.rng);
+    if (move.type === this.typeOf(attacker)) amount *= this.rules.stab;
+    if (sd.broken) amount *= this.rules.breakBar.broken;
+    return { amount, multiplier, crit, maxHp: d.hp };
+  }
+
+  /** Fills the foe's Break bar; full, it is Broken. */
+  *fillBreak(n) {
+    const s = this.st(this.foe);
+    if (s.broken || n <= 0 || this.foe.hp <= 0) return;
+    s.brk = Math.min(this.rules.breakBar.max, s.brk + n);
+    yield { type: 'break-fill', side: 'foe', breakBar: s.brk, max: this.rules.breakBar.max };
+    if (s.brk >= this.rules.breakBar.max) { s.broken = true; yield { type: 'break', side: 'foe' }; }
   }
 
   *useMove(side, moveId, surge = false) {
     const attacker = this.of(side);
     const target = this.other(side);
     const defender = this.of(target);
-    const move = this.roster.move(moveId);
+    const move = this.moveOf(moveId, attacker);
+    const sa = this.st(attacker);
     const bond = this.rules.bond;
+    const brk = this.rules.breakBar;
+
+    // A Broken foe loses this action and gets back up.
+    if (side === 'foe' && sa.broken) {
+      sa.broken = false;
+      sa.brk = 0;
+      yield { type: 'broken-skip', side };
+      return;
+    }
     if (surge) attacker.bond = 0;
+    else if (move.cost) sa.focus = Math.max(0, sa.focus - move.cost);
     if (side === 'ally') attacker.tallies.uses[move.type] = (attacker.tallies.uses[move.type] || 0) + 1;
 
-    yield { type: 'use', side, target, moveId, name: move.name, moveType: move.type, surge };
+    const hits = move.hits || 1;
+    yield { type: 'use', side, target, moveId, name: move.name, moveType: move.type, surge, hits, ring: move.ring, cost: surge ? 0 : move.cost, focus: sa.focus };
     if (this.rng() * 100 >= move.accuracy) {
       yield { type: 'miss', side, target, moveId };
       return;
     }
 
-    // The ring: the player strikes with their own attacks and braces against the foe's.
+    if (!move.power) { yield* this.support(side, move); yield* this.focusGain(side, move.gain || 0); return; }
+
+    // The rings: the player strikes with their own attacks and braces against the foe's, once per hit.
     const role = side === 'ally' ? 'strike' : 'brace';
-    const grade = (yield { type: 'timing', role, side, target, moveId, moveType: move.type, surge }) || 'plain';
+    const speed = this.rules.ringSpeeds[move.ring] || {};
+    let good = false;
+    let parries = 0;
+    let landed = 0;
+    for (let i = 0; i < hits && defender.hp > 0 && attacker.hp > 0; i += 1) {
+      const grade = (yield { type: 'timing', role, side, target, moveId, moveType: move.type, surge, ring: move.ring, speed, hit: i, hits }) || 'plain';
+      const hit = this.damage(attacker, defender, move);
+      const parry = role === 'brace' && grade === 'perfect';
+      const dodge = role === 'brace' && grade === 'resonant';
+      let amount = hit.amount * (role === 'strike' ? strikeMultiplier(grade, this.rules) : 1 - braceReduction(grade, this.rules));
+      amount = parry ? 0 : Math.max(1, Math.round(amount));
+      defender.hp = Math.max(0, defender.hp - amount);
+      landed += 1;
+      if (parry) parries += 1;
+      if (role === 'strike' && (grade === 'perfect' || grade === 'resonant')) good = true;
+      if (role === 'strike' && grade === 'perfect') attacker.tallies.perfects += 1;
+      if (target === 'ally' && defender.hp <= 0) defender.tallies.fainted += 1;
+      yield {
+        type: 'hit', side: target, by: side, moveId, moveType: move.type, amount, crit: hit.crit, multiplier: hit.multiplier, grade, role,
+        hp: defender.hp, maxHp: hit.maxHp, surge, hit: i, hits, parry, dodge, broken: this.st(defender).broken,
+      };
 
-    const multiplier = this.roster.typeMultiplier(move.type, this.typeOf(defender));
-    const crit = this.rng() < this.rules.crit.chance;
-    const a = this.roster.stats(attacker);
-    const d = this.roster.stats(defender);
-    const atk = a.atk * (attacker.status === 'burn' ? this.rules.statuses.burn.attack : 1);
-    let amount = rollDamage({ level: attacker.level, power: move.power, atk, def: d.def, multiplier, crit }, this.rules, this.rng);
-    amount *= role === 'strike' ? strikeMultiplier(grade, this.rules) : 1 - braceReduction(grade, this.rules);
-    amount = Math.max(1, Math.round(amount));
-    defender.hp = Math.max(0, defender.hp - amount);
-    if (role === 'strike' && grade === 'perfect') attacker.tallies.perfects += 1;
-    if (target === 'ally' && defender.hp <= 0) defender.tallies.fainted += 1;
-    yield {
-      type: 'hit', side: target, by: side, moveId, moveType: move.type, amount, crit, multiplier, grade, role,
-      hp: defender.hp, maxHp: d.hp, surge,
-    };
-
-    const gained = role === 'strike'
-      ? (surge ? 0 : grade === 'perfect' ? bond.strikePerfect : grade === 'resonant' ? bond.strikeResonant : 0)
-      : (grade === 'perfect' ? bond.bracePerfect : 0);
-    if (gained && this.ally.hp > 0) {
-      const before = this.ally.bond;
-      this.ally.bond = Math.min(bond.max, before + gained);
-      if (this.ally.bond !== before) {
-        yield { type: 'bond', side: 'ally', bond: this.ally.bond, gained: this.ally.bond - before, ready: this.ally.bond >= bond.max };
+      const gained = role === 'strike'
+        ? (surge ? 0 : grade === 'perfect' ? bond.strikePerfect : grade === 'resonant' ? bond.strikeResonant : 0)
+        : (grade === 'perfect' ? bond.bracePerfect : 0);
+      if (gained && this.ally.hp > 0) {
+        const before = this.ally.bond;
+        this.ally.bond = Math.min(bond.max, before + Math.round(gained / hits));
+        if (this.ally.bond !== before) {
+          yield { type: 'bond', side: 'ally', bond: this.ally.bond, gained: this.ally.bond - before, ready: this.ally.bond >= bond.max };
+        }
+      }
+      if (role === 'strike') {
+        const fill = (hit.multiplier > 1 ? brk.strong / hits : 0) + (grade === 'perfect' ? brk.perfect : grade === 'resonant' ? brk.resonant : 0);
+        yield* this.fillBreak(Math.round(fill));
       }
     }
 
-    if (move.effect && defender.hp > 0 && !defender.status && this.rng() < move.effect.chance) {
+    // Focus: light moves give it back, a good strike adds one, a parry adds one.
+    yield* this.focusGain(side, (move.gain || 0) + (good ? this.rules.focus.strikeGood : 0));
+    if (parries) yield* this.focusGain(target, this.rules.focus.parry * parries);
+
+    if (move.effect?.status && defender.hp > 0 && !defender.status && this.rng() < move.effect.chance) {
       defender.status = move.effect.status;
       defender.statusTurns = this.rules.statuses[move.effect.status].turns;
       yield { type: 'status', side: target, status: defender.status };
     }
-    if (defender.hp <= 0) yield { type: 'faint', side: target };
+    if (defender.hp <= 0) { yield { type: 'faint', side: target }; return; }
+
+    // Every hit parried: a free counter-hit in the parrier's own type.
+    if (parries && parries === landed && attacker.hp > 0) {
+      const counter = { type: this.typeOf(defender), power: this.rules.counter.power };
+      const hit = this.damage(defender, attacker, counter);
+      const amount = Math.max(1, Math.round(hit.amount));
+      attacker.hp = Math.max(0, attacker.hp - amount);
+      yield { type: 'counter', side, by: target, amount, crit: hit.crit, multiplier: hit.multiplier, hp: attacker.hp, maxHp: hit.maxHp, moveType: counter.type };
+      if (side === 'foe') yield* this.fillBreak(brk.perfect);
+      if (attacker.hp <= 0) {
+        if (side === 'ally') attacker.tallies.fainted += 1;
+        yield { type: 'faint', side };
+      }
+    }
+  }
+
+  /** A power-0 move: a stat stage, a heal or Focus. It always lands. */
+  *support(side, move) {
+    const e = move.effect || {};
+    if (e.stat) {
+      const who = e.who === 'foe' ? this.other(side) : side;
+      const s = this.st(this.of(who));
+      const before = s[e.stat];
+      s[e.stat] = Math.max(-this.rules.stage.max, Math.min(this.rules.stage.max, before + e.by));
+      yield { type: 'stage', side: who, stat: e.stat, by: s[e.stat] - before, stage: s[e.stat], moveType: move.type };
+    }
+    if (e.heal) {
+      const m = this.of(side);
+      const maxHp = this.roster.stats(m).hp;
+      const amount = Math.min(maxHp - m.hp, Math.round(maxHp * e.heal));
+      m.hp += amount;
+      yield { type: 'heal', side, amount, hp: m.hp, maxHp, moveType: move.type };
+    }
+    if (e.focus) yield* this.focusGain(side, e.focus);
   }
 
   *endOfTurn() {
@@ -313,6 +443,7 @@ export class Battle {
       const next = this.foes.findIndex((m, i) => i > this.foeIndex && m.hp > 0);
       if (next < 0) { yield* this.finish('win'); return; }
       this.foeIndex = next;
+      this.resetStages(this.foe);
       this.participants = new Set([this.allyIndex]);
       yield { type: 'send-out', side: 'foe', foe: this.view('foe') };
     }
@@ -321,10 +452,13 @@ export class Battle {
       if (!alive.length) { yield* this.finish('lose'); return; }
       const choice = yield { type: 'choose-replacement', options: alive.map((index) => ({ index, ...this.summary(this.party[index]) })) };
       this.allyIndex = alive.includes(choice) ? choice : alive[0];
+      this.resetStages(this.ally);
       this.participants.add(this.allyIndex);
       yield { type: 'send-out', side: 'ally', ally: this.view('ally') };
     }
   }
+
+  resetStages(m) { const s = this.st(m); s.atk = 0; s.def = 0; }
 
   *awardXp() {
     const amount = this.roster.xpReward(this.foe);
@@ -346,6 +480,7 @@ export class Battle {
   *switchTo(index) {
     yield { type: 'recall', side: 'ally', ally: this.view('ally') };
     this.allyIndex = index;
+    this.resetStages(this.ally);
     this.participants.add(index);
     yield { type: 'send-out', side: 'ally', ally: this.view('ally') };
   }

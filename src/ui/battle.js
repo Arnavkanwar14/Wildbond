@@ -26,6 +26,11 @@ function effectiveness(multiplier) {
   return '';
 }
 
+/** Power per hit, x hits for a chain; support moves have none. */
+const power = (m) => (m.power ? `${m.power}${m.hits > 1 ? `x${m.hits}` : ''}` : T.supportTag);
+/** A move's Focus cost as pips. */
+const cost = (m) => (m.cost ? ` <u>${'&#9670;'.repeat(m.cost)}</u>` : '');
+
 function sector(i) {
   const c = 170;
   const r0 = 68;
@@ -49,6 +54,7 @@ const plate = (side) => `
       <div class="bt-name"><b></b><span class="bt-level"></span></div>
       <div class="bt-sub"><span class="bt-type"></span><span class="bt-status"></span></div>
       <div class="bt-hpnum"></div>
+      <div class="bt-meters"><span class="bt-focus" title="Focus"></span>${side === 'foe' ? '<span class="bt-break" title="Break"><i></i></span>' : ''}</div>
       ${side === 'foe' ? '<div class="bt-intent" hidden></div>' : ''}
     </div>
   </div>`;
@@ -66,6 +72,7 @@ export class BattleUI {
         <div class="bt-side">
           <div class="bt-detail"></div>
           <div class="bt-aux">
+            <button class="bt-btn bt-basic"></button>
             <button class="bt-btn bt-surge" disabled></button>
             <button class="bt-btn bt-switch">Switch <kbd>R</kbd></button>
             <button class="bt-btn bt-flee">Flee <kbd>X</kbd></button>
@@ -93,7 +100,7 @@ export class BattleUI {
         root: p, gauge: p.querySelector('.bt-gauge'), glyph: p.querySelector('.bt-glyph'), hp: p.querySelector('.hp'),
         bond: p.querySelector('.bond'), name: p.querySelector('.bt-name b'), level: p.querySelector('.bt-level'),
         type: p.querySelector('.bt-type'), status: p.querySelector('.bt-status'), hpnum: p.querySelector('.bt-hpnum'),
-        intent: p.querySelector('.bt-intent'),
+        intent: p.querySelector('.bt-intent'), focus: p.querySelector('.bt-focus'), brk: p.querySelector('.bt-break'),
       };
     }
     this.messageEl = $('.bt-message');
@@ -104,6 +111,7 @@ export class BattleUI {
     this.halo = $('.bt-halo');
     this.sealBtn = $('.bt-seal');
     this.surgeBtn = $('.bt-surge');
+    this.basicBtn = $('.bt-basic');
     this.switchBtn = $('.bt-switch');
     this.fleeBtn = $('.bt-flee');
     this.partyEl = $('.bt-party');
@@ -133,6 +141,7 @@ export class BattleUI {
     });
     this.sealBtn.addEventListener('click', () => this.commitSeal());
     this.surgeBtn.addEventListener('click', () => this.commitSurge());
+    this.basicBtn.addEventListener('click', () => this.commitBasic());
     this.switchBtn.addEventListener('click', () => this.openSwitch());
     this.fleeBtn.addEventListener('click', () => this.commitFlee());
     this.bannerEl.addEventListener('click', () => this.onBannerClick?.());
@@ -183,6 +192,12 @@ export class BattleUI {
     const bond = Math.min(1, v.bond / v.bondMax);
     p.bond.style.strokeDashoffset = String(100 - bond * 100);
     p.bond.classList.toggle('ready', bond >= 1);
+    // Focus as pips; the foe's Break bar fills toward Broken.
+    if (v.focusMax) p.focus.innerHTML = Array.from({ length: v.focusMax }, (_, i) => `<i class="${i < v.focus ? 'on' : ''}"></i>`).join('');
+    if (p.brk) {
+      p.brk.classList.toggle('broken', Boolean(v.broken));
+      p.brk.firstChild.style.width = `${(v.broken ? 100 : (100 * (v.breakBar || 0)) / (v.breakMax || 100)).toFixed(0)}%`;
+    }
   }
 
   /** The type of the foe's next move, shown before the player commits. */
@@ -191,7 +206,9 @@ export class BattleUI {
     if (!intent) { chip.hidden = true; return; }
     chip.hidden = false;
     chip.className = `bt-intent t-${intent.moveType}`;
-    chip.innerHTML = `${icon(intent.moveType)}<span>Next: ${esc(intent.moveType)}</span>`;
+    // How its ring will close, so a parry can be read: Quick, Heavy or a Feint; and how many hits.
+    const how = [T.ringNames[intent.ring], intent.hits > 1 ? `x${intent.hits}` : '', !intent.power ? T.supportTag : ''].filter(Boolean).join(' ');
+    chip.innerHTML = `${icon(intent.moveType)}<span>Next: ${esc(intent.moveType)}${how ? ` &middot; ${esc(how)}` : ''}</span>`;
   }
 
   message(text) {
@@ -210,8 +227,12 @@ export class BattleUI {
     this.ally = ally;
     options.moves.forEach((m, i) => {
       this.segments[i].classList.remove('empty');
-      this.labels[i].innerHTML = `<i>${i + 1}</i><b>${esc(m.name)}</b><span class="t-${m.type}">${esc(m.type)} &middot; ${m.power}</span>${effectiveness(m.multiplier)}`;
+      this.segments[i].classList.toggle('dim', !m.affordable);
+      this.labels[i].classList.toggle('dim', !m.affordable);
+      this.labels[i].innerHTML = `<i>${i + 1}${cost(m)}</i><b>${esc(m.name)}</b><span class="t-${m.type}">${esc(m.type)} &middot; ${power(m)}</span>${effectiveness(m.multiplier)}`;
     });
+    const basic = options.basic;
+    this.basicBtn.innerHTML = `${esc(basic.name)} <span class="t-${basic.type}">${esc(basic.type)} &middot; ${basic.power}</span> <kbd>T</kbd>`;
     for (let i = options.moves.length; i < 4; i += 1) {
       this.segments[i].classList.add('empty');
       this.labels[i].innerHTML = '';
@@ -244,15 +265,18 @@ export class BattleUI {
 
   select(i, silent = false) {
     const m = this.options?.moves[i];
+    if (m) this.basicBtn.classList.remove('sel');
     if (!m) return;
     if (i !== this.selected && !silent) this.sfx?.play('tick');
     this.selected = i;
     this.segments.forEach((s, k) => s.classList.toggle('sel', k === i));
     this.labels.forEach((s, k) => s.classList.toggle('sel', k === i));
-    const effect = m.effect ? `<small>May ${esc(rules.statuses[m.effect.status].name.toLowerCase())} (${Math.round(m.effect.chance * 100)}%)</small>` : '';
+    const effect = m.effect?.status ? `<small>May ${esc(rules.statuses[m.effect.status].name.toLowerCase())} (${Math.round(m.effect.chance * 100)}%)</small>` : '';
+    const focus = [m.cost ? `Focus ${m.cost}` : 'Free', m.gain ? `+${m.gain} Focus` : '', m.hits > 1 ? `${m.hits} hits` : '', T.ringNames[m.ring]].filter(Boolean).join(' &middot; ');
     this.detail.innerHTML = `
       <div class="bt-detail-head"><b>${esc(m.name)}</b><span class="bt-chip t-${m.type}">${icon(m.type)}${esc(m.type)}</span></div>
-      <div class="bt-detail-stats">Power ${m.power} &middot; Accuracy ${m.accuracy}%${m.priority > 0 ? ' &middot; Strikes first' : ''}</div>
+      <div class="bt-detail-stats">${m.power ? `Power ${power(m)} &middot; ` : ''}Accuracy ${m.accuracy}%${m.priority > 0 ? ' &middot; Strikes first' : ''}</div>
+      <div class="bt-detail-stats${m.affordable ? '' : ' short'}">${focus}${m.affordable ? '' : ` &middot; ${esc(T.noFocus)}`}</div>
       ${effectiveness(m.multiplier)}
       <p>${esc(m.desc)}</p>${effect}`;
   }
@@ -268,8 +292,12 @@ export class BattleUI {
 
   commitMove(i) {
     const m = this.options?.moves[i];
-    if (m) this.commit({ kind: 'move', moveId: m.id });
+    if (!m) return;
+    if (!m.affordable) { this.sfx?.play('back'); this.message(T.noFocus); return; }
+    this.commit({ kind: 'move', moveId: m.id });
   }
+
+  commitBasic() { if (this.options?.basic) this.commit({ kind: 'move', moveId: this.options.basic.id }); }
 
   commitSeal() { if (this.options?.seal && this.options.seal.cards > 0) this.commit({ kind: 'seal' }); }
   commitSurge() { if (this.options?.surge?.ready) this.commit({ kind: 'surge' }); }
@@ -369,6 +397,7 @@ export class BattleUI {
       if (input.pressed(`move${i + 1}`)) { this.commitMove(i); return true; }
     }
     if (input.pressed('confirm')) this.commitMove(this.selected);
+    else if (input.pressed('basic')) this.commitBasic();
     else if (input.pressed('seal')) this.commitSeal();
     else if (input.pressed('surge')) this.commitSurge();
     else if (input.pressed('party')) this.openSwitch();
@@ -412,7 +441,7 @@ export class BattleUI {
 
   floater(pos, amount, ev) {
     const kind = ev.role === 'strike' ? ev.grade : ev.role;
-    const tag = ev.crit ? '<small>Critical</small>' : ev.role === 'brace' && ev.grade === 'perfect' ? '<small>Guarded</small>' : '';
+    const tag = ev.crit ? '<small>Critical</small>' : ev.parry ? `<small>${esc(T.grades.brace.perfect)}</small>` : ev.dodge ? `<small>${esc(T.grades.brace.resonant)}</small>` : '';
     this.popup({ x: pos.x, y: pos.y }, `${amount}${tag}`, `bt-float g-${kind}`);
   }
 
