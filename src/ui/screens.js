@@ -5,9 +5,12 @@
 import cfg from '../../data/settings.json';
 import story from '../../data/story.json';
 import { SPLAT } from '../world/heightfield.js';
+import { listSaves, activeSlot, setActiveSlot, deleteSave, exportSave, importSave } from '../game/save.js';
 
 const KEY = 'wildbond.settings';
 const T = story.screens;
+const fill = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+const playTime = (s) => { const m = Math.round((s || 0) / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; };
 
 export function loadSettings() {
   try { return { ...cfg.defaults, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...cfg.defaults }; }
@@ -112,11 +115,73 @@ export class Screens {
     this.heading.textContent = '';
     this.hint.textContent = T.titleHint;
     this.settingsEl.hidden = true;
+    const any = listSaves().some((s) => s.save);
     this.menu.set([
       { id: 'continue', label: T.continue, hidden: !hasSave },
-      { id: 'new', label: hasSave ? T.newGame : T.begin },
+      { id: 'load', label: T.loadGame, hidden: !any },
+      { id: 'new', label: any ? T.newGame : T.begin },
       { id: 'settings', label: T.settings },
     ]);
+  }
+
+  // --- save slots ----------------------------------------------------------------------------
+
+  /** One line per slot: who leads, where, how long, when. */
+  slotLabel(slot, save) {
+    if (!save) return `${slot} · ${T.slotEmpty}`;
+    const first = save.party[0];
+    const lead = save.summary?.lead ?? (first ? { name: this.game.roster.species(first.speciesId)?.name, level: first.level } : null);
+    const when = new Date(save.savedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return [slot, lead ? `${lead.name} Lv ${lead.level}` : T.slotNoParty, save.summary?.zone, playTime(save.playSeconds), when].filter(Boolean).join(' · ');
+  }
+
+  /** The slot list, for loading (kind 'load') or for starting a new game in (kind 'new'). */
+  openSlots(kind, hint = T.slotsHint) {
+    this.slotKind = kind;
+    this.show('slots');
+    this.heading.textContent = kind === 'new' ? T.newGame : T.loadGame;
+    this.hint.textContent = hint;
+    this.settingsEl.hidden = true;
+    this.saves = listSaves();
+    this.menu.set([...this.saves.map(({ slot, save }) => ({ id: `slot${slot}`, label: this.slotLabel(slot, save) })), { id: 'back', label: T.back }]);
+  }
+
+  /** What can be done with one slot (or a confirmation). */
+  openSlot(n, items, hint = '') {
+    this.slot = n;
+    this.show('slot');
+    this.heading.textContent = fill(T.slotHeading, { n });
+    this.hint.textContent = hint;
+    this.menu.set([...items, { id: 'slots', label: T.back }]);
+  }
+
+  /** Plays slot n: a fresh start (its save erased) or its save. The page reloads into it. */
+  startSlot(n, fresh) {
+    if (fresh) deleteSave(n);
+    setActiveSlot(n);
+    try { sessionStorage.setItem('wildbond.skipTitle', '1'); } catch { /* storage blocked */ }
+    window.location.reload();
+  }
+
+  async pickSlot(id) {
+    const n = this.slot;
+    if (id === 'slots') { this.openSlots(this.slotKind); return; }
+    if (id === 'load') { this.startSlot(n, false); return; }
+    if (id === 'erase') { this.startSlot(n, true); return; }
+    if (id === 'export') { const file = exportSave(n); this.hint.textContent = file ? fill(T.exported, { file }) : ''; return; }
+    if (id === 'delete') { this.openSlot(n, [{ id: 'deleteYes', label: fill(T.deleteConfirm, { n }) }], T.deleteWarning); return; }
+    if (id === 'deleteYes') {
+      deleteSave(n);
+      if (n === activeSlot()) this.game.hasSave = false;
+      if (listSaves().some((s) => s.save)) this.openSlots('load', fill(T.deleted, { n }));
+      else this.showTitle(this.game.hasSave);
+      return;
+    }
+    if (id === 'import') {
+      const ok = await importSave(n);
+      if (ok) this.openSlots('load', fill(T.imported, { n }));
+      else if (ok === false) this.hint.textContent = T.importBad;
+    }
   }
 
   // --- waystone travel -----------------------------------------------------------------------
@@ -207,15 +272,25 @@ export class Screens {
       this.resolveTravel?.(id === 'stay' ? null : id);
       return;
     }
+    if (this.mode === 'slots') {
+      if (id === 'back') { this.showTitle(g.hasSave); return; }
+      const n = Number(id.slice(4));
+      const save = this.saves.find((s) => s.slot === n).save;
+      if (this.slotKind === 'new') {
+        if (!save) this.startSlot(n, true);
+        else this.openSlot(n, [{ id: 'erase', label: fill(T.eraseConfirm, { n }) }], T.newGameWarning);
+      } else if (save) {
+        this.openSlot(n, [{ id: 'load', label: T.slotLoad }, { id: 'export', label: T.slotExport }, { id: 'import', label: T.slotImportOver }, { id: 'delete', label: T.slotDelete }]);
+      } else {
+        this.openSlot(n, [{ id: 'import', label: T.slotImport }], T.slotEmptyHint);
+      }
+      return;
+    }
+    if (this.mode === 'slot') { this.pickSlot(id); return; }
     if (this.mode === 'title') {
       if (id === 'settings') { this.openSettings('title'); return; }
-      if (id === 'new' && g.hasSave && !this.confirming) {
-        this.confirming = true;
-        this.hint.textContent = T.newGameWarning;
-        this.menu.set([{ id: 'new', label: T.newGameConfirm }, { id: 'cancelNew', label: T.back }]);
-        return;
-      }
-      if (id === 'cancelNew') { this.confirming = false; this.showTitle(g.hasSave); return; }
+      if (id === 'load') { this.openSlots('load'); return; }
+      if (id === 'new' && listSaves().some((s) => s.save)) { this.openSlots('new'); return; }
       this.show(null);
       this.resolveTitle?.(id);
       return;
@@ -225,7 +300,7 @@ export class Screens {
     else if (id === 'journal') { this.show(null); g.journal.open(); }
     else if (id === 'map') this.openMap();
     else if (id === 'settings') this.openSettings('pause');
-    else if (id === 'save') { g.save(); g.notify(story.journal.saved, 2); this.show(null); }
+    else if (id === 'save') { g.save(); g.notify(fill(T.savedSlot, { n: activeSlot() }), 2); this.show(null); }
     else if (id === 'quit') { g.save(); window.location.reload(); }
   }
 
@@ -323,6 +398,8 @@ export class Screens {
     if (this.mode === 'pause' && (input.pressed('menu') || input.pressed('cancel'))) { this.show(null); return true; }
     if (this.mode === 'settings' && input.pressed('cancel')) { this.pick('back'); return true; }
     if (this.mode === 'travel' && input.pressed('cancel')) { this.pick('stay'); return true; }
+    if (this.mode === 'slots' && input.pressed('cancel')) { this.pick('back'); return true; }
+    if (this.mode === 'slot' && input.pressed('cancel')) { this.pick('slots'); return true; }
     if (this.mode) { this.menu.handleInput(input); return true; }
     return false;
   }

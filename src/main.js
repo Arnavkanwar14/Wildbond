@@ -130,6 +130,7 @@ async function boot() {
     sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, quality,
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},
+    playSeconds: save?.playSeconds ?? 0,   // time in the valley (free play), shown in the slot list
   };
   const battle = new BattleMode(game);
   game.battle = battle;
@@ -281,6 +282,7 @@ async function boot() {
       if (input.pressed('map')) { screens.openMap(); return; }
       if (!game.flying) screens.update(dt, field.zoneAt(player.position.x, player.position.z));
       sinceSave += dt;
+      game.playSeconds += dt;
       if (party.length && sinceSave >= progression.autosaveSeconds) {
         sinceSave = 0;
         writeSave(game);
@@ -368,7 +370,8 @@ async function boot() {
     errands.refresh();
     guardian.afterBattle();
   });
-  window.addEventListener('pagehide', () => { if (party.length) writeSave(game); });
+  // Not from the title or slot screens: the loaded game may not be the slot being opened or deleted there.
+  window.addEventListener('pagehide', () => { if (party.length && !game.atTitle) writeSave(game); });
 
   /** Starts a battle with a creature placed just ahead of the apprentice (checks and debugging). */
   game.debugBattle = (speciesId, level = 4, opening = null) => {
@@ -556,7 +559,9 @@ async function boot() {
     game.flying = true;
     wild.enabled = false;
     player.frozen = true;
+    game.atTitle = true;
     const choice = await screens.title(!!save);
+    game.atTitle = false;
     if (choice === 'new' && save) {
       try { sessionStorage.setItem('wildbond.skipTitle', '1'); } catch { /* storage blocked */ }
       game.newGame();
