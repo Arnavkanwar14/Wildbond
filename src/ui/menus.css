@@ -137,6 +137,7 @@
 .sc-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; font: 400 15px/1.2 var(--body); color: var(--ink); }
 .sc-row input[type="range"] { width: 170px; accent-color: #e2bd66; }
 .sc-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #e2bd66; }
+.sc-row select { width: 170px; padding: 3px 6px; font: inherit; color: var(--ink); background: rgba(20, 24, 30, 0.6); border: 1px solid #e2bd66; border-radius: 4px; }
 .sc-map { display: none; text-align: center; }
 .screens[data-mode="map"] .sc-map { display: block; }
 .sc-map canvas { width: min(78vh, 90vw); height: min(78vh, 90vw); border-radius: 12px; border: 1px solid var(--line-strong); box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }

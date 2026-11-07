@@ -41,6 +41,12 @@ CLAUDE.md, and `node scripts/test-battle.mjs` passes 19/19.
 
 ## Stage 1 — Graphics quality presets (the foundation for everything visual)
 
+**Built 2026-11-07.** `data/quality.json` + `src/render/quality.js`; Settings → Graphics (applies on restart);
+first run benches GPU ms at the title (5060: 3.1 ms → High). Measured with `quality-tiers.mjs` (headless, 1600×755, plugged in),
+GPU ms per spot village/sunmeadow/mossglen/silverrun/cinder/dusk — Low 1.8/2.1/2.1/1.8/1.1/1.8, Medium 3.0/3.5/3.4/3.0/2.6/3.0,
+High 3.5/4.0/3.9/3.5/2.7/3.3; worst frame median 9.4 ms (High, village). Not done yet: the creature hero LOD (Stage 3) and
+forest draw distance (the forest has no distance cull; High only pushes the leaf-card fade).
+
 The only graphics setting today is a resolution slider. Raising budgets to suit the 5060 would
 make the game slower on every weaker machine, including the old 3050. Add a **Graphics:
 Low / Medium / High** row to the settings screen. Each preset is a block in `data/render.json` and

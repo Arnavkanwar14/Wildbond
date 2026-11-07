@@ -171,6 +171,11 @@ export class Screens {
         control = document.createElement('input');
         Object.assign(control, { type: 'range', min: row.min, max: row.max, step: row.step, value: s[row.key] });
         control.addEventListener('input', () => { s[row.key] = Number(control.value); this.apply(); });
+      } else if (row.type === 'select') {
+        // options apply on the next start (a graphics tier is built into the world at boot)
+        control = document.createElement('select');
+        for (const o of row.options) control.add(new Option(o.label, o.value, false, o.value === s[row.key]));
+        control.addEventListener('change', () => { s[row.key] = control.value; this.apply(); this.hint.textContent = row.hint || ''; });
       } else {
         control = document.createElement('input');
         control.type = 'checkbox';

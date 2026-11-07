@@ -1,6 +1,8 @@
 // Boot: renderer, valley, physics, sky, then the loop. Each step reports to the boot screen
 // so a slow or failing step is visible instead of a black page.
 import * as THREE from 'three/webgpu';
+// First: the graphics tier rewrites render/vegetation settings before anything is built from them.
+import { tier as quality, chosen as qualityChosen, bench, pickTier } from './render/quality.js';
 import hearthvale from '../data/hearthvale.json';
 import renderCfg from '../data/render.json';
 import { createRenderer } from './render/renderer.js';
@@ -23,7 +25,7 @@ import { buildLandmarks } from './world/landmarks.js';
 import { Weather } from './world/weather.js';
 import { Soundscape } from './audio/soundscape.js';
 import { polylineDistance } from './world/heightfield.js';
-import { Screens } from './ui/screens.js';
+import { Screens, saveSettings } from './ui/screens.js';
 import { Gates } from './world/gates.js';
 import { Guardian } from './world/guardian.js';
 import { Errands } from './world/errands.js';
@@ -125,7 +127,7 @@ async function boot() {
 
   const game = {
     gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, wayside, life, landmarks, sound, river, player, village, lineup, companion, wild,
-    sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false,
+    sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, quality,
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},
   };
@@ -539,6 +541,15 @@ async function boot() {
   // `?notitle` skips it for automated checks (scripts/browser.mjs opens the game that way).
   let skipTitle = new URLSearchParams(window.location.search).has('notitle');
   try { skipTitle ||= sessionStorage.getItem('wildbond.skipTitle') === '1'; sessionStorage.removeItem('wildbond.skipTitle'); } catch { /* storage blocked */ }
+  // First run: measure the GPU at the title and keep the tier that suits it (a reload applies it).
+  if (!skipTitle && !qualityChosen) {
+    const ms = await bench(gfx);
+    const pick = pickTier(ms);
+    console.info('[wildbond] graphics bench', ms, 'ms ->', pick);
+    screens.settings.graphics = pick;
+    saveSettings(screens.settings);
+    if (pick !== quality) { window.location.reload(); return; }
+  }
   if (!skipTitle) {
     const wasFlying = game.flying;
     const wildWas = wild.enabled;

@@ -1,0 +1,16 @@
+{
+  "_comment": "Graphics tiers (NEXT-PLAN Stage 1, 2026-11-07). Each tier is merged over data/render.json and data/vegetation.json before anything is built, so medium (empty) is exactly the old RTX 3050 baseline. The player picks a tier in Settings (stored as settings.graphics, applied on the next start); on the first run the game measures GPU time at the title for bench.seconds and picks high below highBelowMs, low above lowAboveMs. ?quality=low|medium|high in the URL overrides both. Test: scripts/checks/quality-tiers.mjs.",
+  "default": "medium",
+  "tiers": {
+    "low": {
+      "render": { "pixelRatioMax": 1.0, "shadow": { "mapSize": 1024 }, "ao": { "enabled": false } },
+      "vegetation": { "grass": { "radius": 24, "lod": { "nearRadius": 10 } } }
+    },
+    "medium": {},
+    "high": {
+      "render": { "pixelRatioMax": 2.0, "shadow": { "mapSize": 4096 }, "ao": { "samples": 16 } },
+      "vegetation": { "grass": { "radius": 40, "lod": { "nearRadius": 18 } }, "trees": { "cards": { "farFade": [90, 120] } } }
+    }
+  },
+  "bench": { "seconds": 2, "highBelowMs": 7, "lowAboveMs": 14 }
+}

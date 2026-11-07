@@ -1,11 +1,11 @@
 {
-  "_comment": "Settings screen (src/ui/screens.js, HANDOFF G2). defaults are used until the player changes something; stored under localStorage 'wildbond.settings', separate from the save. resolution scales the pixel ratio (a cheap fix for slower GPUs); reducedMotion turns off battle camera cuts and punches. map: size px, splat colours RGB, relief = hill-shade strength. bannerSeconds: the zone name banner. Test: scripts/checks/g2-screens.mjs.",
+  "_comment": "Settings screen (src/ui/screens.js, HANDOFF G2). defaults are used until the player changes something; stored under localStorage 'wildbond.settings', separate from the save. resolution scales the pixel ratio (a cheap fix for slower GPUs); reducedMotion turns off battle camera cuts and punches. map: size px, splat colours RGB, relief = hill-shade strength. bannerSeconds: the zone name banner. Test: scripts/checks/g2-screens.mjs. graphics: low|medium|high (data/quality.json), picked by a GPU benchmark on the first run; applies on the next start.",
   "defaults": {
     "master": 0.9,
     "music": 0.8,
     "ambience": 0.8,
     "sfx": 0.9,
-    "resolution": 1.0,
+    "resolution": 1,
     "reducedMotion": false
   },
   "rows": [
@@ -40,6 +40,26 @@
       "min": 0,
       "max": 1,
       "step": 0.05
+    },
+    {
+      "key": "graphics",
+      "label": "Graphics",
+      "type": "select",
+      "options": [
+        {
+          "value": "low",
+          "label": "Low"
+        },
+        {
+          "value": "medium",
+          "label": "Medium"
+        },
+        {
+          "value": "high",
+          "label": "High"
+        }
+      ],
+      "hint": "Graphics changes apply the next time the game starts."
     },
     {
       "key": "resolution",
