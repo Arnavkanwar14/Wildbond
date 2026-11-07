@@ -567,7 +567,7 @@ function quadruped(spec) {
   const trunk = P.trunk ? [0, 1, 2].map((i) => rig.bones.get(`trunk${i}`)) : [];
   const chainBone = P.chain ? rig.bones.get('chain') : null;
   return {
-    group, clips, bones: rig.bones, mats,
+    group, clips, bones: rig.bones, mats, wingBones: wings,
     height: H + S.girth + S.neck + S.headSize * 2,
     secondary(time, speed) {
       ears.forEach((b, i) => {
@@ -782,6 +782,30 @@ function adoptJoints(built, skeleton, gltf) {
   }
 }
 
+// Retargeted Mesh2Motion clips (CC0; tools/blender/m2m_retarget.py). A species' `clips` maps a clip name to one of
+// them, e.g. { "walk": "horse/walk" } (Arnav 2026-11-07: shippable animation, UniMate is non-commercial).
+const M2M = import.meta.glob('../../data/clips/*/*.json', { eager: true, import: 'default' });
+const LOOPS = new Set(['idle', 'walk', 'run']);
+const NOCLIPS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('noclips'); // compare with the plan's own clips
+function useClips(built, map) {
+  const hips = built.bones.get('hips').position.clone();
+  for (const [name, src] of Object.entries(map)) {
+    const d = M2M[`../../data/clips/${src}.json`];
+    if (!d) { console.warn(`no clip ${src}`); continue; }
+    const old = built.clips.find((c) => c.name === name);
+    // looping states keep the plan's timing (the walk speed is tuned to it); one-shots keep their own
+    const dur = LOOPS.has(name) && old ? old.duration : d.duration;
+    const times = Array.from({ length: d.frames }, (_, i) => (i / (d.frames - 1)) * dur);
+    const tracks = Object.entries(d.tracks).filter(([b]) => built.bones.has(b))
+      .map(([b, v]) => new THREE.QuaternionKeyframeTrack(`${b}.quaternion`, times, v));
+    const hv = d.hips.map((x, i) => hips.getComponent(i % 3) + x * hips.y);
+    tracks.push(new THREE.VectorKeyframeTrack('hips.position', times, hv));
+    built.clips = built.clips.filter((c) => c.name !== name).concat(new THREE.AnimationClip(name, dur, tracks));
+    // clips that move the wings take them over from the secondary wing beat
+    if (d.tracks.wingL0) built.wingBones?.splice(0);
+  }
+}
+
 /** Builds one creature by species id. `authored: false` skips its model (the Blender export). */
 export function buildCreature(id, { authored = true } = {}) {
   const spec = ALL[id];
@@ -789,6 +813,7 @@ export function buildCreature(id, { authored = true } = {}) {
   const plan = PLANS[spec.plan];
   if (!plan) throw new Error(`no body plan "${spec.plan}" for ${id}`);
   const built = plan(spec);
+  if (spec.clips && !LEGACY && !NOCLIPS) useClips(built, spec.clips);
   if (models.has(id) && authored) useModel(built, spec, models.get(id));
   // Outlines on the body only: on thin accent parts (filaments, quills, whiskers) they read as
   // scribbles. Eyes, wings and glow stay clean.

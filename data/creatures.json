@@ -910,6 +910,7 @@
       "name": "Zenithowl",
       "type": "wind",
       "plan": "quadruped",
+      "clips": {"idle": "dragon/hover", "walk": "dragon/fly-flap", "run": "dragon/fly-glide", "attack": "dragon/attack", "hit": "dragon/fly-hit", "faint": "dragon/fly-death"},
       "line": "fenrir",
       "stage": 3,
       "size": {
