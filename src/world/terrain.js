@@ -7,11 +7,33 @@
 import * as THREE from 'three/webgpu';
 import {
   attribute, texture, positionWorld, normalWorld, vec2, vec3, vec4, float, int,
-  transformNormalToView, abs, pow, normalize, mx_noise_float, smoothstep, mix, color, length,
+  transformNormalToView, abs, pow, normalize, mx_noise_float, smoothstep, mix, color, length, uniform, cameraPosition, dot,
 } from 'three/tsl';
 import { SPLAT } from './heightfield.js';
 import { stylize, brush, brushCells } from '../render/stylized.js';
 import { wetness } from './weather.js';
+
+/** 1 = edge wear and far colour on, 0 = off (checks A/B their cost: scripts/checks/terrain-look.mjs). */
+export const terrainDetail = uniform(1);
+
+/**
+ * Per-vertex curvature in metres: the mean height of the ring `radius` vertices away minus the
+ * vertex's own height. Negative on convex ground (riser lips, ridge tops), positive in hollows and
+ * at the foot of a slope. One attribute, so the shader can wear edges with no extra reads.
+ */
+function curvature(field, radius) {
+  const { verts, heights } = field;
+  const out = new Float32Array(heights.length);
+  const at = (c, r) => heights[Math.min(verts - 1, Math.max(0, r)) * verts + Math.min(verts - 1, Math.max(0, c))];
+  for (let r = 0; r < verts; r += 1) {
+    for (let c = 0; c < verts; c += 1) {
+      let sum = 0;
+      for (const [dc, dr] of [[radius, 0], [-radius, 0], [0, radius], [0, -radius], [radius, radius], [-radius, -radius], [radius, -radius], [-radius, radius]]) sum += at(c + dc, r + dr);
+      out[r * verts + c] = sum / 8 - heights[r * verts + c];
+    }
+  }
+  return out;
+}
 
 export function buildTerrain(field, surfaces, scene) {
   const geo = new THREE.PlaneGeometry(field.size, field.size, field.segments, field.segments);
@@ -33,6 +55,7 @@ export function buildTerrain(field, surfaces, scene) {
   }
   geo.setAttribute('splatA', new THREE.BufferAttribute(splatA, 3));
   geo.setAttribute('splatB', new THREE.BufferAttribute(splatB, 3));
+  geo.setAttribute('curve', new THREE.BufferAttribute(curvature(field, surfaces.cfg.edges.radius), 1));
   geo.computeVertexNormals();
 
   const material = new THREE.MeshStandardNodeMaterial({ metalness: 0 });
@@ -111,7 +134,27 @@ export function buildTerrain(field, surfaces, scene) {
       .mul(mx_noise_float(world.xz.mul(C.tintScale)).mul(C.tint).add(1));
     paved = mix(ground0, cobble, inSquare);
   }
-  const ground = paved;
+  // Edge wear (NEXT-PLAN D3 leftovers, data/surfaces.json edges): convex edges - the lips of the
+  // Cinder Steps risers, ridge tops, banks - catch a pale worn rim; the foot of a slope and hollows
+  // darken. It is what makes a terrace read as a ledge and not a ramp.
+  const E = surfaces.cfg.edges;
+  const curve = attribute('curve', 'float');
+  // Only beside rock: a lip is the top of a riser or cliff, not every meadow bump.
+  const lip = smoothstep(E.lip[0], E.lip[1], float(0).sub(curve)).mul(smoothstep(E.nearRock[0], E.nearRock[1], weights[ROCK]))
+    // and on the rounding itself, not the flat top of a dome (the shrine plateau went tan).
+    .mul(float(1).sub(smoothstep(E.flatTop[0], E.flatTop[1], nW.y))).mul(terrainDetail);
+  const foot = smoothstep(E.foot[0], E.foot[1], curve).mul(terrainDetail);
+  const worn = mix(paved, color(E.lipColor).mul(macro), lip.mul(E.lipAmount)).mul(float(1).sub(foot.mul(E.footDark)));
+  // Far colour (data/surfaces.json far): big warm/cool patches that grow with distance, so a long
+  // view across the valley is not one even green. Near ground keeps its textures' own colour.
+  const F = surfaces.cfg.far;
+  const patch = mx_noise_float(world.xz.mul(F.scale)).add(mx_noise_float(world.xz.mul(F.scale * 3.1)).mul(0.5)).mul(0.67).mul(0.5).add(0.5);
+  const hue = mix(color(F.cool), color(F.warm), smoothstep(0.25, 0.75, patch));
+  // Normalised to unit brightness: the patches shift hue, never darken the view.
+  const tint = hue.div(dot(hue, vec3(0.2126, 0.7152, 0.0722)));
+  const away = smoothstep(F.near, F.far, length(world.sub(cameraPosition)));
+  const farMix = float(F.base).add(away.mul(F.amount - F.base)).mul(terrainDetail);
+  const ground = mix(worn, worn.mul(tint), farMix);
   // Rain darkens the ground and gives it a sheen (weather.js wetness).
   material.colorNode = vec4(ground.mul(brush(world, 'terrain', nW)).mul(float(1).sub(wetness.mul(0.3))), 1);
   stylize(material);

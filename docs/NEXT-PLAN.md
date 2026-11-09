@@ -84,7 +84,7 @@ The known open items, in order of what a player sees most:
 3. **D2 forest leftovers - floor done 2026-11-09** (src/art/floor.js: 3.4k ferns, 96 fallen logs with box colliders, 658 mushroom clusters; +0.3 ms GPU in Mossglen; scripts/checks/floor.mjs). Still open: tube trunks, far billboard LOD. Original note: ferns, fallen logs and mushrooms (reuse `rocks.js`-style
    generators and the forest instancing); tube trunks; and a far billboard LOD so High can push
    the forest draw distance without paying full cost for every tree.
-4. **D3 leftovers:** lips on the Cinder Steps risers, and macro colour variation in the far terrain.
+4. **D3 leftovers - done 2026-11-09** (terrain.js: per-vertex curvature `curve` -> worn pale lips on convex edges beside rock, darker feet; distance-weighted warm/cool far colour; 0 ms A/B; scripts/checks/terrain-look.mjs). Original note: lips on the Cinder Steps risers, and macro colour variation in the far terrain.
 5. **Cascaded shadows:** retry `CSMShadowNode` after upgrading three.js. In 0.186 it throws at
    shader build. Only worth doing on High.
 6. **Stage-8 performance debts:** move the 3.3 s of CPU texture and heightfield generation at boot

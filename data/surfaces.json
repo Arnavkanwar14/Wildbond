@@ -4,7 +4,7 @@
   "anisotropy": 8,
   "macroScale": 0.018,
   "macroStrength": 0.22,
-  "normalStrength": 1.0,
+  "normalStrength": 1,
   "layers": [
     {
       "name": "grass",
@@ -53,7 +53,7 @@
     {
       "name": "rock",
       "pattern": "strata",
-      "tile": 16.0,
+      "tile": 16,
       "grain": 4,
       "stretch": 1.4,
       "base": "#857361",
@@ -129,5 +129,38 @@
     "amount": 0.9,
     "tint": 0.1,
     "tintScale": 0.25
+  },
+  "edges": {
+    "_comment": "Edge wear (src/world/terrain.js curvature(), 2026-11-09): curve = mean height of the ring `radius` vertices (1 m grid) away minus the vertex height. Convex (curve < 0, metres) past lip[0..1] and beside rock (rock splat in nearRock) blends toward lipColor (x macro) by lipAmount: the pale worn rim on Cinder Steps riser lips and ridge tops. Concave (curve > 0) past foot darkens by footDark. Test: scripts/checks/terrain-look.mjs risers views. First pass (radius 2, lip from 0.12 m, no rock gate) turned whole Cinder treads tan and gave meadow hollows sandy crater rims. flatTop: normal.y band above which a lip fades out (a flat dome top is not an edge).",
+    "radius": 1,
+    "lip": [
+      0.18,
+      0.45
+    ],
+    "lipColor": "#9d8c74",
+    "lipAmount": 0.3,
+    "foot": [
+      0.18,
+      0.5
+    ],
+    "footDark": 0.22,
+    "nearRock": [
+      0.04,
+      0.3
+    ],
+    "flatTop": [
+      0.94,
+      0.99
+    ]
+  },
+  "far": {
+    "_comment": "Far colour (terrain.js): two octaves of noise at `scale` (cycles per m) pick between cool and warm multipliers; base share everywhere, rising to amount between near and far metres from the camera. Test: terrain-look.mjs vista/south views.",
+    "scale": 0.006,
+    "cool": "#8fb0a0",
+    "warm": "#d8c08a",
+    "near": 35,
+    "far": 220,
+    "base": 0.2,
+    "amount": 0.75
   }
 }

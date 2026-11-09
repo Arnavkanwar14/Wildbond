@@ -8,7 +8,7 @@ import renderCfg from '../data/render.json';
 import { createRenderer } from './render/renderer.js';
 import { buildHeightfield } from './world/heightfield.js';
 import { buildSurfaces } from './art/surfaces.js';
-import { buildTerrain } from './world/terrain.js';
+import { buildTerrain, terrainDetail } from './world/terrain.js';
 import { Sky } from './world/sky.js';
 import { createPhysics } from './physics/physics.js';
 import { Input } from './core/input.js';
@@ -126,7 +126,7 @@ async function boot() {
   const modes = new Modes();
 
   const game = {
-    gfx, field, physics, sky, input, fly, timings, THREE, forest, grass, trample, wayside, life, landmarks, sound, river, player, village, lineup, companion, wild,
+    gfx, field, physics, sky, input, fly, timings, THREE, terrainDetail, forest, grass, trample, wayside, life, landmarks, sound, river, player, village, lineup, companion, wild,
     sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, quality,
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},
