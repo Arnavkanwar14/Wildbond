@@ -9,6 +9,7 @@ import beh from '../../data/behaviour.json';
 import motion from '../../data/motion.json';
 import { Battle } from './engine.js';
 import { gradePress, ringClock, ringRaw } from './formulas.js';
+import { BattleHelp, assistRing } from '../ui/battleHelp.js';
 import { roster, rules, stage, progression } from './data.js';
 import { Arena } from './arena.js';
 import { Vfx } from './vfx.js';
@@ -29,6 +30,8 @@ export class BattleMode {
     this.vfx = new Vfx(game.gfx.scene);
     this.sfx = game.sfx;
     this.ui = new BattleUI(document.getElementById('ui'), game.sfx);
+    this.ui.input = game.input;
+    this.ui.help = new BattleHelp(this.ui.el, game);
     this.active = false;
     this.clock = 0;
     this.waits = [];
@@ -257,21 +260,25 @@ export class BattleMode {
         role: ev.role, target: ev.target, startWall: performance.now(), startClock: this.clock,
         pressMs: null, grade: null, resolveAt: null, resolve, speed: ev.speed || {},
       };
-      this.ui.showRing(ev.role);
+      this.ui.showRing(ev.role, this.ringRules());
     });
   }
 
+  /** The windows this ring is graded on: the standard ring, or widened by the Timing assist. */
+  ringRules() { return assistRing(rules.ring, this.game.settings?.timingAssist, rules.assist.wider); }
+
   updateRing(input) {
     const r = this.ring;
-    const ring = rules.ring;
+    const ring = this.ringRules();
+    const auto = this.autoGrade ?? (this.game.settings?.timingAssist === 'auto' ? 'resonant' : null);
     // Real ms since the ring appeared; t is the same moment on the standard ring (a move's speed
     // stretches it, a feint holds it still), which is what the windows are measured on.
     const elapsed = this.ringElapsed();
     const t = ringClock(elapsed, r.speed);
     if (r.pressMs === null) {
       let pressAt = null;
-      if (this.autoGrade) {
-        const at = { perfect: ring.impactMs, resonant: ring.resonant[0] + 10, early: ring.earliestPress / 2 }[this.autoGrade];
+      if (auto) {
+        const at = { perfect: ring.impactMs, resonant: ring.resonant[0] + 10, early: ring.earliestPress / 2 }[auto];
         if (at !== undefined && t >= at) pressAt = r.startWall + ringRaw(at, r.speed);
       } else if (input.pressed('resonate')) {
         pressAt = input.pressedAt('resonate') ?? performance.now();
@@ -616,8 +623,12 @@ export class BattleMode {
       }
 
       case 'focus':
+        ui.refresh(b);
+        return undefined;
+
       case 'break-fill':
         ui.refresh(b);
+        ui.help.trigger('break-fill');
         return undefined;
 
       case 'break':

@@ -38,7 +38,8 @@
       "party": "Party",
       "storage": "Storage",
       "creatures": "Creatures",
-      "quest": "Quest"
+      "quest": "Quest",
+      "battle": "Battle"
     },
     "evolvesAt": "Changes from level {level}, by the first path it earns",
     "ready": "Level {level} reached: the first path it meets decides what it becomes",
@@ -49,7 +50,8 @@
     "toStorage": "Send to storage",
     "toParty": "Bring to party",
     "swap": "Swap with {name}",
-    "saved": "Saved"
+    "saved": "Saved",
+    "glossary": "How battles work"
   },
   "screens": {
     "tagline": "A valley of bonds and broken seals",

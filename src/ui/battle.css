@@ -195,3 +195,18 @@ em.weak { color: var(--danger); }
 .bt-label i u { text-decoration: none; color: var(--resonance); letter-spacing: 1px; }
 .bt-detail-stats.short { color: var(--danger); }
 .bt-basic span { font: 500 10px/1 var(--body); letter-spacing: .1em; text-transform: uppercase; }
+
+/* POLISH2 item 6: key legend, one-time tips, high-contrast rings, text size (settings). */
+.bt-legend { position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px;
+  padding: 6px 14px; border-radius: 10px; background: rgba(8, 12, 14, .72); color: #e9efe9; font-size: 13px; pointer-events: none; zoom: var(--ui-scale, 1); z-index: 5; }
+.bt-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bt-legend[hidden], .bt-tip[hidden] { display: none; }
+.bt-tip { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); max-width: min(560px, 86vw); padding: 10px 16px; border-radius: 10px;
+  background: rgba(10, 16, 18, .9); border: 1px solid var(--resonance); color: #eef5f1; font-size: 15px; line-height: 1.45; pointer-events: none; zoom: var(--ui-scale, 1); z-index: 6; }
+.bt-tip b { color: var(--resonance); margin-right: 6px; }
+.battle .bt-menu, .battle .bt-plate, .battle .bt-message, .battle .bt-banner, .battle .bt-party { zoom: var(--ui-scale, 1); }
+.battle.hc-rings .bt-ring .band { stroke: rgba(255, 255, 255, .55); }
+.battle.hc-rings .bt-ring .perfect { stroke: #ffe14d; }
+.battle.hc-rings .bt-ring .target { stroke: #ffffff; stroke-width: 5; }
+.battle.hc-rings .bt-ring .closer { stroke-width: 7; filter: none; }
+.battle.hc-rings .bt-ring-hint { font-size: 1.3em; }

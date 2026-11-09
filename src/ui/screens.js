@@ -3,6 +3,7 @@
 // the save, so starting a new game keeps them. Keyboard, mouse and gamepad all drive the menus
 // through the Input actions (menuUp/menuDown/confirm/cancel).
 import cfg from '../../data/settings.json';
+import { keyFor } from './battleHelp.js';
 import story from '../../data/story.json';
 import { SPLAT } from '../world/heightfield.js';
 import { listSaves, activeSlot, setActiveSlot, deleteSave, exportSave, importSave } from '../game/save.js';
@@ -236,6 +237,24 @@ export class Screens {
         control = document.createElement('input');
         Object.assign(control, { type: 'range', min: row.min, max: row.max, step: row.step, value: s[row.key] });
         control.addEventListener('input', () => { s[row.key] = Number(control.value); this.apply(); });
+      } else if (row.type === 'key') {
+        // Click, then press the new key; Esc keeps the old one.
+        control = document.createElement('button');
+        control.className = 'sc-key';
+        control.textContent = keyFor(this.game.input, row.key);
+        control.addEventListener('click', (e) => {
+          e.preventDefault();
+          control.textContent = cfg.keyPrompt;
+          const grab = (k) => {
+            k.preventDefault();
+            k.stopPropagation();
+            window.removeEventListener('keydown', grab, true);
+            if (k.code !== 'Escape') s.remap = { ...s.remap, [row.key]: k.code };
+            this.apply();
+            control.textContent = keyFor(this.game.input, row.key);
+          };
+          window.addEventListener('keydown', grab, true);
+        });
       } else if (row.type === 'select') {
         // options apply on the next start (a graphics tier is built into the world at boot)
         control = document.createElement('select');
@@ -259,6 +278,9 @@ export class Screens {
     g.sfx.volume = s.master * s.sfx;
     g.sound.volumes = { music: s.master * s.music, ambience: s.master * s.ambience };
     g.settings = s;
+    g.input.remap(s.remap);
+    document.documentElement.style.setProperty('--ui-scale', String(s.textScale ?? 1));
+    g.battle?.ui.el.classList.toggle('hc-rings', !!s.highContrastRings);
     const r = g.gfx.renderer;
     const ratio = Math.min(window.devicePixelRatio, g.renderCfg.pixelRatioMax) * s.resolution;
     if (Math.abs(r.getPixelRatio() - ratio) > 0.01) { r.setPixelRatio(ratio); r.setSize(window.innerWidth, window.innerHeight); window.dispatchEvent(new Event('resize')); }

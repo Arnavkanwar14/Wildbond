@@ -45,6 +45,12 @@ export class Input {
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
   }
 
+  /** Replaces actions' keyboard keys (settings.remap { action: code }); gamepad buttons and the mouse stay. */
+  remap(map = {}) {
+    this.bindings = Object.fromEntries(Object.entries(controls.actions).map(([a, codes]) => [a,
+      map[a] ? [map[a], ...codes.filter((c) => c.startsWith('Pad') || c.startsWith('Mouse'))] : codes]));
+  }
+
   isBound(code) {
     for (const codes of Object.values(this.bindings)) if (codes.includes(code)) return true;
     return false;

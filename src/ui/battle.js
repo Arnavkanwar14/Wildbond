@@ -3,6 +3,7 @@
 // over its target, floating damage and the result banner. It decides nothing - the battle
 // controller feeds it views and awaits the player's choices.
 import { stage, rules } from '../battle/data.js';
+import { keyFor } from './battleHelp.js';
 
 const T = stage.text;
 const DIRECTIONS = ['menuUp', 'menuRight', 'menuDown', 'menuLeft'];
@@ -75,8 +76,8 @@ export class BattleUI {
           <div class="bt-aux">
             <button class="bt-btn bt-basic"></button>
             <button class="bt-btn bt-surge" disabled></button>
-            <button class="bt-btn bt-switch">Switch <kbd>R</kbd></button>
-            <button class="bt-btn bt-flee">Flee <kbd>X</kbd></button>
+            <button class="bt-btn bt-switch"></button>
+            <button class="bt-btn bt-flee"></button>
           </div>
         </div>
         <div class="bt-wheel">
@@ -128,8 +129,10 @@ export class BattleUI {
       el.setAttribute('r', ((radiusAt(a) + radiusAt(b)) / 2).toFixed(1));
       el.setAttribute('stroke-width', (radiusAt(a) - radiusAt(b)).toFixed(1));
     };
-    band($('.bt-ring .band'), ring.resonant);
-    band($('.bt-ring .perfect'), ring.perfect);
+    this.drawBands = (r) => { band($('.bt-ring .band'), r.resonant); band($('.bt-ring .perfect'), r.perfect); };
+    this.drawBands(ring);
+    this.input = null;   // set by the battle controller, for key names
+    this.help = null;
     $('.bt-ring .target').setAttribute('r', R.targetPx);
 
     this.selected = 0;
@@ -165,6 +168,7 @@ export class BattleUI {
     this.bannerEl.hidden = true;
     this.chooseResolve = null;
     this.partyResolve = null;
+    this.help?.clear();
     setTimeout(() => { if (this.el.classList.contains('off')) this.el.hidden = true; }, 450);
   }
 
@@ -206,6 +210,7 @@ export class BattleUI {
     const chip = this.plates.foe.intent;
     if (!intent) { chip.hidden = true; return; }
     chip.hidden = false;
+    this.help?.trigger('intent');
     chip.className = `bt-intent t-${intent.moveType}`;
     // How its ring will close, so a parry can be read: Quick, Heavy or a Feint; and how many hits.
     const how = [T.ringNames[intent.ring], intent.hits > 1 ? `x${intent.hits}` : '', !intent.power ? T.supportTag : ''].filter(Boolean).join(' ');
@@ -233,7 +238,7 @@ export class BattleUI {
       this.labels[i].innerHTML = `<i>${i + 1}${cost(m)}</i><b>${esc(m.name)}</b><span class="t-${m.type}">${esc(m.type)} &middot; ${power(m)}</span>${effectiveness(m.multiplier)}`;
     });
     const basic = options.basic;
-    this.basicBtn.innerHTML = `${esc(basic.name)} <span class="t-${basic.type}">${esc(basic.type)} &middot; ${basic.power}</span> <kbd>T</kbd>`;
+    this.basicBtn.innerHTML = `${esc(basic.name)} <span class="t-${basic.type}">${esc(basic.type)} &middot; ${basic.power}</span> <kbd>${esc(keyFor(this.input, 'basic'))}</kbd>`;
     for (let i = options.moves.length; i < 4; i += 1) {
       this.segments[i].classList.add('empty');
       this.labels[i].innerHTML = '';
@@ -242,7 +247,7 @@ export class BattleUI {
     const seal = options.seal;
     this.sealBtn.disabled = !seal || seal.cards <= 0;
     this.sealBtn.innerHTML = seal
-      ? `<b>Seal</b><span>${seal.cards} card${seal.cards === 1 ? '' : 's'}</span><span class="chance">${Math.round(seal.chance * 100)}%</span><kbd>Q</kbd>`
+      ? `<b>Seal</b><span>${seal.cards} card${seal.cards === 1 ? '' : 's'}</span><span class="chance">${Math.round(seal.chance * 100)}%</span><kbd>${esc(keyFor(this.input, 'seal'))}</kbd>`
       : '<b>Seal</b><span>Not here</span>';
 
     const surge = options.surge;
@@ -251,16 +256,28 @@ export class BattleUI {
       this.surgeBtn.disabled = !surge.ready;
       this.surgeBtn.classList.toggle('ready', surge.ready);
       this.surgeBtn.innerHTML = surge.ready
-        ? `Surge: ${esc(surge.name)} <kbd>E</kbd>`
+        ? `Surge: ${esc(surge.name)} <kbd>${esc(keyFor(this.input, 'surge'))}</kbd>`
         : `Surge <span class="pct">${Math.floor((ally.bond / ally.bondMax) * 100)}%</span>`;
     }
     this.halo.classList.toggle('ready', Boolean(surge && surge.ready));
+    this.switchBtn.innerHTML = `Switch <kbd>${esc(keyFor(this.input, 'party'))}</kbd>`;
+    this.fleeBtn.innerHTML = `Flee <kbd>${esc(keyFor(this.input, 'flee'))}</kbd>`;
     this.switchBtn.disabled = !options.switches.some((s) => s.available);
     this.fleeBtn.disabled = !options.flee;
 
     this.selected = Math.min(this.selected, options.moves.length - 1);
     this.select(this.selected, true);
     this.menu.classList.remove('closed');
+    const h = this.help;
+    if (h) {
+      h.setLegend('menu');
+      h.trigger('menu');
+      if (options.moves.some((m) => m.ring && m.ring !== 'normal')) h.trigger('menu:ring');
+      if (options.moves.some((m) => m.hits > 1)) h.trigger('menu:chain');
+      if (options.moves.some((m) => m.multiplier > 1)) h.trigger('menu:strong');
+      if (surge) h.trigger('menu:surge');
+      if (seal && seal.cards > 0) h.trigger('menu:seal');
+    }
     return new Promise((resolve) => { this.chooseResolve = resolve; });
   }
 
@@ -437,10 +454,14 @@ export class BattleUI {
 
   // --- timing ring, floaters, banner -----------------------------------------------------------
 
-  showRing(role) {
+  /** `ring`: the windows to draw (the Timing assist may widen them). */
+  showRing(role, ring = rules.ring) {
+    this.drawBands(ring);
     this.ringEl.className = `bt-ring ${role}`;
-    this.ringEl.querySelector('.bt-ring-hint').innerHTML = `${esc(T.ringHint[role])} <kbd>Space</kbd>`;
+    this.ringEl.querySelector('.bt-ring-hint').innerHTML = `${esc(T.ringHint[role])} <kbd>${esc(keyFor(this.input, 'resonate'))}</kbd>`;
     this.ringEl.hidden = false;
+    this.help?.setLegend('ring');
+    this.help?.trigger(`ring:${role}`);
   }
 
   drawRing(elapsedMs, pos) {
@@ -451,6 +472,7 @@ export class BattleUI {
 
   ringPressed(role, grade, pos) {
     this.ringEl.classList.add('pressed');
+    if (grade === 'early') this.help?.trigger('grade:early');
     const text = T.grades[role][grade];
     // Below the target: the damage number rises from above it.
     if (text) this.popup({ x: pos.x, y: pos.y + stage.ring.outerPx * 0.9 }, text, `bt-grade ${grade}`);

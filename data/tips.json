@@ -1,0 +1,23 @@
+{
+  "_comment": "Battle help (POLISH2 item 6, src/ui/battleHelp.js). legend: the key strip always on screen in battle - menu while choosing, ring while a timing ring is up; {action} becomes that action's current key (data/controls.json plus the player's remap in settings). tips: one-line explanations shown ONCE each, the first time `when` happens (menu = the move menu opens; menu:<x> = the menu opens and <x> is on it: ring (a Quick/Heavy/Feint move), chain, strong, surge, seal; intent = the foe's NEXT shows; ring:<role> = a strike/brace/seal ring appears; grade:early = an early press; break-fill = the foe's Break bar first fills; glossary = journal only). Seen tips are kept in the save (flags.tipsSeen). seconds: how long a tip card stays. Every tip is also listed, in this order, in the journal's Battle tab. Check: scripts/checks/p2-battle-help.mjs.",
+  "seconds": 5,
+  "legend": {
+    "menu": [["move1", "Moves"], ["basic", "Strike"], ["seal", "Seal"], ["surge", "Surge"], ["party", "Switch"], ["flee", "Flee"]],
+    "ring": [["resonate", "Press as the ring meets the circle"]]
+  },
+  "tips": [
+    { "id": "focus", "when": "menu", "term": "Focus", "text": "Focus (the diamonds) pays for strong moves. Strike ({basic}) is free and gives 1 Focus, and a well-timed strike gives one more." },
+    { "id": "strike", "when": "ring:strike", "term": "Strike ring", "text": "Press {resonate} as the gold ring closes on the circle. Resonant hits harder, Perfect hits hardest and fills the foe's Break bar." },
+    { "id": "brace", "when": "ring:brace", "term": "Brace: dodge and parry", "text": "Incoming! Press {resonate} as the red ring closes. Resonant dodges part of the hit, Perfect parries all of it. Parry every hit for a free counter." },
+    { "id": "seal", "when": "ring:seal", "term": "Seal ring", "text": "Press {resonate} as the ring closes on the card for a stronger seal." },
+    { "id": "early", "when": "grade:early", "term": "Too early", "text": "A press before the ring is near the circle locks in a plain result. Wait for it to close." },
+    { "id": "speeds", "when": "menu:ring", "term": "Quick, Heavy and Feint", "text": "Quick rings close fast and Heavy rings slowly. A Feint stops half way: wait until it moves again." },
+    { "id": "chain", "when": "menu:chain", "term": "Chain", "text": "A move with several hits gets a ring for each hit." },
+    { "id": "break", "when": "break-fill", "term": "Break", "text": "Good strikes and strong types fill the foe's Break bar. When it is full the foe is Broken: it loses its next turn and takes more damage." },
+    { "id": "intent", "when": "intent", "term": "Foe intent", "text": "NEXT shows the type and ring speed of the foe's coming attack, so you know what to brace for." },
+    { "id": "strong", "when": "menu:strong", "term": "Strong and Weak", "text": "Strong means your move's type beats this foe's type. Weak means it resists." },
+    { "id": "surge", "when": "menu:surge", "term": "Bond and Surge", "text": "The inner ring round your creature is Bond; good timing fills it. When it is full, press {surge} to Surge." },
+    { "id": "sealMenu", "when": "menu:seal", "term": "Seal Cards", "text": "Seal Cards ({seal}) catch wild creatures. The % is your chance right now; it rises as the creature weakens." },
+    { "id": "switch", "when": "glossary", "term": "Switch and Flee", "text": "Switch ({party}) sends in another party creature. Flee ({flee}) leaves a wild fight." }
+  ]
+}

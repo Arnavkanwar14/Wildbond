@@ -193,3 +193,10 @@
 .errand-arrow span { font: 600 12px/1 var(--body); color: var(--ink); white-space: nowrap; padding: 3px 7px; border-radius: 6px; background: var(--glass); }
 .errand-arrow.inside i { order: 2; }
 @media (prefers-reduced-motion: reduce) { #ui > .errand-mark { animation: none; } }
+
+/* POLISH2 item 6: text size on the HUD panels, the journal's Battle glossary, key buttons in settings. */
+#ui > .errands, #ui > .dialogue, #ui > .journal .jr-book { zoom: var(--ui-scale, 1); }
+.jr-glossary ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.jr-glossary li { display: grid; gap: 2px; }
+.jr-glossary li b { color: var(--resonance); }
+.sc-key { min-width: 120px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--resonance); background: rgba(255, 255, 255, .06); color: inherit; font: inherit; cursor: pointer; }

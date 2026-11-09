@@ -1,12 +1,16 @@
 {
-  "_comment": "Settings screen (src/ui/screens.js, HANDOFF G2). defaults are used until the player changes something; stored under localStorage 'wildbond.settings', separate from the save. resolution scales the pixel ratio (a cheap fix for slower GPUs); reducedMotion turns off battle camera cuts and punches. map: size px, splat colours RGB, relief = hill-shade strength; roads/river/labels are drawn once with the terrain (village = the zone id drawn larger, landmarks = extra fixed names), gates (bar closed, ring open in gateOpen), waystones (filled when attuned, waystoneDim if not), errand marks and the main quest star (quest) are redrawn each time the map opens. bannerSeconds: the zone name banner. Test: scripts/checks/g2-screens.mjs. graphics: low|medium|high (data/quality.json), picked by a GPU benchmark on the first run; applies on the next start.",
+  "_comment": "Settings screen (src/ui/screens.js, HANDOFF G2). defaults are used until the player changes something; stored under localStorage 'wildbond.settings', separate from the save. resolution scales the pixel ratio (a cheap fix for slower GPUs); reducedMotion turns off battle camera cuts and punches. map: size px, splat colours RGB, relief = hill-shade strength; roads/river/labels are drawn once with the terrain (village = the zone id drawn larger, landmarks = extra fixed names), gates (bar closed, ring open in gateOpen), waystones (filled when attuned, waystoneDim if not), errand marks and the main quest star (quest) are redrawn each time the map opens. bannerSeconds: the zone name banner. Test: scripts/checks/g2-screens.mjs. graphics: low|medium|high (data/quality.json), picked by a GPU benchmark on the first run; applies on the next start. POLISH2 item 6: timingAssist off|wider|auto (data/battle.json assist), textScale (zoom on the HUD panels), highContrastRings, and key rows (type key) that remap one action's keyboard key - stored in settings.remap, gamepad buttons kept.",
   "defaults": {
     "master": 0.9,
     "music": 0.8,
     "ambience": 0.8,
     "sfx": 0.9,
     "resolution": 1,
-    "reducedMotion": false
+    "reducedMotion": false,
+    "timingAssist": "off",
+    "textScale": 1,
+    "highContrastRings": false,
+    "remap": {}
   },
   "rows": [
     {
@@ -73,6 +77,58 @@
       "key": "reducedMotion",
       "label": "Reduced camera motion",
       "type": "check"
+    },
+    {
+      "key": "timingAssist",
+      "label": "Timing assist",
+      "type": "select",
+      "options": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "wider",
+          "label": "Wider windows"
+        },
+        {
+          "value": "auto",
+          "label": "Automatic"
+        }
+      ]
+    },
+    {
+      "key": "textScale",
+      "label": "Text size",
+      "type": "range",
+      "min": 1,
+      "max": 1.4,
+      "step": 0.05
+    },
+    {
+      "key": "highContrastRings",
+      "label": "High-contrast timing rings",
+      "type": "check"
+    },
+    {
+      "key": "resonate",
+      "label": "Key: Resonate",
+      "type": "key"
+    },
+    {
+      "key": "seal",
+      "label": "Key: Seal",
+      "type": "key"
+    },
+    {
+      "key": "basic",
+      "label": "Key: Strike",
+      "type": "key"
+    },
+    {
+      "key": "interact",
+      "label": "Key: Interact",
+      "type": "key"
     }
   ],
   "bannerSeconds": 3.2,
@@ -136,7 +192,14 @@
     "landmarkColor": "#e8dcc0",
     "markLabel": 16,
     "landmarks": [
-      { "name": "Mossglen Ruins", "at": [-120, 38] }
+      {
+        "name": "Mossglen Ruins",
+        "at": [
+          -120,
+          38
+        ]
+      }
     ]
-  }
+  },
+  "keyPrompt": "Press a key... (Esc keeps the old one)"
 }
