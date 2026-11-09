@@ -6,11 +6,27 @@ import * as THREE from 'three/webgpu';
 import { takeCreature, releaseCreature, creatureExtent } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 import { stage } from './data.js';
+import moveAnim from '../../data/moveanim.json';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const L = stage.layout;
 const C = stage.camera;
 const clamp = THREE.MathUtils.clamp;
+const smooth = (k) => k * k * (3 - 2 * k);
+const tmpV = new THREE.Vector3();
+
+/** A style's pose at `ms` from contact: [forward, up, yaw, pitch], smoothstepped between keys. */
+function poseAt(keys, ms) {
+  if (ms <= keys[0][0]) return keys[0].slice(1);
+  for (let i = 1; i < keys.length; i += 1) {
+    const a = keys[i - 1], b = keys[i];
+    if (ms <= b[0]) {
+      const k = smooth((ms - a[0]) / Math.max(1, b[0] - a[0]));
+      return [1, 2, 3, 4].map((j) => a[j] + (b[j] - a[j]) * k);
+    }
+  }
+  return keys[keys.length - 1].slice(1);
+}
 
 /** Overshoots slightly and settles: a creature popping into the arena. */
 function easeOutBack(t) {
@@ -57,6 +73,91 @@ export class Arena {
     this.sides[side] = { built, anim, size, pop: 0, vanish: -1, time: Math.random() * 5 };
     if (this.spots) this.place(side);
     return this.sides[side];
+  }
+
+  /**
+   * A move's body motion (data/moveanim.json): the attacker dashes, rears, spins or recoils, keyed
+   * to the ring's contact moment `contactSec` from now, with its particles from the mouth. Moves
+   * the whole creature group, so it layers over any clip.
+   */
+  perform(side, styleName, contactSec, moveType) {
+    const s = this.sides[side];
+    const other = side === 'ally' ? 'foe' : 'ally';
+    if (!s || !this.spots) return;
+    const style = moveAnim.styles[styleName] ?? moveAnim.styles[moveAnim.defaultStyle];
+    const half = (x) => (x ? creatureExtent(x.built) * x.size * 0.5 : 0.3);
+    const dist = this.spots[side].distanceTo(this.spots[other]);
+    const travel = Math.max(0, dist - half(s) - half(this.sides[other]) - moveAnim.reach);
+    const contact = Math.max(0, contactSec * 1000);
+    const start = Math.min(style.keys[0][0], -contact);
+    s.perf = { style, name: styleName, type: moveType, other, travel, t: start, from: s.offset ?? [0, 0, 0, 0], fromT: start, landErr: null, gap: null };
+    if (style.fx === 'bolt') s.perf.bolt = { launched: false };
+  }
+
+  /** The point a creature's moves come out of: in front of its head bone. */
+  mouth(side) {
+    const s = this.sides[side];
+    const head = s.built.bones?.get?.('head');
+    const p = head ? head.getWorldPosition(new THREE.Vector3()) : this.point(side, 0.6);
+    const f = this.facing[side] + (s.offset?.[2] ?? 0);
+    return p.add(tmpV.set(Math.sin(f), 0, Math.cos(f)).multiplyScalar(0.12 * s.size));
+  }
+
+  /** Advances a side's move motion by dt ms; sets the group's offset from its spot. */
+  stepPerform(side, s, dtMs) {
+    const P = s.perf;
+    const last = P.t;
+    P.t += dtMs;
+    const st = P.style;
+    let pose = poseAt(st.keys, P.t);
+    const bk = (P.t - P.fromT) / moveAnim.blendMs;
+    if (bk < 1) pose = pose.map((v, j) => P.from[j] + (v - P.from[j]) * smooth(Math.max(0, bk)));
+    const end = st.keys[st.keys.length - 1][0];
+    const dir = this.spots[P.other].clone().sub(this.spots[side]).setY(0).normalize();
+    const fwd = st.contact ? pose[0] * P.travel : pose[0];
+    const g = s.built.group;
+    g.position.copy(this.spots[side]).addScaledVector(dir, fwd);
+    g.position.y += pose[1] * s.size;
+    g.rotation.order = 'YXZ';
+    g.rotation.y = this.facing[side] + pose[2];
+    g.rotation.x = pose[3];
+    s.offset = pose;
+    const other = this.sides[P.other];
+    if (last < 0 && P.t >= 0 && other) {
+      P.gap = +(g.position.clone().setY(0).distanceTo(this.spots[P.other].clone().setY(0)) - creatureExtent(s.built) * s.size * 0.5 - creatureExtent(other.built) * other.size * 0.5).toFixed(2);
+      if (st.fx === 'quake') this.vfx?.ripple(this.spots[side], moveAnim.quakeRadius * s.size, stage.typeColors[P.type]);
+    }
+    const vfx = this.vfx;
+    if (vfx) {
+      const on = P.t >= st.fxAt && P.t <= (st.fxEnd ?? st.fxAt);
+      if (on && st.fx === 'trail') vfx.burst(this.point(side, 0.4), P.type, moveAnim.trailCount);
+      if (on && st.fx === 'stream') {
+        // A jet that grows from the mouth and reaches the foe at contact, then keeps pouring.
+        const m = this.mouth(side), to = this.point(P.other, 0.55);
+        const reachK = Math.min(1, (P.t - st.fxAt) / Math.max(1, -st.fxAt));
+        for (let n = 0; n < moveAnim.streamCount; n += 1) vfx.burst(m.clone().lerp(to, Math.random() * reachK), P.type, 1);
+      }
+      if (on && st.fx === 'gather') vfx.burst(this.mouth(side).addScaledVector(UP, 0.25 * s.size), P.type, moveAnim.gatherCount, { toward: this.mouth(side) });
+      if (P.bolt && P.t >= st.fxAt) {
+        const B = P.bolt;
+        if (!B.launched) { B.launched = true; B.from = this.mouth(side); B.to = this.point(P.other, 0.55); }
+        const k = Math.min(1, (P.t - st.fxAt) / Math.max(1, -st.fxAt));
+        if (!B.landed) {
+          const at = B.from.clone().lerp(B.to, k);
+          at.y += Math.sin(k * Math.PI) * (st.arc ?? 0);
+          vfx.burst(at, P.type, moveAnim.boltCount);
+          if (k >= 1) { B.landed = true; P.landErr = Math.round(P.t); }
+        }
+      }
+    }
+    if (P.t >= end) {
+      g.position.copy(this.spots[side]);
+      g.rotation.y = this.facing[side];
+      g.rotation.x = 0;
+      s.offset = null;
+      this.lastPerform = { side, name: P.name, gap: P.gap, landErr: P.landErr, travel: +P.travel.toFixed(2) };
+      s.perf = null;
+    }
   }
 
   place(side) {
@@ -236,10 +337,11 @@ export class Arena {
     const sdt = frozen ? 0 : dt;
     this.time += dt;
     const popTime = stage.timing.popIn;
-    for (const s of Object.values(this.sides)) {
+    for (const [side, s] of Object.entries(this.sides)) {
       if (!s) continue;
       s.time += sdt;
       s.anim.update(sdt);
+      if (s.perf) this.stepPerform(side, s, sdt * 1000);
       s.built.secondary(s.time, 0);
       let scale = 1;
       if (s.pop < popTime) {

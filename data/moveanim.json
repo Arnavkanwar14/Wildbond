@@ -1,0 +1,43 @@
+{
+  "_comment": "POLISH2 item 11: per-move body motion in battle (src/battle/arena.js perform()). Each move in moves.json names a style with `anim` (missing = defaultStyle). keys: [ms relative to contact, forward, up m, yaw rad, pitch rad (+ = nose down)], eased (smoothstep) between keys; contact = the ring's impactMs. forward is a share of the travel to the foe for contact styles (the attacker's front stops `reach` m from the foe's front at 1), metres otherwise. blendMs: a new move starts from wherever the last one left the body. fx: 'bolt' = a particle bolt from the mouth (launched at fxAt ms, landing at contact, arcing `arc` m), 'stream' = a jet of particles from the mouth that grows to reach the foe at contact and pours until fxEnd, 'gather' = particles drawn in to the mouth between fxAt and fxEnd, 'trail' = bursts behind the body while it moves, 'quake' = a ground ring under the attacker at contact. Check: scripts/checks/p2-moveanim.mjs.",
+  "reach": 0.25,
+  "blendMs": 150,
+  "defaultStyle": "lunge",
+  "boltCount": 3,
+  "streamCount": 6,
+  "gatherCount": 2,
+  "trailCount": 2,
+  "quakeRadius": 1.6,
+  "styles": {
+    "lunge": {
+      "contact": true,
+      "keys": [[-650, 0, 0, 0, 0], [-430, -0.06, 0, 0, -0.12], [-110, 0.9, 0.06, 0, -0.04], [0, 1, 0, 0, 0.18], [200, 0.85, 0, 0, 0.05], [700, 0, 0, 0, 0]],
+      "fx": "trail", "fxAt": -400, "fxEnd": 0
+    },
+    "slam": {
+      "contact": true,
+      "keys": [[-760, 0, 0, 0, 0], [-380, 0.45, 0.7, 0, -0.5], [-80, 0.95, 0.45, 0, -0.15], [0, 1, 0, 0, 0.28], [260, 1, 0, 0, 0.1], [800, 0, 0, 0, 0]],
+      "fx": "quake", "fxAt": 0
+    },
+    "spin": {
+      "contact": false,
+      "keys": [[-560, 0, 0, 0, 0], [-320, 0.25, 0.18, 0.6, 0], [0, 0.55, 0.1, 6.2832, 0.08], [320, 0.3, 0, 6.2832, 0], [680, 0, 0, 6.2832, 0]],
+      "fx": "trail", "fxAt": -320, "fxEnd": 120
+    },
+    "breath": {
+      "contact": false,
+      "keys": [[-700, 0, 0, 0, 0], [-380, -0.1, 0.02, 0, -0.3], [-170, 0.06, 0, 0, 0.12], [230, 0.06, 0, 0, 0.12], [620, 0, 0, 0, 0]],
+      "fx": "stream", "fxAt": -170, "fxEnd": 120
+    },
+    "rear-cast": {
+      "contact": false,
+      "keys": [[-820, 0, 0, 0, 0], [-480, -0.06, 0.3, 0, -0.4], [-130, -0.06, 0.34, 0, -0.45], [0, 0.1, 0.04, 0, 0.22], [540, 0, 0, 0, 0]],
+      "fx": "gather", "fxAt": -480, "fxEnd": -60
+    },
+    "projectile": {
+      "contact": false,
+      "keys": [[-480, 0, 0, 0, 0], [-320, -0.04, 0, 0, -0.14], [-260, -0.14, 0.02, 0, 0.08], [0, -0.06, 0, 0, 0], [420, 0, 0, 0, 0]],
+      "fx": "bolt", "fxAt": -260, "arc": 0.35
+    }
+  }
+}

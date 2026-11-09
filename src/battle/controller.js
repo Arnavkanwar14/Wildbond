@@ -7,6 +7,7 @@
 import * as THREE from 'three/webgpu';
 import beh from '../../data/behaviour.json';
 import motion from '../../data/motion.json';
+import moves from '../../data/moves.json';
 import { Battle } from './engine.js';
 import { gradePress, ringClock, ringRaw } from './formulas.js';
 import { BattleHelp, assistRing } from '../ui/battleHelp.js';
@@ -28,6 +29,7 @@ export class BattleMode {
     this.game = game;
     this.arena = new Arena(game);
     this.vfx = new Vfx(game.gfx.scene);
+    this.arena.vfx = this.vfx;
     this.sfx = game.sfx;
     this.ui = new BattleUI(document.getElementById('ui'), game.sfx);
     this.ui.input = game.input;
@@ -400,6 +402,8 @@ export class BattleMode {
           const yaw = Math.atan2(arena.side.x, arena.side.z);
           vfx.throwCard(this.handPoint(), arena.point('foe', 0.55), impact, yaw);
         } else {
+          // The move's own body motion (data/moveanim.json), its contact on the ring's impact.
+          arena.perform(ev.side, moves[ev.moveId]?.anim, impact, ev.moveType);
           // The attack clip's contact frame lands on the ring's impact.
           this.after(Math.max(0, impact - timing.attackContact), () => {
             arena.play(ev.side, 'attack');

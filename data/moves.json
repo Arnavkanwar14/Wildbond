@@ -1,6 +1,7 @@
 {
-  "_comment": "Moves (docs/BATTLE-PLAN.md, 2026-11-07). power per hit 0-120 (0 = a support move: no ring, its effect always lands), accuracy in percent, priority above 0 acts first. cost = Focus spent, gain = Focus given back (light moves). hits = rings in a chain, each graded on its own. ring = how the ring closes (data/battle.json ringSpeeds; the foe's shows with its intent). effect: {status, chance} on a hit, or a support effect {stat: atk|def, by: +-steps, who: self|foe}, {heal: share of max HP}, {focus: n}. surge moves are signatures, usable only at full Bond (no Focus).",
+  "_comment": "Moves (docs/BATTLE-PLAN.md, 2026-11-07). power per hit 0-120 (0 = a support move: no ring, its effect always lands), accuracy in percent, priority above 0 acts first. cost = Focus spent, gain = Focus given back (light moves). hits = rings in a chain, each graded on its own. ring = how the ring closes (data/battle.json ringSpeeds; the foe's shows with its intent). effect: {status, chance} on a hit, or a support effect {stat: atk|def, by: +-steps, who: self|foe}, {heal: share of max HP}, {focus: n}. surge moves are signatures, usable only at full Bond (no Focus). anim = the move's body motion in battle (data/moveanim.json; missing = its defaultStyle; support moves have no ring and no motion).",
   "tackle": {
+    "anim": "lunge",
     "name": "Tackle",
     "type": "neutral",
     "power": 40,
@@ -11,6 +12,7 @@
     "ring": "fast"
   },
   "quick-jab": {
+    "anim": "lunge",
     "name": "Quick Jab",
     "type": "neutral",
     "power": 18,
@@ -23,6 +25,7 @@
     "hits": 2
   },
   "ember": {
+    "anim": "projectile",
     "name": "Ember",
     "type": "fire",
     "power": 40,
@@ -37,6 +40,7 @@
     "ring": "fast"
   },
   "flame-lash": {
+    "anim": "spin",
     "name": "Flame Lash",
     "type": "fire",
     "power": 36,
@@ -51,6 +55,7 @@
     "hits": 2
   },
   "cinder-rain": {
+    "anim": "rear-cast",
     "name": "Cinder Rain",
     "type": "fire",
     "power": 32,
@@ -65,6 +70,7 @@
     "hits": 3
   },
   "splash-jet": {
+    "anim": "breath",
     "name": "Splash Jet",
     "type": "water",
     "power": 40,
@@ -79,6 +85,7 @@
     "ring": "fast"
   },
   "rill-surge": {
+    "anim": "breath",
     "name": "Rill Surge",
     "type": "water",
     "power": 65,
@@ -92,6 +99,7 @@
     "ring": "normal"
   },
   "undertow": {
+    "anim": "rear-cast",
     "name": "Undertow",
     "type": "water",
     "power": 85,
@@ -105,6 +113,7 @@
     "ring": "feint"
   },
   "leaf-nip": {
+    "anim": "projectile",
     "name": "Leaf Nip",
     "type": "grass",
     "power": 40,
@@ -115,6 +124,7 @@
     "ring": "fast"
   },
   "thorn-snare": {
+    "anim": "rear-cast",
     "name": "Thorn Snare",
     "type": "grass",
     "power": 55,
@@ -128,6 +138,7 @@
     "ring": "normal"
   },
   "bramble-burst": {
+    "anim": "slam",
     "name": "Bramble Burst",
     "type": "grass",
     "power": 80,
@@ -137,6 +148,7 @@
     "ring": "slow"
   },
   "gust": {
+    "anim": "breath",
     "name": "Gust",
     "type": "wind",
     "power": 40,
@@ -147,6 +159,7 @@
     "ring": "fast"
   },
   "razor-draft": {
+    "anim": "spin",
     "name": "Razor Draft",
     "type": "wind",
     "power": 30,
@@ -158,6 +171,7 @@
     "hits": 2
   },
   "gale-fang": {
+    "anim": "lunge",
     "name": "Gale Fang",
     "type": "wind",
     "power": 46,
@@ -168,6 +182,7 @@
     "hits": 2
   },
   "mud-kick": {
+    "anim": "projectile",
     "name": "Mud Kick",
     "type": "earth",
     "power": 40,
@@ -178,6 +193,7 @@
     "ring": "fast"
   },
   "rock-butt": {
+    "anim": "lunge",
     "name": "Rock Butt",
     "type": "earth",
     "power": 65,
@@ -187,6 +203,7 @@
     "ring": "normal"
   },
   "quake-stomp": {
+    "anim": "slam",
     "name": "Quake Stomp",
     "type": "earth",
     "power": 85,
@@ -196,6 +213,7 @@
     "ring": "feint"
   },
   "glimmer": {
+    "anim": "projectile",
     "name": "Glimmer",
     "type": "origin",
     "power": 50,
@@ -206,6 +224,7 @@
     "ring": "fast"
   },
   "lumen-pulse": {
+    "anim": "rear-cast",
     "name": "Lumen Pulse",
     "type": "origin",
     "power": 75,
@@ -215,6 +234,7 @@
     "ring": "slow"
   },
   "shade-bite": {
+    "anim": "lunge",
     "name": "Shade Bite",
     "type": "void",
     "power": 50,
@@ -225,6 +245,7 @@
     "ring": "fast"
   },
   "hollow-wail": {
+    "anim": "rear-cast",
     "name": "Hollow Wail",
     "type": "void",
     "power": 75,
@@ -234,6 +255,7 @@
     "ring": "feint"
   },
   "wyrmfire-coil": {
+    "anim": "spin",
     "name": "Wyrmfire Coil",
     "type": "fire",
     "power": 120,
@@ -248,6 +270,7 @@
     "ring": "slow"
   },
   "tusk-rampart": {
+    "anim": "slam",
     "name": "Tusk Rampart",
     "type": "earth",
     "power": 120,
@@ -258,6 +281,7 @@
     "ring": "slow"
   },
   "chainbreaker-howl": {
+    "anim": "rear-cast",
     "name": "Chainbreaker Howl",
     "type": "wind",
     "power": 120,
@@ -268,6 +292,7 @@
     "ring": "slow"
   },
   "scalding-coil": {
+    "anim": "spin",
     "name": "Scalding Coil",
     "type": "water",
     "power": 120,
@@ -282,6 +307,7 @@
     "ring": "slow"
   },
   "overgrowth-charge": {
+    "anim": "lunge",
     "name": "Overgrowth Charge",
     "type": "grass",
     "power": 120,
@@ -296,6 +322,7 @@
     "ring": "slow"
   },
   "night-howl": {
+    "anim": "rear-cast",
     "name": "Night Howl",
     "type": "void",
     "power": 120,
@@ -306,6 +333,7 @@
     "ring": "slow"
   },
   "headbutt": {
+    "anim": "lunge",
     "name": "Headbutt",
     "type": "neutral",
     "power": 60,
@@ -315,6 +343,7 @@
     "ring": "normal"
   },
   "crash-charge": {
+    "anim": "lunge",
     "name": "Crash Charge",
     "type": "neutral",
     "power": 85,
@@ -324,6 +353,7 @@
     "ring": "feint"
   },
   "duststorm": {
+    "anim": "spin",
     "name": "Duststorm",
     "type": "wind",
     "power": 24,
