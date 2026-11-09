@@ -87,7 +87,7 @@ The known open items, in order of what a player sees most:
 4. **D3 leftovers - done 2026-11-09** (terrain.js: per-vertex curvature `curve` -> worn pale lips on convex edges beside rock, darker feet; distance-weighted warm/cool far colour; 0 ms A/B; scripts/checks/terrain-look.mjs). Original note: lips on the Cinder Steps risers, and macro colour variation in the far terrain.
 5. **Cascaded shadows:** retry `CSMShadowNode` after upgrading three.js. In 0.186 it throws at
    shader build. Only worth doing on High.
-6. **Stage-8 performance debts:** move the 3.3 s of CPU texture and heightfield generation at boot
+6. **Stage-8 performance debts - done 2026-11-09** (boot 4.9 -> 3.5 s: heightfield grids + surface bytes in src/world/genWorker.js, byte-identical; cold-cache warm-up 34.5 -> 11.3 s: concept blockouts no longer warmed, and authored-model species skip the body sculpt useModel threw away; forest programs were already 63 total, not per chunk). Original note: move the 3.3 s of CPU texture and heightfield generation at boot
    into a worker; stop forest chunks compiling a separate vertex program each (~370 at boot).
 
 **Verify:** `audit.mjs` before and after each item in the same session; `play-full.mjs` (EGG=0,

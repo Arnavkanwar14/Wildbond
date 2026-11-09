@@ -123,10 +123,21 @@ export const adder = (rig, pieces) => {
 // creature of a species pays for the sculpt.
 const sculpted = new WeakMap();
 
+// While set, bodies are not sculpted: their pieces are skinned as they are. buildCreature sets it
+// for a species whose authored model replaces the body anyway - the sculpt was ~340 ms per species
+// at boot (11.6 s of a 19.6 s warm-up, measured 2026-11-09) and was thrown away by useModel.
+let skipSculpt = false;
+export function withoutSculpt(fn) {
+  skipSculpt = true;
+  try { return fn(); } finally { skipSculpt = false; }
+}
+
 /** Sculpts the body pieces into one surface, then assembles the rig's skinned meshes. */
 export function assemble(rig, pieces, mats) {
   const { sculpt, face, ...rest } = pieces;
-  if (sculpt && sculpt.length) {
+  if (sculpt && sculpt.length && skipSculpt) {
+    rest.body = [...sculpt.map((s) => skin(s.geo, rig, s.bones, s.falloff)), ...rest.body];
+  } else if (sculpt && sculpt.length) {
     let done = sculpted.get(mats);
     if (!done) {
       // A species can ask for a finer sculpt grid (smoother joins) with its own `sculpt` block.

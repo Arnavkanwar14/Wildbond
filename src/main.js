@@ -76,10 +76,19 @@ const dev = renderCfg.devKeys || new URLSearchParams(window.location.search).has
 
 async function boot() {
   const bootStart = performance.now();
+  // The heightfield grids and ground surface bytes (~1.4 s of CPU) are generated in a worker while
+  // the main thread creates the renderer and parses the creature models (which need it).
+  const worker = new Worker(new URL('./world/genWorker.js', import.meta.url), { type: 'module' });
+  const generated = new Promise((resolve, reject) => {
+    worker.onmessage = ({ data }) => { worker.terminate(); resolve(data); };
+    worker.onerror = (e) => reject(new Error(`generation worker: ${e.message}`));
+  });
+  worker.postMessage(hearthvale);
   const gfx = await step('Preparing the renderer', 'renderer', () => createRenderer(document.getElementById('view')));
   await step('Waking the creatures', 'models', async () => (await import('./art/creatures.js')).preloadModels());
-  const field = await step('Shaping Hearthvale', 'heightfield', () => buildHeightfield(hearthvale));
-  const surfaces = await step('Painting the ground', 'surfaces', () => buildSurfaces());
+  const { grids, surfaces: bytes } = await step('Shaping Hearthvale', 'generate', () => generated);
+  const field = await step('Shaping Hearthvale', 'heightfield', () => buildHeightfield(hearthvale, grids));
+  const surfaces = await step('Painting the ground', 'surfaces', () => buildSurfaces(bytes));
   await step('Laying the valley floor', 'terrain', () => buildTerrain(field, surfaces, gfx.scene));
   const physics = await step('Settling the earth', 'physics', async () => {
     const p = await createPhysics();
@@ -487,7 +496,10 @@ async function boot() {
   // shadow pass compiles too. Compiling on a creature's first appearance stalled 170 ms per species
   // (3.9 s on a cold browser shader cache), which read as the game freezing every few seconds.
   const warm = async () => {
-    const { takeCreature, releaseCreature, SPECIES_IDS } = await import('./art/creatures.js');
+    // Concept blockouts (dev only) appear only in the lineup, so they are not warmed: 55 -> 34 species.
+    const { takeCreature, releaseCreature, PLAYABLE_IDS: SPECIES_IDS } = await import('./art/creatures.js');
+    let buildMs = 0;
+    let drawMs = 0;
     const cam = gfx.camera;
     const saved = { pos: cam.position.clone(), quat: cam.quaternion.clone() };
     const focus = player.position.clone();
@@ -499,6 +511,7 @@ async function boot() {
     for (let k = 0; k < SPECIES_IDS.length; k += renderCfg.warm.batch) {
       statusEl.textContent = `${renderCfg.warm.label} ${Math.min(SPECIES_IDS.length, k + renderCfg.warm.batch)} / ${SPECIES_IDS.length}`;
       await nextFrame();
+      const tb = performance.now();
       const built = SPECIES_IDS.slice(k, k + renderCfg.warm.batch).map((id, n) => {
         const c = takeCreature(id);
         c.group.position.copy(focus).add(new THREE.Vector3((n - 1) * renderCfg.warm.spacing, 0, 0));
@@ -510,7 +523,10 @@ async function boot() {
       });
       // Let the running loop draw them: the scene pass draws once per loop frame, so a direct
       // gfx.render() here drew nothing and compiled nothing.
+      const td = performance.now();
+      buildMs += td - tb;
       await drawnFrames(renderCfg.warm.frames);
+      drawMs += performance.now() - td;
       for (const c of built) releaseCreature(c);
     }
     // The night sky (stars, moon, twilight) first drew at the first dusk and froze that frame
@@ -522,6 +538,8 @@ async function boot() {
       sky.refreshEnvironment();
       await drawnFrames(renderCfg.warm.frames);
     }
+    timings.warmBuild = Math.round(buildMs);
+    timings.warmCreatureDraw = Math.round(drawMs);
     sky.hour = hour;
     sky.update(focus);
     sky.refreshEnvironment();

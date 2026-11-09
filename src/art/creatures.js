@@ -18,7 +18,7 @@ import {
 } from './creatureKit.js';
 import { mulberry32 } from '../world/noise.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { modelMaterial } from './creatureKit.js';
+import { modelMaterial, withoutSculpt } from './creatureKit.js';
 import { addOutlines } from '../render/stylized.js';
 import motion from '../../data/motion.json';
 
@@ -812,7 +812,10 @@ export function buildCreature(id, { authored = true } = {}) {
   if (!spec) throw new Error(`unknown species "${id}"`);
   const plan = PLANS[spec.plan];
   if (!plan) throw new Error(`no body plan "${spec.plan}" for ${id}`);
-  const built = plan(spec);
+  // An authored model replaces the sculpted body, so it is not sculpted at all (only its skeleton
+  // and the face, seated on the unsculpted pieces, are kept).
+  const replaced = models.has(id) && authored;
+  const built = replaced ? withoutSculpt(() => plan(spec)) : plan(spec);
   if (spec.clips && !LEGACY && !NOCLIPS) useClips(built, spec.clips);
   if (models.has(id) && authored) useModel(built, spec, models.get(id));
   // Outlines on the body only: on thin accent parts (filaments, quills, whiskers) they read as
@@ -830,6 +833,8 @@ export function buildCreature(id, { authored = true } = {}) {
 }
 
 export const SPECIES_IDS = Object.keys(ALL);
+/** Species that can appear in play (the dev-only concept blockouts excluded): what boot warms. */
+export const PLAYABLE_IDS = [...Object.keys(data.species), ...Object.keys(wildData.species)];
 
 /** True once a species has a built design (until then the spawner uses a stand-in). */
 export const hasDesign = (id) => Boolean(ALL[id]);

@@ -53,7 +53,13 @@ function ellipseWeight(x, z, zone) {
   return 1 - smoothstep(0, zone.falloff, metres);
 }
 
-export function buildHeightfield(cfg) {
+/**
+ * @param cfg data/hearthvale.json
+ * @param pre grids already computed by an earlier call (heights, splat, zoneIndex, riverMask) -
+ *   the boot worker (src/world/genWorker.js) runs the heavy loops and the main thread rebuilds
+ *   only the samplers over the transferred arrays.
+ */
+export function buildHeightfield(cfg, pre = null) {
   const noise = createNoise(cfg.seed);
   const zoneNoise = createNoise(cfg.seed + 101);
   const half = cfg.size / 2;
@@ -61,10 +67,10 @@ export function buildHeightfield(cfg) {
   const verts = seg + 1;
   const step = cfg.size / seg;
 
-  const heights = new Float32Array(verts * verts);
-  const splat = new Float32Array(verts * verts * SPLAT.length);
-  const zoneIndex = new Uint8Array(verts * verts);   // 0 = wilds, i + 1 = cfg.zones[i]
-  const riverMask = new Float32Array(verts * verts);
+  const heights = pre?.heights ?? new Float32Array(verts * verts);
+  const splat = pre?.splat ?? new Float32Array(verts * verts * SPLAT.length);
+  const zoneIndex = pre?.zoneIndex ?? new Uint8Array(verts * verts);   // 0 = wilds, i + 1 = cfg.zones[i]
+  const riverMask = pre?.riverMask ?? new Float32Array(verts * verts);
 
   const zones = cfg.zones;
   const river = cfg.river;
@@ -161,6 +167,7 @@ export function buildHeightfield(cfg) {
   const roadCentre = cfg.roads.map((road) => road.points.map(([x, z]) => rawHeight(x, z)));
   const plazas = (cfg.plazas || []).map((pl) => ({ ...pl, height: rawHeight(pl.centre[0], pl.centre[1]) }));
 
+  if (!pre) {
   for (let row = 0; row < verts; row += 1) {
     const z = -half + row * step;
     for (let col = 0; col < verts; col += 1) {
@@ -245,6 +252,7 @@ export function buildHeightfield(cfg) {
       for (let c = 0; c < SPLAT.length; c += 1) splat[base + c] *= 1 - rock;
       splat[base + CH.rock] += rock;
     }
+  }
   }
 
   const clampIndex = (v) => Math.max(0, Math.min(seg, v));
