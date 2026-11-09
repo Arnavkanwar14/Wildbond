@@ -1,5 +1,5 @@
 {
-  "_comment": "Gates (src/world/gates.js, HANDOFF G3). Each gate opens for a party creature of its type (hearthvale.gates). radius: m from the gate (or a chasm lip) where the prompt shows. seconds: each ability's animation. sinkDepth: m a Smashed boulder sinks per unit scale. bridge: the Gust wind bridge - width m, arc m of lift at mid-span, inset m from each lip, streak count/speed, rideSeconds to cross. Test: scripts/checks/g3-gates.mjs.",
+  "_comment": "Gates (src/world/gates.js, HANDOFF G3). Each gate opens for a party creature of its type (hearthvale.gates). radius: m from the gate (or a chasm lip) where the prompt shows. seconds: each ability's animation. sinkDepth: m a Smashed boulder sinks per unit scale. bridge: the Gust wind bridge - width m, arc m of lift at mid-span, inset m from each lip, streak count/speed, rideSeconds to cross. behind: zones a shut gate keeps you out of; requires: gates that must be open before you can reach this one (the Gust Bridge stands past the Boulder Gate). When no party creature can open a gate, its prompt and the main quest say why (fainted / in storage) or where that type lives (from spawns.json, zones you can reach, `times` phrases). embers: while the party can open the Bramble Gate, fire sparks rise from the thorns within radius m (perSecond bursts of count). Tests: scripts/checks/g3-gates.mjs, scripts/checks/p2-bramble.mjs.",
   "radius": 6,
   "sinkDepth": 2.6,
   "seconds": {
@@ -10,22 +10,34 @@
   "gates": {
     "brambles": {
       "label": "Burn",
-      "blocked": "A wall of thorns. A fire creature could burn a way through."
+      "blocked": "A wall of thorns. A fire creature could burn a way through.",
+      "behind": ["mossglen"],
+      "requires": []
     },
     "boulders": {
       "label": "Smash",
-      "blocked": "Boulders block the road. An earth creature could break them."
+      "blocked": "Boulders block the road. An earth creature could break them.",
+      "behind": ["cindersteps"],
+      "requires": []
     },
     "gustbridge": {
       "label": "Gust",
-      "blocked": "The bridge is gone. A wind creature could carry you across."
+      "blocked": "The bridge is gone. A wind creature could carry you across.",
+      "behind": ["shrine"],
+      "requires": ["boulders"]
     }
   },
   "text": {
     "use": "E · {name}: {ability}",
     "opened": "{name} opened the {gate}!",
-    "cross": "E · Ride the wind across"
+    "cross": "E · Ride the wind across",
+    "fainted": "{name} has fainted. Rest at a hearth or waystone, then come back.",
+    "stored": "{name} is in storage. Move it to your party in the journal.",
+    "where": "{type} creatures live here: {where}.",
+    "place": "{species} ({zone}{time})",
+    "times": { "day": ", by day", "dusk": ", at dusk", "night": ", at night", "any": "" }
   },
+  "embers": { "radius": 25, "perSecond": 3, "count": 2 },
   "bridge": {
     "width": 3.2,
     "arc": 2.5,

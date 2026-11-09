@@ -276,5 +276,5 @@ export function buildLandmarks(field, scene, physics, material) {
   bMesh.name = 'brambles';
   group.add(bMesh);
   scene.add(group);
-  return { group, clearings: cfg.clearings, brambles: { mesh: bMesh, colliders: brambles.colliders } };
+  return { group, clearings: cfg.clearings, bramblesFacing: cfg.brambles.facing, brambles: { mesh: bMesh, colliders: brambles.colliders } };
 }

@@ -8,6 +8,7 @@ import {
   uniform, time, float, uv, fract, smoothstep, color, sin, mix,
 } from 'three/tsl';
 import cfg from '../../data/gates.json';
+import spawns from '../../data/spawns.json';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -31,6 +32,59 @@ export class Gates {
     return this.game.party.find((m) => m.hp > 0 && roster.species(m.speciesId).type === gate.type) || null;
   }
 
+  /** Whether every gate standing in front of this one is open (the Gust Bridge is past the Boulder Gate). */
+  reachable(id) { return (cfg.gates[id].requires || []).every((r) => this.isOpen(r)); }
+
+  /**
+   * What the party lacks for a gate: 'ready' (a living creature of its type in the party),
+   * 'fainted', 'stored', 'find' (that type lives in a zone you can reach: `where` text) or 'none'.
+   */
+  need(id) {
+    const g = this.game;
+    const type = this.list.find((x) => x.id === id).type;
+    const ofType = (m) => g.roster.species(m.speciesId).type === type;
+    const alive = g.party.find((m) => ofType(m) && m.hp > 0);
+    if (alive) return { kind: 'ready', who: alive, type };
+    const fainted = g.party.find(ofType);
+    if (fainted) return { kind: 'fainted', who: fainted, type };
+    const stored = (g.storage || []).find(ofType);
+    if (stored) return { kind: 'stored', who: stored, type };
+    const places = this.where(type);
+    return places.length ? { kind: 'find', type, places, where: places.map((p) => p.text).join(', ') } : { kind: 'none', type };
+  }
+
+  /** Where wild creatures of `type` spawn, in zones no shut gate keeps you out of. */
+  where(type) {
+    const g = this.game;
+    const shut = new Set(this.list.filter((x) => !this.isOpen(x.id)).flatMap((x) => cfg.gates[x.id].behind || []));
+    const out = [];
+    for (const [zone, z] of Object.entries(spawns.zones)) {
+      if (shut.has(zone)) continue;
+      for (const e of z.entries) {
+        const sp = g.roster.species(e.species);
+        if (sp?.type !== type) continue;
+        const zoneName = g.field.cfg.zones.find((x) => x.id === zone)?.name ?? zone;
+        const text = cfg.text.place.replace('{species}', sp.name).replace('{zone}', zoneName).replace('{time}', cfg.text.times[e.time] ?? '');
+        if (!out.some((o) => o.text === text)) out.push({ zone, species: e.species, time: e.time, text });
+      }
+    }
+    return out;
+  }
+
+  /** Why no one can open a gate (fainted / in storage) or where its type lives; '' if neither. */
+  whyText(gate) {
+    const n = this.need(gate.id);
+    if (n.kind === 'fainted' || n.kind === 'stored') return cfg.text[n.kind].replace('{name}', this.nameOf(n.who));
+    if (n.kind === 'find') return cfg.text.where.replace('{type}', n.type[0].toUpperCase() + n.type.slice(1)).replace('{where}', n.where);
+    return '';
+  }
+
+  /** The prompt when no one in the party can open a gate: its line, then why or where to look. */
+  blockedText(gate) {
+    const why = this.whyText(gate);
+    return why ? `${gate.blocked} ${why}` : gate.blocked;
+  }
+
   /** The gate the apprentice is standing at (closed, or the open wind bridge), with its prompt. */
   near(pos) {
     for (const g of this.list) {
@@ -40,13 +94,13 @@ export class Gates {
         if (end && this.isOpen(g.id)) return { gate: g, text: cfg.text.cross, can: true, end };
         if (end && !this.isOpen(g.id)) {
           const who = this.opener(g);
-          return { gate: g, can: !!who, who, text: who ? cfg.text.use.replace('{name}', this.nameOf(who)).replace('{ability}', g.label) : g.blocked };
+          return { gate: g, can: !!who, who, text: who ? cfg.text.use.replace('{name}', this.nameOf(who)).replace('{ability}', g.label) : this.blockedText(g) };
         }
         continue;
       }
       if (this.isOpen(g.id) || d > cfg.radius) continue;
       const who = this.opener(g);
-      return { gate: g, can: !!who, who, text: who ? cfg.text.use.replace('{name}', this.nameOf(who)).replace('{ability}', g.label) : g.blocked };
+      return { gate: g, can: !!who, who, text: who ? cfg.text.use.replace('{name}', this.nameOf(who)).replace('{ability}', g.label) : this.blockedText(g) };
     }
     return null;
   }
@@ -92,10 +146,24 @@ export class Gates {
     }
   }
 
+  /** Sparks rise from the thorns while the party has a fire creature that could burn them. */
+  embers(dt) {
+    const E = cfg.embers;
+    const g = this.list.find((x) => x.id === 'brambles');
+    if (this.anim || this.isOpen('brambles') || Math.random() > dt * E.perSecond) return;
+    const p = this.game.player.position;
+    if (Math.hypot(p.x - g.at.x, p.z - g.at.z) > E.radius || !this.opener(g)) return;
+    const yaw = THREE.MathUtils.degToRad(this.game.landmarks.bramblesFacing ?? 0);
+    const u = (Math.random() - 0.5) * 10;
+    this.game.battle.vfx.burst(g.at.clone().add(V(Math.cos(yaw) * u, 0.6 + Math.random() * 2, -Math.sin(yaw) * u)), 'fire', E.count);
+    this.embersShown = (this.embersShown || 0) + 1;
+  }
+
   applySaved() { for (const id of Object.keys(this.flags())) if (this.flags()[id]) this.open(id); }
 
   update(dt) {
     this.riding?.(dt);
+    this.embers(dt);
     const a = this.anim;
     if (!a) return;
     a.t += dt;
