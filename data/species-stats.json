@@ -378,9 +378,9 @@
     ]
   },
   "emberfly": {
-    "hp": 43,
-    "atk": 56,
-    "def": 39,
+    "hp": 58,
+    "atk": 47,
+    "def": 47,
     "spd": 76,
     "catchRate": 150,
     "xpYield": 52,
@@ -524,7 +524,7 @@
     ]
   },
   "hollowmoth": {
-    "hp": 58,
+    "hp": 66,
     "atk": 58,
     "def": 44,
     "spd": 70,
@@ -635,7 +635,7 @@
       ],
       [
         1,
-        "mud-kick"
+        "leaf-nip"
       ],
       [
         1,

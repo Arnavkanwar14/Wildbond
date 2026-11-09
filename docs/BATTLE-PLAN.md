@@ -80,3 +80,22 @@ Same-type attacks get **+20%** (a reason to fight with your own element; today t
 - UI: Focus pips on both plates, the foe's Break bar, costs as pips on the wheel (unaffordable moves dimmed), the
   intent chip names the ring (Quick / Heavy / Feint) and hits, Parry! / Dodge grades, counter / Broken / stage / heal
   messages. Check: scripts/checks/battle-rhythm.mjs.
+
+## Balance kinks fixed (2026-11-07, second pass)
+
+- Vaelgrim had no move that hits wind (its kit was wind, earth, origin, neutral), so Zephling took nothing
+  super-effective and resisted its earth moves: 83% against 57-62% for the others. Its opening Mud Kick is now Leaf Nip
+  (grass beats wind; fire and earth resist it). Lone lead now cinderlet 62%, tuskit 57%, zephling 68%.
+  Tried first and dropped: Zephling learning Gale Fang at 14 instead of 13 made it *stronger* (89%) - its edge was never
+  that move.
+- Two wild fights ended in a median 2 turns. Emberfly hp 43 -> 58, def 39 -> 47, atk 56 -> 47 (bulk alone dropped
+  Tuskit, which fire resists, to 29%); Hollowmoth hp 58 -> 66. Now 3 turns, Tuskit 41% vs Emberfly.
+- Thistlewisp's 41-53% for Cinderlet/Tuskit at Lv 3 is left alone: the sim fights at the wild's level, but the starter
+  hatches at Lv 5 and Thistlewisp spawns at 2-4, and HP/attack changes at Lv 3 don't move the result.
+- sim-roster.mjs uses one fixed-seed random stream, so changing one species' fights shifts every later result by a few
+  points (Zephling 77% -> 83% with no change to it). Compare runs only after the same edits.
+- g3-slice's bot predated Focus: it always picked the strongest move, was refused for lack of Focus and asked again
+  (a flood of "invalid action" warnings). It now picks the strongest affordable move, chain hits counted, with the free
+  Strike as a fallback (`S.best`). Slices after the fixes, all FIRST-try Vaelgrim wins: egg 0 4.2 min (3 turns),
+  egg 1 6.1 min (7 turns; tuskit's 5.8-6.7 min is route luck), egg 2 4.7 min (4 turns), 0 warnings. Egg 0 logged one
+  "WebGPU Device Lost" right after boot on battery and still played through; not seen in eggs 1-2.

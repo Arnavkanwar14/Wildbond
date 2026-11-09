@@ -27,6 +27,9 @@ export default async function (page) {
     };
     const type = (id) => g.roster.species(id).type;
     S.has = (t) => g.party.some((m) => type(m.speciesId) === t);
+    // The strongest move it can pay Focus for (chains count every hit); the free Strike otherwise.
+    S.best = (o) => [...o.moves, o.basic].filter((m) => m && m.affordable)
+      .sort((x, y) => y.power * (y.hits || 1) * y.multiplier - x.power * (x.hits || 1) * x.multiplier)[0];
     // One wild fight where the apprentice stands, played to the end by the battle mode.
     S.fight = async (speciesId, level, sealIt) => {
       const b = g.battle;
@@ -34,8 +37,7 @@ export default async function (page) {
       b.autoChoose = (o, battle) => {
         const foe = battle.foe;
         if (sealIt && o.seal && o.seal.cards > 0 && foe.hp / g.roster.stats(foe).hp < 0.45) return { kind: 'seal' };
-        const m = [...o.moves].sort((x, y) => y.power * y.multiplier - x.power * x.multiplier)[0];
-        return { kind: 'move', moveId: m.id };
+        return { kind: 'move', moveId: S.best(o).id };
       };
       await g.debugBattle(speciesId, level);
       await S.run(240, () => g.modes.name === 'explore');
@@ -87,7 +89,7 @@ export default async function (page) {
   await page.shot(`${OUT}/g3-slice-${EGG}-shrine.png`, CLIP);
   out.guardian = await page.eval(`(async () => { const S = window.__slice; const g = window.wildbond;
     const b = g.battle; b.autoGrade = 'resonant';
-    b.autoChoose = (o) => { const m = [...o.moves].sort((x, y) => y.power * y.multiplier - x.power * x.multiplier)[0]; return o.surge && o.surge.ready ? { kind: 'surge' } : { kind: 'move', moveId: m.id }; };
+    b.autoChoose = (o) => (o.surge && o.surge.ready ? { kind: 'surge' } : { kind: 'move', moveId: S.best(o).id });
     for (let tries = 0; tries < 3 && !g.flags.guardianCalmed; tries += 1) {
       const c = g.guardian.centre; S.go(c.x - 8, c.z + 9, c.x, c.z); await S.run(0.5);
       await S.press('KeyE');
