@@ -77,7 +77,9 @@ The known open items, in order of what a player sees most:
    surface gets no light except ambient. Mix a little light colour back into the shade band
    inside `stylize()` (`src/render/stylized.js`). Already documented as needing its own session.
    Judge it in `audit.mjs` shots from Mossglen and the village at dusk.
-2. **Blue-hour sky.** For about 24 s of every day, while the sun is 1–6° below the horizon, the
+2. **Blue-hour sky - done 2026-11-09** (data only: the Phase A twilight dome already covered the black; it read magenta
+   with an orange horizon all round, now blue overhead, warm toward the sunset; scripts/checks/blue-hour.mjs).
+   Original note: For about 24 s of every day, while the sun is 1–6° below the horizon, the
    SkyMesh goes brown-black. Add a gradient over the dome for that window.
 3. **D2 forest leftovers:** ferns, fallen logs and mushrooms (reuse `rocks.js`-style
    generators and the forest instancing); tube trunks; and a far billboard LOD so High can push

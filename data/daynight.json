@@ -1,5 +1,5 @@
 {
-  "_comment": "Day and night. Colour and intensity ramps are keyed by the sun's elevation in degrees, so any hour looks right without per-hour authoring. dayLengthMinutes is the plan's starting value (test: players see dusk and night in their first hour). envIntensity: the sky's prefiltered environment is very bright; at 1.0 by day it washed every surface to pastel and made dark creatures look chrome (compared at 1.0 / 0.4 / 0.25 on 2026-09-14). Noon fix 2026-09-19: sun 2.9->1.9, exposure 0.6 at 30 deg, noon fog halved and desaturated (everything washed to white at 12:00). twilight/stars/moon: the sky dome goes black below the horizon; these cover it (elevations are -degrees below the horizon). Dusk 2026-10-11: exposure at -4 deg 1.2 -> 1.02 and at 6 deg 0.82 -> 0.76, and a warm dim skyAmbient key at 0 deg - under a red sunset sky the grass still read daylight-bright green, because exposure was compensating for the dark. Dusk contrast 2026-10-11: at 3 deg the sun ran at 0.8 against 0.45 ambient, so low sun read as flat daylight under a red sky; now 1.25 sun against 0.4 ambient (warm key, dim fill). Night IBL 2026-10-11: envIntensity 0.22-0.28 below the horizon kept the meadow daylight-green under a sunset sky - switching the environment off entirely gave the look we wanted, so the night end of the ramp drops to 0.05-0.14 (measured by toggling scene.environment at 18.3). Shadow fill 2026-10-11: shaded ground (under the Mossglen canopy) is lit only by the hemisphere light, and a cold #bdd5ec sky at 0.85 made it read dark blue-grey however light the albedo was; day sky ambient is now warmer/greener (#cfd9d2) at 1.0.",
+  "_comment": "Day and night. Colour and intensity ramps are keyed by the sun's elevation in degrees, so any hour looks right without per-hour authoring. dayLengthMinutes is the plan's starting value (test: players see dusk and night in their first hour). envIntensity: the sky's prefiltered environment is very bright; at 1.0 by day it washed every surface to pastel and made dark creatures look chrome (compared at 1.0 / 0.4 / 0.25 on 2026-09-14). Noon fix 2026-09-19: sun 2.9->1.9, exposure 0.6 at 30 deg, noon fog halved and desaturated (everything washed to white at 12:00). twilight/stars/moon: the sky dome goes black below the horizon; these cover it (elevations are -degrees below the horizon). Blue hour 2026-11-09: twilight zenith #2a2f6e -> #1a3c9e and sunBias 0.45 -> 0.75 - added over SkyMesh's leftover red the old zenith read magenta (sky RGB ~50,11,58 from 0 to -8 deg) with an orange horizon all round; now blue overhead (~39,15,90 toward the sun, ~21,3,51 away). Test: scripts/checks/blue-hour.mjs. Dusk 2026-10-11: exposure at -4 deg 1.2 -> 1.02 and at 6 deg 0.82 -> 0.76, and a warm dim skyAmbient key at 0 deg - under a red sunset sky the grass still read daylight-bright green, because exposure was compensating for the dark. Dusk contrast 2026-10-11: at 3 deg the sun ran at 0.8 against 0.45 ambient, so low sun read as flat daylight under a red sky; now 1.25 sun against 0.4 ambient (warm key, dim fill). Night IBL 2026-10-11: envIntensity 0.22-0.28 below the horizon kept the meadow daylight-green under a sunset sky - switching the environment off entirely gave the look we wanted, so the night end of the ramp drops to 0.05-0.14 (measured by toggling scene.environment at 18.3). Shadow fill 2026-10-11: shaded ground (under the Mossglen canopy) is lit only by the hemisphere light, and a cold #bdd5ec sky at 0.85 made it read dark blue-grey however light the albedo was; day sky ambient is now warmer/greener (#cfd9d2) at 1.0.",
   "dayLengthMinutes": 16,
   "startHour": 16.9,
   "maxSunElevation": 58,
@@ -232,10 +232,10 @@
   ],
   "twilight": {
     "horizon": "#ff8a3c",
-    "zenith": "#2a2f6e",
+    "zenith": "#1a3c9e",
     "radius": 1400,
     "falloff": 5.0,
-    "sunBias": 0.45,
+    "sunBias": 0.75,
     "strength": 0.55,
     "fadeIn": [
       0.5,

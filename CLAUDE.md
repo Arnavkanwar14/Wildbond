@@ -514,8 +514,10 @@ limit, one stalled. That work is done inline, in stage order; their reserved pat
 - GTAO needs the denoise node or skin reads grainy. `aoPass.scale` is an exponent
   (`pow(ao, scale)`); 0 gives `pow(0, 0)` artefacts, so never use it to switch AO off.
 - SkyMesh goes near-black once the sun is below the horizon: sun elevation -1 to -6 degrees (about
-  24 s of real time per day) looks brown-black whatever the light ramps say. Needs a blue-hour
-  gradient over the dome - Stage 8.
+  24 s of real time per day) looks brown-black whatever the light ramps say. Covered by the
+  additive twilight dome (sky.js); tuned to a blue hour 2026-11-09 (daynight.json twilight zenith
+  #1a3c9e, sunBias 0.75 - see its comment). The dome is ADDED over SkyMesh's leftover red, so a
+  zenith colour reads redder than its hex: judge with scripts/checks/blue-hour.mjs means, not hex.
 - Headless Brave with `--window-size=1600,900` has a 1600 x 755 viewport; clip screenshots to it.
 - Every uniform-buffer array (`buffer()`, `referenceBuffer`) is named `NodeBuffer_<node id>` in WGSL, so
   each *object* with one compiles its own pipeline: skeletons AND InstancedMesh (<= 1024 instances
