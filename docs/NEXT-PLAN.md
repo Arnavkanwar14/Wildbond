@@ -125,7 +125,7 @@ compiles no new programs per species.
 2. **Choosing which move to forget - done 2026-11-09** (engine `choose-forget`, battle picker, test + scripts/checks/forget-move.mjs).
    Original note: With four moves known, a new move silently replaces the
    oldest. Let the player choose (`monster.js` already notes this as a journal job).
-3. **The first evening.** A new game starts at 16:54, so night falls within minutes of hatching.
+3. **The first evening - done 2026-11-09** (startHour 16.9 -> 8.0; scripts/checks/start-hour.mjs shows daylight on hatch). Original note: A new game starts at 16:54, so night falls within minutes of hatching.
    Consider a morning start so the valley's first impression is daylight. This is a single value,
    `daynight.startHour`.
 4. **Seal Card tightness - done 2026-11-09** (cards: Ysolde already spares 2 at zero; gates: her errand offer and reminder now say what each gate needs and where fire lives). Original note: The game starts with 6 cards, and the three gates need three types.

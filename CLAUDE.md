@@ -476,6 +476,7 @@ scripts/       headless real-GPU checks (browser.mjs)
   nine wild evolutions are built. Open: re-run `EGG=0|1|2 g3-slice` after any balance change (all three eggs verified 2026-10-11); C4 proportions pass (data-only, judge
   in the lineup). Optional leftovers: D2 (tube trunks, ferns, logs, mushrooms, far LOD), D3
   (Cinder riser lips, far macro colour), E1 extra clutter. Nothing else in the plans is unbuilt.
+- 2026-11-09 start hour: a new game starts at 08:00 (daynight.startHour, was 16.9 = night ~1.5 real min after hatching). Emberflies (dusk) and night-win evolutions now come ~6 real minutes later; play-full/g3-slice set the hour themselves. Check: scripts/checks/start-hour.mjs.
 
 ## Parallel workstreams - abandoned 2026-09-14
 Three background agents (battle engine, audio, battle UI) produced nothing: two hit the usage
