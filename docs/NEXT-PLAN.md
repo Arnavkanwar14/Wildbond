@@ -128,7 +128,7 @@ compiles no new programs per species.
 3. **The first evening.** A new game starts at 16:54, so night falls within minutes of hatching.
    Consider a morning start so the valley's first impression is daylight. This is a single value,
    `daynight.startHour`.
-4. **Seal Card tightness.** The game starts with 6 cards, and the three gates need three types.
+4. **Seal Card tightness - done 2026-11-09** (cards: Ysolde already spares 2 at zero; gates: her errand offer and reminder now say what each gate needs and where fire lives). Original note: The game starts with 6 cards, and the three gates need three types.
    An unlucky player can reach the Bramble Gate without a fire creature and with no cards left
    until they do the errands. This can be recovered from, so the only change suggested is a
    hint line from Ysolde.

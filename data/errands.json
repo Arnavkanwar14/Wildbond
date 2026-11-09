@@ -82,9 +82,10 @@
       },
       "offer": [
         "My ink cart broke an axle on Cinder Steps and the driver ran from the Cragmaws. The crate's still up there.",
-        "Past the Boulder Gate, by the waystone. Bring it back and I'll ink you a stack of Seal Cards."
+        "Past the Boulder Gate, by the waystone. Bring it back and I'll ink you a stack of Seal Cards.",
+        "The old roads are shut, mind. Thorns want a fire creature, boulders an earth one, the broken bridge a wind one. Emberflies drift over Sunmeadow at dusk, if you need fire."
       ],
-      "waiting": "The crate's by the Cinder Steps waystone, past the Boulder Gate.",
+      "waiting": "The crate's by the Cinder Steps waystone, past the Boulder Gate - and that wants an earth creature to shift it. Thorns want fire: Emberflies come out over Sunmeadow at dusk.",
       "complete": [
         "My ink! Not a drop spilled. You're a wonder.",
         "Five fresh cards, still wet. Mind your fingers."
