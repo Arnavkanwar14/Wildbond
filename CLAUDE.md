@@ -456,9 +456,17 @@ scripts/       headless real-GPU checks (browser.mjs)
   MEASURED while hunting that: at runtime `renderer.shadowMap.enabled = false` and
   `aoPass.scale.value = 0` DO NOT change the image (shadows and AO live in the compiled node
   graph), so those toggles are useless as probes - hide the caster meshes instead.
-  STILL OPEN: Mossglen under canopy is the dimmest zone because a shadowed surface gets no light
-  but ambient; a proper fix is a shadow floor inside `stylize()` (mix a little light colour back
-  into the shade band), which is a renderer change and wants its own session.
+  Mossglen shadow floor TRIED AND DROPPED (2026-11-09): stylize()'s direct() can reach the light's
+  unshadowed colour (`data.lightNode.baseColorNode` when `shadowColorNode` is set - verified it is,
+  for every shadowed sun build) and add a share back as diffuse. It ran, cost 0 ms, and changed the
+  Mossglen ground by <1% even at floor 1.0: the canopy casts no visible dappled shadow there, so the
+  "dark because shadowed" premise is stale (cool.amount 0.34 + warm ambient fixed the darkness).
+  Mossglen at 11:00 clear reads TEAL-GREY (ground mean RGB 32,62,58), from its grade's shadowTint
+  #4f7a74 + the cool fill - judge that with Arnav before touching it. GOTCHAS found on the way:
+  weather rolls per zone with 20 s blends, so a shot taken seconds after `placeAt` drifts toward
+  mist/overcast - call `weatherSystem.force('clear', true)` and settle first; and a check can
+  measure its own PNGs by passing them base64 to `page.eval` and averaging a 2D OffscreenCanvas
+  (no PIL/numpy on this machine).
 - **Companion keeps out of the water (2026-10-12):** it trailed into the river at the Silverrun
   bank. `Companion.slot()` now tries the other shoulder, then straight behind, skipping any spot
   where `wade()` is deeper than FOLLOW.maxWade. The test must use `halfWidth + water.overhang`:

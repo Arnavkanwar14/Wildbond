@@ -72,7 +72,8 @@ numbers. No tier may add a shader program during play (check with `forest-progra
 
 The known open items, in order of what a player sees most:
 
-1. **Mossglen shadow floor.** Mossglen is the darkest zone under its canopy, because a shadowed
+1. **Mossglen shadow floor - tried and dropped 2026-11-09** (built, measured <1% change: the canopy casts no visible
+   shadow there; the zone reads teal-grey from its grade, not dark - see CLAUDE.md). Original note: Mossglen is the darkest zone under its canopy, because a shadowed
    surface gets no light except ambient. Mix a little light colour back into the shade band
    inside `stylize()` (`src/render/stylized.js`). Already documented as needing its own session.
    Judge it in `audit.mjs` shots from Mossglen and the village at dusk.
