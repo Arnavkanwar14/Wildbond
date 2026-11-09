@@ -10,6 +10,7 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { mulberry32 } from '../world/noise.js';
 import veg from '../../data/vegetation.json';
 import { buildRock } from './rocks.js';
+import { buildFern, buildLog, buildMushrooms } from './floor.js';
 
 /** How far leaf normals bend toward a clump's centre (data/vegetation.json, trees.canopyRound). */
 const ROUND = veg.trees.canopyRound;
@@ -355,4 +356,5 @@ export function buildBush(seed, cfg) {
   return { bark: null, leaves: mergeGeometries(leaves), cards: mergeGeometries(cards), height: 1.5 };
 }
 
-export const TREE_BUILDERS = { oak: buildOak, pine: buildPine, birch: buildBirch, bush: buildBush, rockSmall: buildRock, rockMedium: buildRock, rockLarge: buildRock };
+export const TREE_BUILDERS = { oak: buildOak, pine: buildPine, birch: buildBirch, bush: buildBush, rockSmall: buildRock, rockMedium: buildRock, rockLarge: buildRock,
+  fern: buildFern, log: buildLog, mushrooms: buildMushrooms };

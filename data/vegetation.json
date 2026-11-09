@@ -72,7 +72,7 @@
         ],
         "clumpRadius": [
           1.2,
-          2.0
+          2
         ],
         "canopy": [
           "#56722f",
@@ -90,7 +90,7 @@
         ],
         "clumpRadius": [
           0.55,
-          1.0
+          1
         ],
         "canopy": [
           "#3f5a2b",
@@ -114,7 +114,7 @@
         ],
         "stretch": [
           [
-            1.0,
+            1,
             1.4
           ],
           [
@@ -157,7 +157,7 @@
         ],
         "stretch": [
           [
-            1.0,
+            1,
             1.4
           ],
           [
@@ -199,7 +199,7 @@
         ],
         "stretch": [
           [
-            1.0,
+            1,
             1.4
           ],
           [
@@ -228,6 +228,96 @@
         ],
         "collider": 1,
         "mossAmount": 0.7
+      },
+      "fern": {
+        "_comment": "Floor dressing (src/art/floor.js, NEXT-PLAN Stage 2 item 3). size = frond length m; rise/droop radians (start angle, how much it falls along the frond); width = leaflet length as a share of frond length; sweep/cup = leaflet tip forward/up as a share of its length; normalUp = how far normals lean to straight up (grass-like light); lift = base height before the forest's 0.25 m sink.",
+        "shapes": 4,
+        "fronds": [
+          6,
+          9
+        ],
+        "segments": 7,
+        "size": [
+          0.85,
+          1.35
+        ],
+        "rise": [
+          1.25,
+          1.45
+        ],
+        "droop": 1.7,
+        "width": 0.16,
+        "sweep": 0.35,
+        "cup": 0.35,
+        "normalUp": 0.55,
+        "colors": [
+          "#355f29",
+          "#3e6a2c",
+          "#33592f"
+        ],
+        "tip": "#7fa848",
+        "tipMix": 0.8,
+        "lift": 0.22,
+        "collider": 0,
+        "castShadow": false
+      },
+      "log": {
+        "_comment": "Fallen logs: length/radius m, taper = far-end radius share, lumps = radius wobble, rest = centre height in radii above the base, furrows = bark grooves round the log, rings on the cut end. box collider (forest.js).",
+        "shapes": 4,
+        "length": [
+          2.8,
+          5.2
+        ],
+        "radius": [
+          0.26,
+          0.42
+        ],
+        "taper": 0.85,
+        "lumps": 0.11,
+        "rest": 0.85,
+        "lift": 0.25,
+        "furrows": 9,
+        "rings": 3,
+        "stubs": [
+          1,
+          2
+        ],
+        "bark": [
+          "#5a4634",
+          "#64503a",
+          "#4d3e30"
+        ],
+        "moss": "#4a6b2c",
+        "mossUp": 0.72,
+        "mossAmount": 0.75,
+        "endWood": "#b39368",
+        "collider": 1
+      },
+      "mushrooms": {
+        "_comment": "Mushroom clusters: count per cluster, size = cap width m, capSquash = dome height share.",
+        "shapes": 5,
+        "count": [
+          2,
+          5
+        ],
+        "size": [
+          0.12,
+          0.24
+        ],
+        "capSquash": 0.7,
+        "lift": 0.24,
+        "caps": [
+          "#b8442f",
+          "#9a6a3e",
+          "#d9c7a0",
+          "#c25a2a",
+          "#7d5a8a"
+        ],
+        "stem": "#e8dfc8",
+        "gill": "#6d5a48",
+        "rim": "#efe2c4",
+        "collider": 0,
+        "castShadow": false
       }
     },
     "biomes": [
@@ -271,7 +361,7 @@
         "id": "rim-pines",
         "wilds": true,
         "variants": {
-          "pine": 1.0
+          "pine": 1
         },
         "spacing": 7.5,
         "minHeight": 9,
@@ -283,7 +373,7 @@
         "id": "forest-edge-bushes",
         "splat": "forest",
         "variants": {
-          "bush": 1.0
+          "bush": 1
         },
         "spacing": 5.5,
         "minWeight": 0.18,
@@ -295,7 +385,7 @@
         "id": "meadow-bushes",
         "splat": "grass",
         "variants": {
-          "bush": 1.0
+          "bush": 1
         },
         "spacing": 22,
         "minWeight": 0.5,
@@ -328,7 +418,7 @@
         ],
         "spacing": 12,
         "clearingScale": 0.04,
-        "clearingCut": 0.0
+        "clearingCut": 0
       },
       {
         "id": "river-stones",
@@ -357,6 +447,60 @@
         "minWeight": 0.4,
         "clearingScale": 0.02,
         "clearingCut": 0.1
+      },
+      {
+        "id": "forest-ferns",
+        "seed": 4101,
+        "splat": "forest",
+        "variants": {
+          "fern": 1
+        },
+        "spacing": 3,
+        "minWeight": 0.35,
+        "clearingScale": 0.07,
+        "clearingCut": -0.15
+      },
+      {
+        "id": "forest-logs",
+        "seed": 4102,
+        "splat": "forest",
+        "variants": {
+          "log": 1
+        },
+        "spacing": 19,
+        "minWeight": 0.45,
+        "maxSlope": 0.3,
+        "clearingScale": 0.03,
+        "clearingCut": -0.3
+      },
+      {
+        "id": "forest-mushrooms",
+        "seed": 4103,
+        "splat": "forest",
+        "variants": {
+          "mushrooms": 1
+        },
+        "spacing": 7,
+        "minWeight": 0.4,
+        "clearingScale": 0.05,
+        "clearingCut": -0.2
+      },
+      {
+        "id": "river-ferns",
+        "seed": 4104,
+        "splat": "grass",
+        "variants": {
+          "fern": 1
+        },
+        "river": [
+          6.5,
+          14
+        ],
+        "allowSand": true,
+        "spacing": 4.5,
+        "minWeight": 0.3,
+        "clearingScale": 0.06,
+        "clearingCut": 0
       }
     ],
     "avoid": {
@@ -396,7 +540,7 @@
         -0.15
       ],
       "upBias": 0.3,
-      "lighten": 1.0,
+      "lighten": 1,
       "hueJitter": 0.12,
       "alphaTest": 0.45,
       "translucency": 0.35,
@@ -477,7 +621,7 @@
       "rise": 5,
       "decay": 0.15,
       "flatten": 0.75,
-      "lean": 1.0,
+      "lean": 1,
       "radius": {
         "apprentice": 0.55,
         "creature": 0.5

@@ -116,7 +116,8 @@ function instanced(shape, list, phases) {
 export function buildForest(field, scene, physics) {
   const started = performance.now();
   const noise = createNoise(cfg.seed);
-  const r = mulberry32(cfg.seed);
+  const rMain = mulberry32(cfg.seed);
+  const r = rMain;
   const avoid = cfg.avoid;
   const hv = field.cfg;
 
@@ -136,6 +137,9 @@ export function buildForest(field, scene, physics) {
   const placements = [];   // { variant, shape, x, y, z, rot, scale }
   for (const biome of cfg.biomes) {
     const s = biome.spacing;
+    // A biome with its own seed draws from its own stream, so adding one never moves the
+    // placements of the biomes and set pieces that already exist.
+    const r = biome.seed ? mulberry32(biome.seed) : rMain;
     for (let gz = -field.half; gz < field.half; gz += s) {
       for (let gx = -field.half; gx < field.half; gx += s) {
         const x = gx + r() * s;
@@ -230,7 +234,9 @@ export function buildForest(field, scene, physics) {
       // Gate pieces remember where they live, so a gate ability can remove them (gates.js).
       list.forEach((p, i) => { if (p.gate) (p.slots ??= []).push({ geo: mesh.geometry, index: i }); });
       // Cards cast no shadow: the clump inside them already does, and alpha-cut shadows cost.
-      mesh.castShadow = part !== 'cards';
+      // Floor dressing (ferns, mushrooms) opts out with `castShadow: false`: its fine shapes cost
+      // the shadow pass and read as noise in the map.
+      mesh.castShadow = part !== 'cards' && cfg.variants[variant].castShadow !== false;
       mesh.receiveShadow = true;
       mesh.name = `${part}-${key}`;
       group.add(mesh);
@@ -243,6 +249,13 @@ export function buildForest(field, scene, physics) {
   if (physics) {
     for (const p of placements) {
       if (!cfg.variants[p.variant].collider) continue;
+      const box = shapes[p.variant][p.shape].box;
+      if (box) {
+        // Lying shapes (logs) get a box turned by the instance yaw, not an upright post.
+        p.collider = physics.addBox({ x: p.x, y: p.y + box.cy * p.scale, z: p.z },
+          { hx: box.hx * p.scale, hy: box.hy * p.scale, hz: box.hz * p.scale }, p.rot);
+        continue;
+      }
       // Rocks size their collider from the shape itself; trees from the variant.
       const radius = (shapes[p.variant][p.shape].collider ?? cfg.variants[p.variant].collider) * p.scale;
       p.collider = physics.addCylinder({ x: p.x, y: p.y + 2, z: p.z }, 2, radius);

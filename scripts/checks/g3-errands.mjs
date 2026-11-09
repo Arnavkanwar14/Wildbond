@@ -43,6 +43,9 @@ export default async function (page) {
   out.trader = await talk('trader');
   await page.shot(`${OUT}/g3-errands-handin.png`, CLIP);
   out.state2 = await page.eval('JSON.stringify(window.wildbond.flags.errands)');
+  // Done errand: the closing line, then the villager's own chat (was the closing line alone).
+  out.afterDone = await talk('miller');
+  if (out.afterDone.lines < 2) out.problem = 'after a done errand the villager says only ' + out.afterDone.lines + ' line(s)';
   out.cards1 = await page.eval('window.wildbond.inventory.sealCards');
   out.tracker2 = await page.eval('window.__tracker()');
   out.after = await talk('trader');

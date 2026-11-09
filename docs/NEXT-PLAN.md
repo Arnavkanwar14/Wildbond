@@ -81,7 +81,7 @@ The known open items, in order of what a player sees most:
    with an orange horizon all round, now blue overhead, warm toward the sunset; scripts/checks/blue-hour.mjs).
    Original note: For about 24 s of every day, while the sun is 1–6° below the horizon, the
    SkyMesh goes brown-black. Add a gradient over the dome for that window.
-3. **D2 forest leftovers:** ferns, fallen logs and mushrooms (reuse `rocks.js`-style
+3. **D2 forest leftovers - floor done 2026-11-09** (src/art/floor.js: 3.4k ferns, 96 fallen logs with box colliders, 658 mushroom clusters; +0.3 ms GPU in Mossglen; scripts/checks/floor.mjs). Still open: tube trunks, far billboard LOD. Original note: ferns, fallen logs and mushrooms (reuse `rocks.js`-style
    generators and the forest instancing); tube trunks; and a far billboard LOD so High can push
    the forest draw distance without paying full cost for every tree.
 4. **D3 leftovers:** lips on the Cinder Steps risers, and macro colour variation in the far terrain.

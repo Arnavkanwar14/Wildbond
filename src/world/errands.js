@@ -97,7 +97,9 @@ export class Errands {
       this.after();
       return [...spec.lines.slice(0, 1), ...e.offer];
     }
-    if (st[e.id] === 'done') return [e.after];
+    // Once the errand is done, the villager's own chat follows its closing line (every villager
+    // has an errand, so without this their lines after the greeting were never heard).
+    if (st[e.id] === 'done') return [e.after, ...spec.lines.slice(1)];
     if (!this.met(e)) return [e.waiting];
     st[e.id] = 'done';
     g.inventory.sealCards += e.reward;
