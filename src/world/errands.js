@@ -9,6 +9,7 @@ import cfg from '../../data/errands.json';
 import npcs from '../../data/npcs.json';
 import spawns from '../../data/spawns.json';
 
+const v3 = new THREE.Vector3();
 const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 const giverName = (id) => npcs.villagers.find((v) => v.id === id)?.name ?? id;
 
@@ -33,6 +34,21 @@ export class Errands {
     this.crate.rotation.y = 0.5;
     this.crate.castShadow = true;
     game.gfx.scene.add(this.crate);
+    // "!" over a villager with an errand to give, "?" over one owed a return, and an arrow toward
+    // the nearest objective - DOM elements placed by projecting world points, so no new shaders.
+    this.marks = cfg.list.map((e) => {
+      const n = game.villagers.list.find((v) => v.spec.id === e.giver);
+      const el = document.createElement('div');
+      el.className = 'errand-mark';
+      el.hidden = true;
+      ui.appendChild(el);
+      return { e, n, el };
+    }).filter((m) => m.n);
+    this.arrow = document.createElement('div');
+    this.arrow.className = 'errand-arrow';
+    this.arrow.hidden = true;
+    this.arrow.innerHTML = '<i></i><span></span>';
+    ui.appendChild(this.arrow);
     this.refresh();
   }
 
@@ -131,9 +147,74 @@ export class Errands {
       }
       const zone = Object.entries(spawns.zones).find(([, t]) => t.entries.some((x) => x.species === e.goal.species));
       const at = zone && g.field.cfg.zones.find((z) => z.id === zone[0]);
-      if (at) marks.push({ x: at.centre[0], z: at.centre[1], label: g.roster.species(e.goal.species).name, kind: 'goal' });
+      if (at) marks.push({ x: at.centre[0], z: at.centre[1], label: g.roster.species(e.goal.species).name, kind: 'goal', zone: zone[0] });
     }
     return marks;
+  }
+
+  /** The nearest objective worth pointing at: not one you have reached, nor a zone you are in. */
+  objective(p) {
+    const here = this.game.field.zoneAt(p.x, p.z)?.id ?? null;
+    let best = null;
+    for (const m of this.mapMarks()) {
+      if (m.zone && m.zone === here) continue;
+      const d = Math.hypot(m.x - p.x, m.z - p.z);
+      if (d < cfg.markers.arriveRadius) continue;
+      if (!best || d < best.d) best = { ...m, d };
+    }
+    return best;
+  }
+
+  /** Places the villager marks and the objective arrow; `show` false hides them all. */
+  updateMarks(show) {
+    const g = this.game;
+    const M = cfg.markers;
+    const cam = g.gfx.camera;
+    const canvas = g.gfx.renderer.domElement;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const p = g.player.position;
+    const st = this.state();
+    for (const { e, n, el } of this.marks) {
+      const s = st[e.id];
+      const glyph = !s ? '!' : s !== 'done' && this.met(e) ? '?' : '';
+      // Only over a villager actually drawn: beyond their draw distance the head bone is stale.
+      let on = show && glyph !== '' && n.built.group.visible && n.built.group.position.distanceTo(p) < M.maxDistance;
+      if (on) {
+        n.head.getWorldPosition(v3);
+        v3.y += M.above;
+        v3.project(cam);
+        on = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+        if (on) el.style.transform = `translate(${((v3.x + 1) / 2) * w}px, ${((1 - v3.y) / 2) * h}px) translate(-50%, -100%)`;
+      }
+      el.hidden = !on;
+      if (on && el.textContent !== glyph) { el.textContent = glyph; el.classList.toggle('ready', glyph === '?'); }
+    }
+
+    const t = show ? this.objective(p) : null;
+    this.arrow.hidden = !t;
+    if (!t) return;
+    v3.set(t.x, g.field.heightAt(t.x, t.z) + M.groundLift, t.z).project(cam);
+    let x = v3.x;
+    let y = v3.y;
+    // Behind the camera the projection comes out mirrored; flip it, and push a dead-behind
+    // target to the bottom edge so the arrow still says "turn around".
+    if (v3.z > 1) { x = -x; y = -y; if (Math.abs(x) < 0.05 && Math.abs(y) < 0.05) y = -1; }
+    const ex = 1 - (2 * M.edgeMargin) / w;
+    const ey = 1 - (2 * M.edgeMargin) / h;
+    const inside = v3.z < 1 && Math.abs(x) <= ex && Math.abs(y) <= ey;
+    let angle = 90; // on screen: point down at the target
+    if (!inside) {
+      const k = 1 / Math.max(Math.abs(x) / ex, Math.abs(y) / ey);
+      x *= k;
+      y *= k;
+      angle = THREE.MathUtils.radToDeg(Math.atan2(-y * h, x * w));
+    }
+    this.arrow.style.transform = `translate(${((x + 1) / 2) * w}px, ${((1 - y) / 2) * h}px) translate(-50%, -50%)`;
+    this.arrow.firstChild.style.transform = `rotate(${angle.toFixed(1)}deg)`;
+    this.arrow.classList.toggle('inside', inside);
+    const label = `${t.label} · ${Math.round(t.d)} m`;
+    if (this.arrow.lastChild.textContent !== label) this.arrow.lastChild.textContent = label;
   }
 
   after() { this.refresh(); this.game.save(); }

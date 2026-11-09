@@ -44,7 +44,7 @@ export default async function (page) {
   await sleep(14000);
   out.titleAfter = await page.eval('window.wildbond.screens.mode');
   await page.shot(`${OUT}/g3-guardian-title.png`, CLIP);
-  out.saved = await page.eval(`JSON.parse(localStorage.getItem('wildbond.save')).flags.guardianCalmed`);
+  out.saved = await page.eval(`JSON.parse(localStorage.getItem('wildbond.save.' + (localStorage.getItem('wildbond.slot') || 1))).flags.guardianCalmed`);
   out.errors = page.console.filter((l) => /error/i.test(l)).slice(0, 5);
   return out;
 }

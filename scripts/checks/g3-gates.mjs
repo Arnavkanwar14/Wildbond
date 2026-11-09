@@ -36,7 +36,7 @@ export default async function (page) {
   br.moved = +((await page.eval('window.wildbond.player.position.z')) - z0).toFixed(1);
   br.frozenAfter = await page.eval('window.wildbond.player.frozen');
   out.bridge = br;
-  out.saved = await page.eval(`JSON.parse(localStorage.getItem('wildbond.save')).flags.gates`);
+  out.saved = await page.eval(`JSON.parse(localStorage.getItem('wildbond.save.' + (localStorage.getItem('wildbond.slot') || 1))).flags.gates`);
   out.errors = page.console.filter((l) => /error/i.test(l)).slice(0, 5);
   return out;
 }

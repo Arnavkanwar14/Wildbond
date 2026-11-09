@@ -46,7 +46,8 @@ export default async function (page) {
   out.cards1 = await page.eval('window.wildbond.inventory.sealCards');
   out.tracker2 = await page.eval('window.__tracker()');
   out.after = await talk('trader');
-  out.saved = await page.eval(`JSON.parse(localStorage.getItem('wildbond.save')).flags.errands`);
+  // Saves live in slots since 2026-11-07 (src/game/save.js): wildbond.save.<n>, n in wildbond.slot.
+  out.saved = await page.eval(`JSON.parse(localStorage.getItem('wildbond.save.' + (localStorage.getItem('wildbond.slot') || 1))).flags.errands`);
   out.errors = page.console.filter((l) => /error/i.test(l)).slice(0, 5);
   return out;
 }

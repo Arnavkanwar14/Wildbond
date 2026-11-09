@@ -116,7 +116,9 @@ compiles no new programs per species.
 
 ## Stage 4 — Gameplay gaps (found by the agent playthroughs)
 
-1. **Objective guidance in the world.** Errand goals are now marked on the map (`M`). Still
+1. **Objective guidance in the world - done 2026-11-09** (`errands.updateMarks`, scripts/checks/errand-marks.mjs:
+   gold "!" / teal "?" badges over villagers, an arrow to the nearest objective at the screen edge or over it).
+   Original note: Errand goals are now marked on the map (`M`). Still
    missing: a "!" over a villager with an errand to give and a "?" over one waiting for a
    return, plus an arrow at the screen edge pointing to the current objective. No minimap
    (Arnav chose the map-only option on 2026-10-12).

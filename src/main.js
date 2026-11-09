@@ -342,8 +342,9 @@ async function boot() {
         : crateNear ? crateNear.text : '';
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.hidden = !text || dialogue.active || modes.name !== 'explore';
+      errands.updateMarks(!dialogue.active && !game.flying && !lineup.active && !game.atTitle && party.length > 0);
     },
-    exit() { prompt.hidden = true; },
+    exit() { prompt.hidden = true; errands.updateMarks(false); },
   });
   modes.register('battle', {
     enter: (payload) => battle.enter(payload),

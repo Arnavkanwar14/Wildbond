@@ -34,7 +34,7 @@ export default async function (page) {
   out.at = await page.eval('[Math.round(window.wildbond.player.position.x), Math.round(window.wildbond.player.position.z)]');
   out.notice2 = await page.eval('window.__notice()');
   await page.shot(`${OUT}/g3-waystone-arrived.png`, CLIP);
-  out.saved = await page.eval(`JSON.parse(localStorage.getItem('wildbond.save')).flags.waystones`);
+  out.saved = await page.eval(`JSON.parse(localStorage.getItem('wildbond.save.' + (localStorage.getItem('wildbond.slot') || 1))).flags.waystones`);
   out.errors = page.console.filter((l) => /error/i.test(l)).slice(0, 5);
   return out;
 }

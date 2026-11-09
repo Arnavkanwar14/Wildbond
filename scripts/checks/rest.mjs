@@ -7,7 +7,7 @@ const press = (code) => `(() => { window.dispatchEvent(new KeyboardEvent('keydow
 export default async function (page) {
   await page.waitFor('window.wildbond && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 180000);
   const state = `(() => { const g = window.wildbond; const p = document.querySelector('#ui > .prompt');
-    return { hp: g.party.map((m) => m.hp + '/' + g.roster.stats(m).hp), prompt: p && !p.hidden ? p.textContent : null, saved: !!localStorage.getItem('wildbond.save') }; })()`;
+    return { hp: g.party.map((m) => m.hp + '/' + g.roster.stats(m).hp), prompt: p && !p.hidden ? p.textContent : null, saved: !!localStorage.getItem('wildbond.save.' + (localStorage.getItem('wildbond.slot') || 1)) }; })()`;
   await page.eval(`(() => { const g = window.wildbond; if (g.prologue.active) g.prologue.choose(2); })()`);
   await sleep(2500);
   await page.eval(`(() => { const g = window.wildbond; localStorage.removeItem('wildbond.save'); for (const m of g.party) m.hp = 1;

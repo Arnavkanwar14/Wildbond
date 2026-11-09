@@ -164,3 +164,20 @@
 .errands li { margin: 4px 0; }
 .errands li b { color: var(--ink); font-weight: 600; margin-right: 4px; }
 .errands li.ready { color: var(--gold); }
+
+/* Errand markers over villagers and the objective arrow (errands.js updateMarks): placed by
+   transform from the top left, under the menus and dialogue. */
+#ui > .errand-mark, #ui > .errand-arrow { position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none; will-change: transform; }
+#ui > .errand-mark { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--gold); color: #1b140c; font: 800 20px/1 var(--body);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 3px 12px rgba(0, 0, 0, .6); animation: errand-bob 1.6s ease-in-out infinite; }
+#ui > .errand-mark.ready { background: var(--resonance); }
+/* display: flex beats the hidden attribute, so say it again. */
+#ui > .errand-mark[hidden], #ui > .errand-arrow[hidden] { display: none; }
+@keyframes errand-bob { 50% { margin-top: -6px; } }
+#ui > .errand-arrow { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.errand-arrow i { width: 0; height: 0; border-top: 11px solid transparent; border-bottom: 11px solid transparent;
+  border-left: 20px solid var(--gold); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, .9)); }
+.errand-arrow span { font: 600 12px/1 var(--body); color: var(--ink); white-space: nowrap; padding: 3px 7px; border-radius: 6px; background: var(--glass); }
+.errand-arrow.inside i { order: 2; }
+@media (prefers-reduced-motion: reduce) { #ui > .errand-mark { animation: none; } }
