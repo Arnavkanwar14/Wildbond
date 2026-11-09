@@ -45,7 +45,11 @@ function makeMaterials() {
   const bark = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
   bark.colorNode = vertexColor().rgb.mul(brush(positionLocal, 'tree'));
   stylize(bark);
-  bark.positionNode = placed(positionLocal);
+  // Floor dressing (ferns, mushrooms: per-vertex fade = 1) shrinks away between lod.floorFade m.
+  const L = cfg.lod;
+  const toCam = cameraPosition.sub(inst.xyz).length();
+  const floorGone = attribute('fade', 'float').mul(smoothstep(L.floorFade[0], L.floorFade[1], toCam));
+  bark.positionNode = placed(positionLocal.mul(float(1).sub(floorGone)));
   bark.normalNode = transformNormalToView(rotY(normalLocal, yaw));
 
   const leaves = new THREE.MeshStandardNodeMaterial({ roughness: 0.78, metalness: 0 });
@@ -58,7 +62,12 @@ function makeMaterials() {
     const t = time.mul(cfg.wind.speed).add(phase);
     return vec3(sin(t).mul(0.7).add(sin(t.mul(2.3)).mul(0.3)), 0, cos(t.mul(0.8)).mul(0.5)).mul(h).mul(cfg.wind.amplitude);
   };
-  leaves.positionNode = Fn(() => placed(positionLocal).add(sway()))();
+  // Far crowns: the solid clump sits shrunk under its leaf cards; as the cards fade with distance
+  // (cards.farFade) it grows back to full size, so a far tree keeps its crown (lod.crownGrow is
+  // the share of that growth used).
+  const swell = attribute('grow', 'float').mul(smoothstep(cfg.cards.farFade[0], cfg.cards.farFade[1], toCam)).mul(L.crownGrow);
+  const grown = positionLocal.add(positionLocal.sub(attribute('centre', 'vec3')).mul(swell));
+  leaves.positionNode = Fn(() => placed(grown).add(sway()))();
   leaves.normalNode = transformNormalToView(rotY(normalLocal, yaw));
 
   // Leaf cards: billboards spread along the camera's right and up axes, a leaf-cluster sprite
@@ -125,6 +134,22 @@ export function buildForest(field, scene, physics) {
   const shapes = {};
   for (const [name, v] of Object.entries(cfg.variants)) {
     shapes[name] = Array.from({ length: v.shapes }, (_, i) => TREE_BUILDERS[name](cfg.seed + i * 977 + name.length * 31, v));
+  }
+
+  // Every bark geometry carries 'fade' (1 = floor dressing that culls far away) and every leaf
+  // geometry 'centre'/'grow' (far crowns), so all share one shader.
+  for (const [name, list] of Object.entries(shapes)) {
+    for (const shape of list) {
+      if (shape.bark && !shape.bark.attributes.fade) {
+        const n = shape.bark.attributes.position.count;
+        shape.bark.setAttribute('fade', new THREE.BufferAttribute(new Float32Array(n).fill(cfg.variants[name].farCull ? 1 : 0), 1));
+      }
+      if (shape.leaves && !shape.leaves.attributes.grow) {
+        const n = shape.leaves.attributes.position.count;
+        shape.leaves.setAttribute('centre', new THREE.BufferAttribute(shape.leaves.attributes.position.array.slice(), 3));
+        shape.leaves.setAttribute('grow', new THREE.BufferAttribute(new Float32Array(n), 1));
+      }
+    }
   }
 
   const blockedPoints = [

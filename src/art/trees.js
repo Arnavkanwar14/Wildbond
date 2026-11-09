@@ -11,16 +11,19 @@ import { mulberry32 } from '../world/noise.js';
 import veg from '../../data/vegetation.json';
 import { buildRock } from './rocks.js';
 import { buildFern, buildLog, buildMushrooms } from './floor.js';
+import { tube } from './tube.js';
 
 /** How far leaf normals bend toward a clump's centre (data/vegetation.json, trees.canopyRound). */
 const ROUND = veg.trees.canopyRound;
 const CARDS = veg.trees.cards;
+const TRUNK = veg.trees.trunks;
 
 const range = (r, [a, b]) => a + r() * (b - a);
 
 /** Weld, colour and give an indexed geometry smooth normals. */
 function finish(geo, color, shade) {
   geo.deleteAttribute('uv');
+  geo.deleteAttribute('along');
   const welded = mergeVertices(geo, 1e-4);
   const pos = welded.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -68,27 +71,47 @@ function lumpy(geo, r, amount) {
   return geo;
 }
 
-function trunk(height, radius, lean, barkColor) {
-  const geo = new THREE.CylinderGeometry(radius * 0.42, radius, height, 9, 8, true);
-  geo.translate(0, height / 2, 0);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i += 1) {
-    const t = pos.getY(i) / height;
-    // Root flare at the base, lean toward the top.
-    const flare = 1 + Math.pow(1 - Math.min(1, t * 6), 2) * 0.55;
-    pos.setX(i, pos.getX(i) * flare + lean.x * t * t * height * 0.12);
-    pos.setZ(i, pos.getZ(i) * flare + lean.z * t * t * height * 0.12);
+/**
+ * A trunk as a smooth tube (src/art/tube.js) up a gently wandering centre line: a flared base,
+ * a lean that grows toward the top, and a few root buttresses spreading into the ground. Bark
+ * shading darkens at the foot and runs in vertical furrows. Numbers in data/vegetation.json
+ * trees.trunks.
+ */
+function trunk(r, height, radius, lean, barkColor) {
+  const points = [];
+  const n = TRUNK.points;
+  for (let i = 0; i <= n; i += 1) {
+    const t = i / n;
+    const wander = i === 0 ? 0 : TRUNK.wander * radius * 2;
+    points.push(new THREE.Vector3(
+      lean.x * t * t * height * 0.12 + (r() - 0.5) * wander,
+      t * height,
+      lean.z * t * t * height * 0.12 + (r() - 0.5) * wander,
+    ));
   }
-  return finish(geo, barkColor, (x, y) => 0.5 + 0.5 * Math.min(1, y / (height * 0.35)));
+  const profile = (t) => radius * (1 - t * (1 - TRUNK.topShare)) * (1 + Math.pow(1 - Math.min(1, t * 7), 2) * TRUNK.flare);
+  const parts = [tube(points, profile, { radial: TRUNK.radial, samples: n * 2, capStart: false, capEnd: true })];
+  const roots = Math.round(range(r, TRUNK.roots));
+  for (let i = 0; i < roots; i += 1) {
+    const a = (i / roots) * Math.PI * 2 + r() * 0.6;
+    const reach = radius * range(r, TRUNK.rootReach);
+    const out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+    parts.push(tube([
+      new THREE.Vector3(0, radius * 1.6, 0).addScaledVector(out, radius * 0.4),
+      new THREE.Vector3(0, radius * 0.5, 0).addScaledVector(out, reach * 0.55),
+      new THREE.Vector3(0, -radius * 0.6, 0).addScaledVector(out, reach),
+    ], [radius * 0.55, radius * 0.38, radius * 0.12], { radial: 5, samples: 3, capStart: false, capEnd: false }));
+  }
+  const geo = mergeGeometries(parts.map((p) => { p.deleteAttribute('along'); return p; }));
+  return finish(geo, barkColor, (x, y, z) => (0.5 + 0.5 * Math.min(1, Math.max(0, y) / (height * 0.35)))
+    * (1 - TRUNK.furrow + TRUNK.furrow * Math.abs(Math.sin(Math.atan2(z, x) * TRUNK.furrows + y * 0.7))));
 }
 
+/** A branch: a tapering tube from the trunk that arches up toward its clump. */
 function branch(from, to, radius, barkColor) {
-  const dir = new THREE.Vector3().subVectors(to, from);
-  const len = dir.length();
-  const geo = new THREE.CylinderGeometry(radius * 0.35, radius, len, 6, 1, true);
-  geo.translate(0, len / 2, 0);
-  geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()));
-  geo.translate(from.x, from.y, from.z);
+  const mid = from.clone().lerp(to, 0.5);
+  mid.y += from.distanceTo(to) * TRUNK.branchArch;
+  const geo = tube([from, mid, to], [radius, radius * 0.7, radius * 0.35], { radial: 5, samples: 4, capStart: false, capEnd: true });
   return finish(geo, barkColor, () => 0.75);
 }
 
@@ -101,7 +124,20 @@ function clump(r, centre, radius, squash, colorHex, detail) {
     const out = Math.hypot(x - centre.x, z - centre.z) / radius;
     return 0.5 + 0.32 * THREE.MathUtils.clamp(up * 0.5 + 0.5, 0, 1) + 0.22 * Math.min(1, out);
   };
-  return sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, ROUND);
+  return withCentre(sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, ROUND), centre, 1 / CARDS.shell - 1);
+}
+
+/**
+ * Tags every vertex with its clump's centre and how much it may grow (forest.js far crowns: as a
+ * tree's leaf cards fade with distance, the solid clump under them swells back to full size).
+ */
+export function withCentre(geo, centre, grow) {
+  const n = geo.attributes.position.count;
+  const c = new Float32Array(n * 3);
+  for (let i = 0; i < n; i += 1) { c[i * 3] = centre.x; c[i * 3 + 1] = centre.y; c[i * 3 + 2] = centre.z; }
+  geo.setAttribute('centre', new THREE.BufferAttribute(c, 3));
+  geo.setAttribute('grow', new THREE.BufferAttribute(new Float32Array(n).fill(grow), 1));
+  return geo;
 }
 
 /**
@@ -249,7 +285,7 @@ export function buildOak(seed, cfg) {
   const radius = range(r, cfg.trunkRadius);
   const lean = { x: (r() - 0.5) * 0.8, z: (r() - 0.5) * 0.8 };
   const barkColor = new THREE.Color(cfg.bark);
-  const bark = [trunk(height * 0.7, radius, lean, barkColor)];
+  const bark = [trunk(r, height * 0.7, radius, lean, barkColor)];
   const leaves = [];
   const cards = [];
 
@@ -282,7 +318,7 @@ export function buildPine(seed, cfg) {
   const height = range(r, cfg.height);
   const radius = range(r, cfg.trunkRadius);
   const lean = { x: (r() - 0.5) * 0.3, z: (r() - 0.5) * 0.3 };
-  const bark = [trunk(height * 0.92, radius, lean, new THREE.Color(cfg.bark))];
+  const bark = [trunk(r, height * 0.92, radius, lean, new THREE.Color(cfg.bark))];
   const leaves = [];
   const cards = [];
   const tiers = Math.round(range(r, cfg.tiers));
@@ -308,7 +344,8 @@ export function buildPine(seed, cfg) {
     const centre = new THREE.Vector3(lean.x * t * height * 0.1, y - th * 0.15, lean.z * t * height * 0.1);
     const colorHex = cfg.canopy[Math.floor(r() * cfg.canopy.length)];
     const shade = (x, yy) => 0.45 + 0.55 * THREE.MathUtils.clamp((yy - (y - th / 2)) / th, 0, 1);
-    leaves.push(sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, ROUND));
+    // Pine tiers have no shell under their cards: they keep their size far away (grow 0).
+    leaves.push(withCentre(sphericalNormals(finish(geo, new THREE.Color(colorHex), shade), centre, ROUND), centre, 0));
     cards.push(needleCards(r, centre, tr, th, y - th / 2 - tr * 0.1, colorHex));
   }
   return { bark: mergeGeometries(bark), leaves: mergeGeometries(leaves), cards: mergeGeometries(cards), height };
@@ -320,7 +357,7 @@ export function buildBirch(seed, cfg) {
   const radius = range(r, cfg.trunkRadius);
   const lean = { x: (r() - 0.5) * 1.2, z: (r() - 0.5) * 1.2 };
   const barkColor = new THREE.Color(cfg.bark);
-  const bark = [trunk(height * 0.85, radius, lean, barkColor)];
+  const bark = [trunk(r, height * 0.85, radius, lean, barkColor)];
   const leaves = [];
   const cards = [];
   const count = Math.round(range(r, cfg.clumps));

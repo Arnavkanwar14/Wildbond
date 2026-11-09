@@ -3,14 +3,70 @@
   "default": "medium",
   "tiers": {
     "low": {
-      "render": { "pixelRatioMax": 1.0, "shadow": { "mapSize": 1024 }, "ao": { "enabled": false } },
-      "vegetation": { "grass": { "radius": 24, "lod": { "nearRadius": 10 } } }
+      "render": {
+        "pixelRatioMax": 1,
+        "shadow": {
+          "mapSize": 1024
+        },
+        "ao": {
+          "enabled": false
+        }
+      },
+      "vegetation": {
+        "grass": {
+          "radius": 24,
+          "lod": {
+            "nearRadius": 10
+          }
+        },
+        "trees": {
+          "lod": {
+            "floorFade": [
+              30,
+              45
+            ]
+          }
+        }
+      }
     },
     "medium": {},
     "high": {
-      "render": { "pixelRatioMax": 2.0, "shadow": { "mapSize": 4096 }, "ao": { "samples": 16 } },
-      "vegetation": { "grass": { "radius": 40, "lod": { "nearRadius": 18 } }, "trees": { "cards": { "farFade": [90, 120] } } }
+      "render": {
+        "pixelRatioMax": 2,
+        "shadow": {
+          "mapSize": 4096
+        },
+        "ao": {
+          "samples": 16
+        }
+      },
+      "vegetation": {
+        "grass": {
+          "radius": 40,
+          "lod": {
+            "nearRadius": 18
+          }
+        },
+        "trees": {
+          "cards": {
+            "farFade": [
+              90,
+              120
+            ]
+          },
+          "lod": {
+            "floorFade": [
+              75,
+              100
+            ]
+          }
+        }
+      }
     }
   },
-  "bench": { "seconds": 2, "highBelowMs": 7, "lowAboveMs": 14 }
+  "bench": {
+    "seconds": 2,
+    "highBelowMs": 7,
+    "lowAboveMs": 14
+  }
 }

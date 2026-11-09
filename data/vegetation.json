@@ -259,7 +259,8 @@
         "tipMix": 0.8,
         "lift": 0.22,
         "collider": 0,
-        "castShadow": false
+        "castShadow": false,
+        "farCull": true
       },
       "log": {
         "_comment": "Fallen logs: length/radius m, taper = far-end radius share, lumps = radius wobble, rest = centre height in radii above the base, furrows = bark grooves round the log, rings on the cut end. box collider (forest.js).",
@@ -317,7 +318,8 @@
         "gill": "#6d5a48",
         "rim": "#efe2c4",
         "collider": 0,
-        "castShadow": false
+        "castShadow": false,
+        "farCull": true
       }
     },
     "biomes": [
@@ -575,7 +577,34 @@
           1.7
         ]
       }
-    ]
+    ],
+    "trunks": {
+      "_comment": "Tube trunks (trees.js trunk(), 2026-11-09): centre line of `points` segments wandering up to wander x diameter; radius tapers to topShare at the top and flares by `flare` at the foot; roots = buttress count, rootReach in trunk radii; furrow = depth of the vertical bark shading, furrows round the trunk; branchArch = how far a branch middle lifts, as a share of its length.",
+      "points": 4,
+      "radial": 9,
+      "wander": 0.35,
+      "topShare": 0.42,
+      "flare": 0.6,
+      "roots": [
+        3,
+        5
+      ],
+      "rootReach": [
+        2.2,
+        3.2
+      ],
+      "furrow": 0.18,
+      "furrows": 6,
+      "branchArch": 0.18
+    },
+    "lod": {
+      "_comment": "Per-instance LOD in the forest vertex shader (forest.js): floorFade = metres over which floor dressing (variants with farCull) shrinks to nothing; crownGrow = share of the clump shell growth used as leaf cards fade (cards.farFade), 1 = back to full radius. Test: scripts/checks/forest-cost.mjs.",
+      "floorFade": [
+        55,
+        75
+      ],
+      "crownGrow": 1
+    }
   },
   "grass": {
     "radius": 32,
