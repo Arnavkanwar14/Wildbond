@@ -464,6 +464,20 @@ export class BattleUI {
     this.help?.trigger(`ring:${role}`);
   }
 
+  /** A large hint under the ring (the first few Seal Cards). */
+  bigRingHint(text) {
+    const hint = this.ringEl.querySelector('.bt-ring-hint');
+    hint.innerHTML = esc(text).replace('{key}', `<kbd>${esc(keyFor(this.input, 'resonate'))}</kbd>`);
+    this.ringEl.classList.add('big-hint');
+  }
+
+  /** One count-in beat: the target circle pulses. */
+  ringBeat() {
+    this.ringEl.classList.remove('beat');
+    void this.ringEl.offsetWidth;   // restart the animation
+    this.ringEl.classList.add('beat');
+  }
+
   drawRing(elapsedMs, pos) {
     const r = Math.max(stage.ring.insidePx, this.radiusAt(elapsedMs));
     this.ringCloser.setAttribute('r', r.toFixed(1));

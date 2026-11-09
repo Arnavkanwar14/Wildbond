@@ -365,6 +365,7 @@
         "plain": ""
       }
     },
+    "sealBeatHint": "Press {key} on the third beat",
     "ringHint": {
       "strike": "Strike",
       "brace": "Brace",

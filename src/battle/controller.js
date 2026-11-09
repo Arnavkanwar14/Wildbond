@@ -261,6 +261,28 @@ export class BattleMode {
         pressMs: null, grade: null, resolveAt: null, resolve, speed: ev.speed || {},
       };
       this.ui.showRing(ev.role, this.ringRules());
+      if (ev.role === 'seal') this.countIn(this.ring);
+    });
+  }
+
+  /**
+   * The Seal Card's count-in: a tick on each beat of battle.json seal.countIn (the last on the
+   * impact), the ring pulsing and the card brightening, so the press is on a rhythm, not a reaction.
+   */
+  countIn(r) {
+    const beats = rules.seal.countIn;
+    const g = this.game;
+    const throws = (g.flags.sealThrows = (g.flags.sealThrows || 0) + 1);
+    if (throws <= rules.seal.bigHintTimes) this.ui.bigRingHint(T.sealBeatHint);
+    beats.forEach((beat, i) => {
+      const at = ringRaw(rules.ring.impactMs + beat, r.speed) - (performance.now() - r.startWall);
+      setTimeout(() => {
+        if (this.ring !== r) return;   // already pressed and resolved
+        this.sfx.play(i === beats.length - 1 ? 'countGo' : 'countTick');
+        this.ui.ringBeat();
+        if (r.pressMs === null) this.vfx.glowCard((i + 1) / beats.length * 0.5);
+        this.beats = (this.beats || 0) + 1;
+      }, Math.max(0, at));
     });
   }
 

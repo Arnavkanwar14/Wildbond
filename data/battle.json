@@ -23,6 +23,9 @@
     "perfect": 1
   },
   "seal": {
+    "_countIn": "POLISH2 item 8: three beats lead the press - countIn ms on the ring's own clock relative to impactMs (the last beat IS the impact); the ring pulses and a tick plays on each, the card brightens. bigHintTimes: the first N throws show a large 'press on the third beat' hint (flags.sealThrows). Grading is unchanged.",
+    "countIn": [-400, -200, 0],
+    "bigHintTimes": 3,
     "resonant": 1.25,
     "perfect": 1.5,
     "shakes": 3,
