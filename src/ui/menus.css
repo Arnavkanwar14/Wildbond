@@ -164,6 +164,18 @@
 .errands li { margin: 4px 0; }
 .errands li b { color: var(--ink); font-weight: 600; margin-right: 4px; }
 .errands li.ready { color: var(--gold); }
+.errands li.quest { color: var(--ink-2); }
+.errands ul + h3 { margin-top: 10px; }
+.jr-quest h3 { margin: 0 0 12px; font: 400 18px/1 var(--display); color: var(--gold); letter-spacing: .12em; text-transform: uppercase; }
+.jr-quest ol { margin: 0 0 14px; padding: 0; list-style: none; }
+.jr-quest li { display: flex; gap: 12px; padding: 8px 10px; border-radius: 8px; color: var(--ink-2); }
+.jr-quest li > span { width: 16px; text-align: center; color: var(--ink-3); }
+.jr-quest li b { display: block; font: 600 15px/1.3 var(--body); color: var(--ink); }
+.jr-quest li small { font: 400 13px/1.4 var(--body); color: var(--ink-2); }
+.jr-quest li.done b, .jr-quest li.done small { color: var(--ink-3); text-decoration: line-through; }
+.jr-quest li.done > span { color: var(--gold); }
+.jr-quest li.now { background: rgba(255, 209, 102, .08); border: 1px solid var(--line); }
+.jr-quest li.now > span { color: var(--gold); }
 
 /* Errand markers over villagers and the objective arrow (errands.js updateMarks): placed by
    transform from the top left, under the menus and dialogue. */

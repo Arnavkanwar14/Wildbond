@@ -154,11 +154,16 @@ export class Errands {
     return marks;
   }
 
-  /** The nearest objective worth pointing at: not one you have reached, nor a zone you are in. */
+  /**
+   * The nearest objective worth pointing at: not one you have reached, nor a zone you are in. The
+   * main quest's step competes with the errands, or wins outright while the journal tracks it.
+   */
   objective(p) {
     const here = this.game.field.zoneAt(p.x, p.z)?.id ?? null;
+    const quest = this.game.quest?.mapMark();
+    const marks = quest && this.game.quest.tracked ? [quest] : [...this.mapMarks(), ...(quest ? [quest] : [])];
     let best = null;
-    for (const m of this.mapMarks()) {
+    for (const m of marks) {
       if (m.zone && m.zone === here) continue;
       const d = Math.hypot(m.x - p.x, m.z - p.z);
       if (d < cfg.markers.arriveRadius) continue;
@@ -231,7 +236,8 @@ export class Errands {
       const text = ready ? `${x.goal.kind === 'fetch' ? x.goal.item : x.track} · ${fill(cfg.text.returnTrack, { name: giverName(x.giver) })}` : x.track;
       return `<li class="${ready ? 'ready' : ''}"><b>${giverName(x.giver)}</b> ${text}</li>`;
     });
-    this.el.hidden = !rows.length;
-    this.el.innerHTML = rows.length ? `<h3>${cfg.text.track}</h3><ul>${rows.join('')}</ul>` : '';
+    const quest = this.game.quest?.trackerHtml() ?? '';
+    this.el.hidden = !rows.length && !quest;
+    this.el.innerHTML = quest + (rows.length ? `<h3>${cfg.text.track}</h3><ul>${rows.join('')}</ul>` : '');
   }
 }

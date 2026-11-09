@@ -6,7 +6,7 @@ import { roster, rules, progression } from '../battle/data.js';
 import { icon, esc, fill } from './icons.js';
 
 const J = story.journal;
-const TABS = ['party', 'storage', 'creatures'];
+const TABS = ['party', 'storage', 'creatures', 'quest'];
 const pct = (a, b) => (b > 0 ? Math.max(0, Math.min(100, (a / b) * 100)) : 0).toFixed(0);
 
 export class Journal {
@@ -64,6 +64,7 @@ export class Journal {
   items() {
     if (this.tab === 'party') return this.game.party;
     if (this.tab === 'storage') return this.game.storage;
+    if (this.tab === 'quest') return [];
     return Object.keys(roster.designs);
   }
 
@@ -78,7 +79,7 @@ export class Journal {
       this.game.sfx.play('tick');
       this.render();
     }
-    if (input.pressed('confirm')) this.act(this.tab === 'party' ? 'lead' : 'toParty');
+    if (input.pressed('confirm')) this.act(this.tab === 'party' ? 'lead' : this.tab === 'quest' ? 'track' : 'toParty');
   }
 
   /** Party and storage changes: the lead creature is the one that follows you. */
@@ -86,6 +87,12 @@ export class Journal {
     const g = this.game;
     const { party, storage } = g;
     const i = this.index;
+    if (action === 'track') {
+      g.quest.toggleTrack();
+      g.sfx.play('confirm');
+      this.render();
+      return;
+    }
     if (action === 'lead' && this.tab === 'party' && i > 0) {
       party.unshift(...party.splice(i, 1));
       this.index = 0;
@@ -109,6 +116,7 @@ export class Journal {
   render() {
     this.el.querySelectorAll('.jr-tab').forEach((b) => b.classList.toggle('sel', b.dataset.tab === this.tab));
     if (this.tab === 'creatures') this.body.innerHTML = this.renderLog();
+    else if (this.tab === 'quest') this.body.innerHTML = this.game.quest.journalHtml();
     else this.body.innerHTML = this.renderList(this.items());
     this.body.querySelectorAll('[data-index]').forEach((b) => b.addEventListener('click', () => {
       this.index = Number(b.dataset.index);

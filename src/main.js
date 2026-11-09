@@ -34,6 +34,7 @@ import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
 import { buildWayside } from './world/scatter.js';
 import { placed } from './world/placed.js';
+import { MainQuest } from './world/quest.js';
 import { Lineup } from './actors/lineup.js';
 import { WildSpawner } from './actors/wild.js';
 import { Companion } from './actors/companion.js';
@@ -199,6 +200,8 @@ async function boot() {
   let guardNear = null;
   const errands = new Errands(game, ui);
   game.errands = errands;
+  const quest = new MainQuest(game);
+  game.quest = quest;
   let crateNear = null;
   const restSpotNear = (pos) => restSpots.find((s) => Math.hypot(pos.x - s.x, pos.z - s.z) < emberwick.rest.radius) || null;
   game.rest = () => {
@@ -352,6 +355,7 @@ async function boot() {
         : crateNear ? crateNear.text : '';
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.hidden = !text || dialogue.active || modes.name !== 'explore';
+      if (!game.atTitle) quest.update(player.position);
       errands.updateMarks(!dialogue.active && !game.flying && !lineup.active && !game.atTitle && party.length > 0);
     },
     exit() { prompt.hidden = true; errands.updateMarks(false); },

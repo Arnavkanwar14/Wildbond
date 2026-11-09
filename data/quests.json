@@ -1,0 +1,16 @@
+{
+  "_comment": "The main quest (src/world/quest.js), read from flags the game already keeps: prologueDone (the egg hatched), flags.gates[gate] (each gate opened), shrineReached (set on first entering the shrine zone - also counted done once the guardian is calmed) and guardianCalmed. The current step is the first one not done; among unopened gates, one a party creature's type can open comes first. A step's map/arrow target: the gate's position, the `zone`'s centre (the arrow hides inside that zone) or `at`. The tracker shows the current step; the journal's Quest tab lists them all and toggles `flags.questTracked` (the arrow then always points at the quest). Test: scripts/checks/main-quest.mjs.",
+  "title": "Main Quest",
+  "notify": "Main quest: {title}",
+  "track": "Point the arrow here",
+  "tracking": "The arrow points here",
+  "untrack": "Point the arrow at the nearest goal",
+  "steps": [
+    { "id": "hatch", "flag": "prologueDone", "title": "Choose your egg", "hint": "Pick one of the three eggs and hatch your first companion." },
+    { "id": "brambles", "gate": "brambles", "title": "Burn the Bramble Gate", "hint": "A fire creature can burn the thorn wall on the road west into Mossglen." },
+    { "id": "boulders", "gate": "boulders", "title": "Smash the Boulder Gate", "hint": "An earth creature can smash the rocks across the road north to Cinder Steps." },
+    { "id": "gustbridge", "gate": "gustbridge", "title": "Cross the Gust Bridge", "hint": "A wind creature can raise a bridge of wind over the chasm below the shrine." },
+    { "id": "shrine", "flag": "shrineReached", "also": "guardianCalmed", "zone": "shrine", "title": "Reach the Sealed Shrine", "hint": "Climb past the chasm to the old shrine at the head of the valley." },
+    { "id": "vaelgrim", "flag": "guardianCalmed", "at": [116, -192], "title": "Calm Vaelgrim", "hint": "Wake the guardian sleeping on the shrine's dais and win the fight to calm it." }
+  ]
+}

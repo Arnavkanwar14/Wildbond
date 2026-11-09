@@ -37,7 +37,8 @@
     "tabs": {
       "party": "Party",
       "storage": "Storage",
-      "creatures": "Creatures"
+      "creatures": "Creatures",
+      "quest": "Quest"
     },
     "evolvesAt": "Changes from level {level}, by the first path it earns",
     "ready": "Level {level} reached: the first path it meets decides what it becomes",
@@ -68,7 +69,7 @@
     "toTitle": "Save and return to title",
     "back": "Back",
     "settingsHint": "Changes apply at once · Graphics on the next start",
-    "mapHint": "M or Esc to close · gold: gates · teal: places to rest · white: errands",
+    "mapHint": "M or Esc to close · gold bar: closed gate, green ring: opened · teal: places to rest (dim: waystone not yet attuned) · white: errands · star: main quest",
     "loadGame": "Load game",
     "slotsHint": "Three journeys can be kept at once",
     "slotEmpty": "Empty",

@@ -9,6 +9,8 @@ export default async function (page) {
   await page.eval(`(() => { const g = window.wildbond; if (g.prologue.active) g.prologue.choose(0); })()`);
   await page.waitFor('window.wildbond.party.length > 0', 60000);
   await page.eval(`(() => { const g = window.wildbond; g.debug.toggle(false); g.sky.hour = 11; g.weatherSystem.force('clear', true); g.flags.errands = {};
+    // The main quest also steers the arrow (scripts/checks/main-quest.mjs); finish it so this check sees errands alone.
+    g.flags.gates = { brambles: true, boulders: true, gustbridge: true }; g.flags.guardianCalmed = true;
     const vs = g.villagers.list; const cx = vs.reduce((s, v) => s + v.spec.at[0], 0) / vs.length; const cz = vs.reduce((s, v) => s + v.spec.at[1], 0) / vs.length;
     // Stand 14 m south-ish of the villagers' centre, facing them.
     // The follow camera sits at focus + (sin yaw, -, cos yaw) * distance, so it looks toward a
@@ -53,5 +55,7 @@ export default async function (page) {
   // Visible on screen, not just un-hidden (display: flex once beat the hidden attribute).
   out.battleDrawn = await page.eval(`[...document.querySelectorAll('#ui > .errand-mark, #ui > .errand-arrow')].filter((e) => e.getBoundingClientRect().width > 0).length`);
   await page.shot(`${OUT}/errand-5-battle.png`, CLIP);
-  return { out, errors: page.console.filter((l) => /error/i.test(l)).slice(0, 5) };
+  const pass = out.fresh.marks.includes('!') && !out.fresh.arrow && /Rillfin/.test(out.accepted.arrow?.label ?? '') && out.ready.marks.includes('?')
+    && /Tobin/.test(out.ready.arrow?.label ?? '') && out.awayBehind.arrow?.inside === false && !out.battle.arrow && out.battleDrawn === 0;
+  return { pass, out, errors: page.console.filter((l) => /error/i.test(l)).slice(0, 5) };
 }

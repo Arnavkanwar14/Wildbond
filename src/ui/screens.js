@@ -335,56 +335,94 @@ export class Screens {
           img.data[k] = c[0]; img.data[k + 1] = c[1]; img.data[k + 2] = c[2]; img.data[k + 3] = 255;
         }
       }
-      this.mapBase = img;
+      // Drawn once with the terrain: the river and roads as clean strokes, and every fixed name.
+      const base = document.createElement('canvas');
+      base.width = n; base.height = n;
+      const b = base.getContext('2d');
+      b.putImageData(img, 0, 0);
+      const pxPerM = n / f.size;
+      const line = (points, width, colour) => {
+        b.beginPath();
+        points.forEach(([x, z], i) => { const [px, py] = this.mapPx(x, z); if (i) b.lineTo(px, py); else b.moveTo(px, py); });
+        b.lineWidth = width; b.strokeStyle = colour; b.lineCap = 'round'; b.lineJoin = 'round'; b.stroke();
+      };
+      const M = cfg.map;
+      line(f.cfg.river.points, f.cfg.river.halfWidth * 2 * pxPerM, `rgb(${M.water.join(',')})`);
+      for (const road of f.cfg.roads) line(road.points, road.halfWidth * 2 * pxPerM + M.roadEdge * 2, M.roadEdgeColor);
+      for (const road of f.cfg.roads) line(road.points, road.halfWidth * 2 * pxPerM, M.roadColor);
+      b.textAlign = 'center';
+      const label = (text, x, z, font, colour, dy = 0) => {
+        const [px, py] = this.mapPx(x, z);
+        b.font = font; b.lineWidth = 3; b.strokeStyle = 'rgba(0,0,0,.7)';
+        b.strokeText(text, px, py + dy); b.fillStyle = colour; b.fillText(text, px, py + dy);
+      };
+      for (const zn of f.cfg.zones) label(zn.name, ...zn.centre, `600 ${zn.id === M.village ? M.villageFont : M.font}px Marcellus, serif`, zn.id === M.village ? M.villageColor : M.labelColor);
+      const small = `600 ${M.landmarkFont}px Marcellus, serif`;
+      for (const l of M.landmarks) label(l.name, ...l.at, small, M.landmarkColor);
+      for (const gt of f.cfg.gates) label(gt.name, ...gt.position, small, M.landmarkColor, M.markLabel);
+      this.mapBase = base;
     }
-    ctx.putImageData(this.mapBase, 0, 0);
-    const toPx = (x, z) => [((x + f.half) / f.size) * n, ((z + f.half) / f.size) * n];
-    ctx.font = `600 ${cfg.map.font}px Marcellus, serif`;
-    ctx.textAlign = 'center';
-    for (const zn of f.cfg.zones) {
-      const [x, y] = toPx(...zn.centre);
-      ctx.fillStyle = 'rgba(0,0,0,.55)';
-      ctx.fillText(zn.name, x + 1, y + 1);
-      ctx.fillStyle = '#f2eee3';
-      ctx.fillText(zn.name, x, y);
+    ctx.drawImage(this.mapBase, 0, 0);
+    const M = cfg.map;
+    const flags = this.game.flags;
+    const outline = () => { ctx.strokeStyle = '#1a150c'; ctx.lineWidth = 2; ctx.stroke(); };
+    // Gates: a filled bar while closed, a hollow ring once opened.
+    for (const gt of f.cfg.gates) {
+      const [gx, gy] = this.mapPx(...gt.position);
+      ctx.beginPath();
+      if (flags.gates?.[gt.id]) {
+        ctx.arc(gx, gy, 6, 0, Math.PI * 2); ctx.strokeStyle = '#1a150c'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.strokeStyle = M.gateOpen; ctx.lineWidth = 2; ctx.stroke();
+      } else {
+        ctx.rect(gx - 7, gy - 4, 14, 8); ctx.fillStyle = M.gate; ctx.fill(); outline();
+      }
     }
-    const mark = (x, z, colour, r) => { const [px, py] = toPx(x, z); ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fillStyle = colour; ctx.fill(); ctx.strokeStyle = '#1a150c'; ctx.lineWidth = 2; ctx.stroke(); };
-    for (const gt of f.cfg.gates) mark(gt.position[0], gt.position[1], cfg.map.gate, 6);
-    for (const p of this.game.restSpots) mark(p.x, p.z, cfg.map.rest, 5);
+    // Rest spots: the hearth a dot; waystones a diamond, filled once attuned.
+    for (const p of this.game.restSpots) {
+      const [rx, ry] = this.mapPx(p.x, p.z);
+      ctx.beginPath();
+      if (p.kind !== 'waystone') { ctx.arc(rx, ry, 4, 0, Math.PI * 2); ctx.fillStyle = M.rest; ctx.fill(); outline(); continue; }
+      ctx.moveTo(rx, ry - 7); ctx.lineTo(rx + 5, ry); ctx.lineTo(rx, ry + 7); ctx.lineTo(rx - 5, ry); ctx.closePath();
+      ctx.fillStyle = flags.waystones?.[p.id] ? M.rest : M.waystoneDim; ctx.fill(); outline();
+    }
     // Errand objectives: a diamond where the goal is, a ring on the villager owed. The corner
     // tracker says what to do in words; this is the only thing that says where.
-    ctx.font = `600 ${cfg.map.errandFont}px Marcellus, serif`;
-    for (const m of this.game.errands.mapMarks()) {
-      const [mx, my] = toPx(m.x, m.z);
+    ctx.font = `600 ${M.errandFont}px Marcellus, serif`;
+    ctx.textAlign = 'center';
+    const objective = (m, colour) => {
+      const [mx, my] = this.mapPx(m.x, m.z);
       ctx.beginPath();
       if (m.kind === 'return') ctx.arc(mx, my, 6, 0, Math.PI * 2);
-      else {
-        ctx.moveTo(mx, my - 7); ctx.lineTo(mx + 6, my); ctx.lineTo(mx, my + 7); ctx.lineTo(mx - 6, my);
-        ctx.closePath();
-      }
-      ctx.fillStyle = cfg.map.errand;
-      ctx.fill();
-      ctx.strokeStyle = '#1a150c';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      else if (m.kind === 'quest') { for (let i = 0; i < 10; i += 1) { const r = i % 2 ? 4 : 9; const a = (i / 10) * Math.PI * 2 - Math.PI / 2; ctx.lineTo(mx + Math.cos(a) * r, my + Math.sin(a) * r); } ctx.closePath(); }
+      else { ctx.moveTo(mx, my - 7); ctx.lineTo(mx + 6, my); ctx.lineTo(mx, my + 7); ctx.lineTo(mx - 6, my); ctx.closePath(); }
+      ctx.fillStyle = colour; ctx.fill(); outline();
       // Under the marker, outlined: a zone goal sits on the zone's centre, which is exactly
       // where that zone's name is painted, so a label above it was unreadable.
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(0,0,0,.75)';
       ctx.strokeText(m.label, mx, my + 18);
-      ctx.fillStyle = cfg.map.errand;
+      ctx.fillStyle = colour;
       ctx.fillText(m.label, mx, my + 18);
-    }
-    ctx.font = `600 ${cfg.map.font}px Marcellus, serif`;
+    };
+    for (const m of this.game.errands.mapMarks()) objective(m, M.errand);
+    const q = this.game.quest?.mapMark();
+    if (q) objective({ ...q, kind: 'quest' }, M.quest);
+    // The apprentice: an arrow pointing the way he faces.
     const p = this.game.player.position;
-    const [px, py] = toPx(p.x, p.z);
+    const [px, py] = this.mapPx(p.x, p.z);
     const a = this.game.player.facing;
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(-a + Math.PI);
-    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 7); ctx.lineTo(-6, 7); ctx.closePath();
-    ctx.fillStyle = cfg.map.player; ctx.fill(); ctx.strokeStyle = '#1a150c'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 7); ctx.lineTo(0, 3); ctx.lineTo(-6, 7); ctx.closePath();
+    ctx.fillStyle = M.player; ctx.fill(); outline();
     ctx.restore();
+  }
+
+  /** World x, z to map canvas pixels. */
+  mapPx(x, z) {
+    const f = this.game.field;
+    return [((x + f.half) / f.size) * cfg.map.size, ((z + f.half) / f.size) * cfg.map.size];
   }
 
   // --- per frame -----------------------------------------------------------------------------
