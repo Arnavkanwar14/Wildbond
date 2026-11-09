@@ -62,6 +62,16 @@ export class FollowCamera {
 
   /** Moves the camera for one rendered frame. */
   update(frameDt, target, velocity) {
+    // A framed shot (the dialogue close-up): ease to it and look at its subject.
+    if (this.shot) {
+      const k = 1 - Math.exp(-this.shot.ease * frameDt);
+      this.current.lerp(this.shot.pos, k);
+      this.lookAtNow = (this.lookAtNow ?? this.focus.clone()).lerp(this.shot.look, k);
+      this.camera.position.copy(this.current);
+      this.camera.lookAt(this.lookAtNow);
+      return;
+    }
+    this.lookAtNow = null;
     this.focus.set(target.x, target.y + cfg.shoulderHeight, target.z);
     if (velocity) this.focus.addScaledVector(velocity, cfg.lookAhead);
     this.recentre(frameDt, velocity);

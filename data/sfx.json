@@ -2,6 +2,9 @@
   "_comment": "Synthesised sounds as layered recipes, so no audio file ships. Each layer is a tone (wave, Hz from -> to) or noise, with a gain envelope (attack, dur) and an optional filter sweep (Hz from -> to). Times in seconds. Chimes use the E minor pentatonic (E5 659, G5 784, A5 880, B5 988, D6 1175) so any sequence of Resonant hits stays in key.",
   "master": 0.55,
   "voices": {
+    "blipWarm": [{ "tone": "triangle", "from": 330, "to": 300, "dur": 0.045, "attack": 0.004, "gain": 0.07 }],
+    "blipDry": [{ "tone": "square", "from": 210, "to": 200, "dur": 0.04, "attack": 0.003, "gain": 0.035, "filter": { "type": "lowpass", "from": 900 } }],
+    "blipBright": [{ "tone": "sine", "from": 520, "to": 600, "dur": 0.035, "attack": 0.002, "gain": 0.07 }],
     "countTick": [{ "tone": "sine", "from": 660, "dur": 0.06, "gain": 0.13 }],
     "countGo": [{ "tone": "sine", "from": 990, "dur": 0.1, "attack": 0.003, "gain": 0.17 }],
     "tick": [{ "tone": "sine", "from": 880, "dur": 0.035, "gain": 0.08 }],

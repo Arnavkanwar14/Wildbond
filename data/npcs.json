@@ -27,9 +27,45 @@
         "scarf": "#8a2f2f"
       },
       "lines": [
-        "Marra, of the Hearth & Kettle. You're the warden's new apprentice? You look like you haven't slept.",
-        "Rest by the hearth any time - the fire mends creatures as well as people. Old warden's trick.",
-        "And if you hear howling from the shrine at night... well. Keep that lantern lit."
+        "There you are, love. Marra, of the Hearth & Kettle. The warden's new apprentice - and you've not slept a wink, have you?",
+        "Sit by the hearth whenever you like. The fire mends creatures as well as people - old warden's trick, and I don't charge for it.",
+        "And if you hear howling up at the shrine of a night... keep that lantern lit. Then come and tell me everything."
+      ],
+      "voice": {
+        "recipe": "blipWarm",
+        "pitch": 1
+      },
+      "say": [
+        {
+          "when": "calmed",
+          "lines": [
+            "It's you! Marra, Hearth & Kettle - as if you didn't know. The whole valley slept last night. First time in years.",
+            "Whatever you did up at that shrine, the kettle's on for you for life. And I want the whole story. Every word."
+          ]
+        },
+        {
+          "when": "gate:brambles",
+          "lines": [
+            "There you are, love. Marra, Hearth & Kettle.",
+            "Ysolde says the thorn wall on the west road is ash. Was that you? Don't you dare be modest with me.",
+            "Mossglen's past it. Mind the old stones in there - folk say they still hum."
+          ]
+        },
+        {
+          "when": "rain",
+          "lines": [
+            "In, in! Marra, Hearth & Kettle - you're dripping all over my step.",
+            "Rain like this, the creatures come down off the hills. The water-folk love it. Rillfins, and worse.",
+            "Dry off by the fire before you go chasing any of them."
+          ]
+        },
+        {
+          "when": "night",
+          "lines": [
+            "Still up, love? Marra, Hearth & Kettle. Come by the fire - night air gets into the bones.",
+            "The glowing ones only come out after dark. Pretty things. Don't let them lead you off the road."
+          ]
+        }
       ]
     },
     {
@@ -53,8 +89,38 @@
         "scarf": "#c9442e"
       },
       "lines": [
-        "Wheel's been turning slow since the river ran cold. Something up at Silverrun, mark me.",
-        "Tuskits wander down to drink at dusk. Gentle as lambs, unless you corner one."
+        "Tobin. Mill. ...You'll be the new one.",
+        "Wheel's turned slow since the river ran cold. Something up at Silverrun. Mark me.",
+        "Tuskits come down to drink at dusk. Gentle. Unless you corner one. Then not."
+      ],
+      "voice": {
+        "recipe": "blipDry",
+        "pitch": 0.8
+      },
+      "say": [
+        {
+          "when": "calmed",
+          "lines": [
+            "Tobin. ...River's warm again.",
+            "Wheel's singing. Haven't heard that since I was a boy.",
+            "Don't make a fuss about it. I won't."
+          ]
+        },
+        {
+          "when": "gate:boulders",
+          "lines": [
+            "Tobin. Mill.",
+            "Heard the boulders on the Cinder road moved. Sat there a hundred years. Took you an afternoon.",
+            "Steps go up past them. Mind the heat."
+          ]
+        },
+        {
+          "when": "rain",
+          "lines": [
+            "Tobin. Wet.",
+            "Rain's good for the wheel. Bad for everything else."
+          ]
+        }
       ]
     },
     {
@@ -65,7 +131,7 @@
         150.6
       ],
       "facing": 260,
-      "height": 1.0,
+      "height": 1,
       "palette": {
         "jacket": "#6a3a78",
         "jacketSheen": "#b88ad0",
@@ -78,10 +144,58 @@
         "scarf": "#3fa89a"
       },
       "lines": [
-        "Seal Cards, fresh-inked! Well - I'd sell them, if the ink shipment weren't stuck at Cinder Steps.",
-        "Crouch in the tall grass and a creature won't see you coming. Strike first and it's half won."
+        "Ysolde! Seal Cards, fresh-inked, best in the valley - well, only in the valley, but still.",
+        "I'd sell you a stack, but my ink's stuck at Cinder Steps. Stuck! Do you know what stuck costs me?",
+        "Tip, free of charge, don't get used to it: crouch in the tall grass and they won't see you coming. Strike first and it's half won."
+      ],
+      "voice": {
+        "recipe": "blipBright",
+        "pitch": 1.25
+      },
+      "say": [
+        {
+          "when": "calmed",
+          "lines": [
+            "Ysolde! The hero of the hour! I'm calling the next batch 'Shrine Calm'.",
+            "Same cards. Double the price. ...Kidding. Mostly."
+          ]
+        },
+        {
+          "when": "gate:gustbridge",
+          "lines": [
+            "Ysolde! Seal Cards, fresh-inked!",
+            "A bridge made of WIND? To the shrine? Do you know what folk would pay to cross that? Don't answer - I'm working it out."
+          ]
+        },
+        {
+          "when": "night",
+          "lines": [
+            "Ysolde - shop's shut. But for you? I'm awake.",
+            "Night creatures seal harder, they say. Bring cards. Bring mine, ideally."
+          ]
+        }
       ]
     }
   ],
-  "drawDistance": 45
+  "drawDistance": 45,
+  "_dialogue": "POLISH2 item 2. dialogue: on talk the camera eases to an over-the-shoulder shot of the villager (shot: metres back from the apprentice's shoulder toward himself, to the side, up; ease 1/s), letterbox bars show, the line types out at settings textSpeed (typeMs per character; E shows the rest, E again advances) with a voice blip every blipEvery letters (sfx recipe voice.recipe at voice.pitch), and the villager's head nods while the text types (nod rad, rate 1/s). Each villager's `say` is checked in order before `lines`: when = 'calmed' (Vaelgrim calmed), 'gate:<id>' (that gate opened), 'night', 'rain'; the first that holds replaces `lines`. lines[0] is always the greeting (errands keep it and replace the rest). voice notes: Marra warm and nosy, Tobin slow and dry, Ysolde quick and mercantile. Check: scripts/checks/p2-dialogue.mjs.",
+  "dialogue": {
+    "shot": {
+      "back": 1.1,
+      "side": 0.75,
+      "up": 0.15,
+      "ease": 4
+    },
+    "typeMs": {
+      "slow": 45,
+      "normal": 28,
+      "fast": 12,
+      "instant": 0
+    },
+    "blipEvery": 2,
+    "nod": {
+      "amount": 0.07,
+      "rate": 9
+    }
+  }
 }

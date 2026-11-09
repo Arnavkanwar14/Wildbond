@@ -184,7 +184,7 @@ async function boot() {
   let restNear = null;
   let talkNear = null;
   const villagers = new Villagers({ scene: gfx.scene, field, physics });
-  const dialogue = new Dialogue(ui);
+  const dialogue = new Dialogue(ui, game);
   game.villagers = villagers;
   game.dialogue = dialogue;
   game.restSpots = restSpots;
@@ -318,7 +318,7 @@ async function boot() {
         gates.use(gateNear);
       } else if (talkNear && input.pressed('interact')) {
         player.frozen = true;
-        dialogue.open(talkNear.spec.name, errands.talk(talkNear.spec), npcCfg.hint);
+        dialogue.open(talkNear.spec.name, errands.talk({ ...talkNear.spec, lines: villagers.linesFor(talkNear.spec, game) }), npcCfg.hint, talkNear);
       } else if (restNear && input.pressed('interact')) {
         sinceSave = 0;
         game.rest();
