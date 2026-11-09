@@ -221,7 +221,18 @@ export class Errands {
     this.arrow.firstChild.style.transform = `rotate(${angle.toFixed(1)}deg)`;
     this.arrow.classList.toggle('inside', inside);
     const label = `${t.label} · ${Math.round(t.d)} m`;
-    if (this.arrow.lastChild.textContent !== label) this.arrow.lastChild.textContent = label;
+    const span = this.arrow.lastChild;
+    if (span.textContent !== label) {
+      span.textContent = label;
+      // Width read only when the text changes: it forces a layout.
+      this.labelW = span.offsetWidth;
+    }
+    // At a side edge the label, centred under the arrow, hung half off screen: slide it back in.
+    const sx = ((x + 1) / 2) * w;
+    const half = (this.labelW ?? 0) / 2;
+    const dx = Math.min(0, w - M.labelPad - (sx + half)) + Math.max(0, M.labelPad - (sx - half));
+    const shift = dx ? `translateX(${dx.toFixed(0)}px)` : '';
+    if (span.style.transform !== shift) span.style.transform = shift;
   }
 
   after() { this.refresh(); this.game.save(); }
