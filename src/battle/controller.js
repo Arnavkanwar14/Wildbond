@@ -38,6 +38,7 @@ export class BattleMode {
     this.autoGrade = null;
     this.autoChoose = null;
     this.autoEvolve = null;
+    this.autoForget = null;
     this.log = [];
   }
 
@@ -482,6 +483,19 @@ export class BattleMode {
           : fill(T.learn, { name: ev.name, move: ev.moveName }));
         await this.beat(timing.message);
         return undefined;
+
+      case 'learn-skipped':
+        sfx.play('back');
+        ui.message(fill(T.learnSkipped, { name: ev.name, move: ev.moveName }));
+        await this.beat(timing.message);
+        return undefined;
+
+      case 'choose-forget': {
+        ui.message(fill(T.forgetAsk, { name: ev.name, move: ev.moveName }));
+        // Scripted runs forget the oldest (no answer) unless a check sets autoForget (an index, -1 = keep).
+        if (this.autoChoose) return this.autoForget ?? undefined;
+        return ui.chooseForget(ev);
+      }
 
       case 'choose-evolution': {
         ui.message(fill(T.choosePath, { name: ev.name }));

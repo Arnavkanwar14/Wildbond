@@ -3,7 +3,8 @@
 // A battle advances through generators. Each one yields events for the presentation to play, and
 // requests it must answer: a `timing` request is answered with the grade of the player's press on
 // a closing ring (the 3D battle) or a scripted grade (scripts/test-battle.mjs); a
-// `choose-replacement` request is answered with a party index. Keeping every rule here, with no
+// `choose-replacement` request is answered with a party index, `choose-evolution` with a species id,
+// `choose-forget` with the index of the move to forget (or -1 to skip the new one). Keeping every rule here, with no
 // three.js and no clock, is what lets the tests prove that timing changes outcomes.
 //
 //   const events = battle.start();            // then, each turn:
@@ -466,14 +467,32 @@ export class Battle {
       const m = this.party[index];
       if (!m || m.hp <= 0) continue;
       const name = this.summary(m).name;
-      const levels = this.roster.gainXp(m, amount);
+      const levels = this.roster.gainXp(m, amount, { ask: true });
       yield { type: 'xp', index, name, amount, xp: m.xp, level: m.level };
       for (const step of levels) {
         yield { type: 'level', index, name, level: step.level, hp: m.hp, maxHp: this.roster.stats(m).hp };
-        for (const { moveId, replaced } of step.learned) {
-          yield { type: 'learn', index, name, moveId, moveName: this.roster.move(moveId).name, replaced: replaced && this.roster.move(replaced).name };
-        }
+        yield* this.teach(index, m, step.learned);
       }
+    }
+  }
+
+  /**
+   * Announces new moves. One waiting on a full list asks the player which move to forget
+   * (`choose-forget`, answered with a move index, or -1 to keep the old moves); no answer - the
+   * sims, scripted checks - forgets the oldest, as before.
+   */
+  *teach(index, m, learned) {
+    const name = this.summary(m).name;
+    for (const entry of learned) {
+      let { moveId, replaced, skipped } = entry;
+      if (entry.pending) {
+        const options = m.moves.map((id, i) => { const mv = this.roster.move(id); return { index: i, id, name: mv.name, type: mv.type, power: mv.power, hits: mv.hits ?? 1, cost: mv.cost ?? 0 }; });
+        const mv = this.roster.move(moveId);
+        const pick = yield { type: 'choose-forget', index, name, moveId, moveName: mv.name, move: { type: mv.type, power: mv.power, hits: mv.hits ?? 1, cost: mv.cost ?? 0, desc: mv.desc }, options };
+        ({ replaced, skipped } = this.roster.learn(m, moveId, Number.isInteger(pick) ? pick : 0));
+      }
+      if (skipped) { yield { type: 'learn-skipped', index, name, moveId, moveName: this.roster.move(moveId).name }; continue; }
+      yield { type: 'learn', index, name, moveId, moveName: this.roster.move(moveId).name, replaced: replaced && this.roster.move(replaced).name };
     }
   }
 
@@ -543,11 +562,9 @@ export class Battle {
           if (earned.some((b) => b.to === picked)) to = picked;
         }
         const from = this.summary(m);
-        const learned = this.roster.evolve(m, to);
+        const learned = this.roster.evolve(m, to, { ask: true });
         yield { type: 'evolve', index, from, to: this.summary(m), active: index === this.allyIndex };
-        for (const { moveId, replaced } of learned) {
-          yield { type: 'learn', index, name: this.summary(m).name, moveId, moveName: this.roster.move(moveId).name, replaced: replaced && this.roster.move(replaced).name };
-        }
+        yield* this.teach(index, m, learned);
       }
     }
     yield { type: 'end', result, caught: this.caught ? this.summary(this.caught) : null };

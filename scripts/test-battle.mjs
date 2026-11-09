@@ -31,7 +31,7 @@ function mulberry32(seed) {
 const constant = (v) => () => v;
 
 /** Runs a battle generator to the end, answering requests. Returns every event. */
-function drive(gen, { grade = 'plain', replace = (options) => options[0].index, path = (options) => options[0].to } = {}) {
+function drive(gen, { grade = 'plain', replace = (options) => options[0].index, path = (options) => options[0].to, forget = () => undefined } = {}) {
   const events = [];
   let step = gen.next();
   while (!step.done) {
@@ -40,6 +40,7 @@ function drive(gen, { grade = 'plain', replace = (options) => options[0].index, 
     if (ev.type === 'timing') step = gen.next(typeof grade === 'function' ? grade(ev) : grade);
     else if (ev.type === 'choose-replacement') step = gen.next(replace(ev.options));
     else if (ev.type === 'choose-evolution') step = gen.next(path(ev.options));
+    else if (ev.type === 'choose-forget') step = gen.next(forget(ev));
     else step = gen.next();
   }
   return events;
@@ -434,4 +435,33 @@ test('the same seed and the same timing give the same battle', () => {
     return JSON.stringify(log, (key, value) => (key === 'uid' ? undefined : value));
   };
   assert.equal(run(), run());
+});
+
+test('a fifth move asks which to forget: a picked slot, keep them all, or (no answer) the oldest', () => {
+  // A Lv 10 Zephling knows exactly four moves and learns Updraft at 11.
+  const setup = () => {
+    const z = roster.create('zephling', 10);
+    assert.deepEqual(z.moves, ['tackle', 'gust', 'quick-jab', 'razor-draft']);
+    z.xp = roster.xpForLevel(11) - 1;
+    const b = battle({ party: [z], foes: [roster.create('thistlewisp', 10)] });
+    b.participants.add(0);
+    return { z, b };
+  };
+
+  let { z, b } = setup();
+  let asked = null;
+  let events = drive(b.awardXp(), { forget: (ev) => { asked = ev; return 1; } });
+  assert.equal(asked.moveId, 'updraft');
+  assert.deepEqual(asked.options.map((o) => o.id), ['tackle', 'gust', 'quick-jab', 'razor-draft']);
+  assert.deepEqual(z.moves, ['tackle', 'updraft', 'quick-jab', 'razor-draft'], 'the new move takes the forgotten slot');
+  assert.equal(events.find((e) => e.type === 'learn').replaced, roster.move('gust').name);
+
+  ({ z, b } = setup());
+  events = drive(b.awardXp(), { forget: () => -1 });
+  assert.deepEqual(z.moves, ['tackle', 'gust', 'quick-jab', 'razor-draft'], 'kept the old moves');
+  assert.ok(events.some((e) => e.type === 'learn-skipped' && e.moveId === 'updraft'));
+
+  ({ z, b } = setup());
+  drive(b.awardXp());
+  assert.deepEqual(z.moves, ['gust', 'quick-jab', 'razor-draft', 'updraft'], 'no answer forgets the oldest, as before');
 });

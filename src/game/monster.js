@@ -147,19 +147,40 @@ export class Roster {
   }
 
   /** Changes species, keeping level, moves, Bond and tallies; HP grows with max HP. */
-  evolve(monster, to) {
+  evolve(monster, to, { ask = false } = {}) {
     const before = this.stats(monster).hp;
     monster.speciesId = to;
     const after = this.stats(monster).hp;
     monster.hp = Math.min(after, monster.hp + Math.max(0, after - before));
+    return this.learnAt(monster, to, ask);
+  }
+
+  /**
+   * The moves `speciesId` learns at the monster's current level. With room, each is added. With
+   * four known, the oldest is forgotten - or, with `ask`, nothing changes and the entry comes back
+   * `pending` for the battle to ask which move to forget (then `learn()` applies the answer).
+   */
+  learnAt(monster, speciesId, ask) {
     const learned = [];
-    for (const [at, moveId] of this.species(to).learnset) {
+    for (const [at, moveId] of this.species(speciesId).learnset) {
       if (at !== monster.level || monster.moves.includes(moveId)) continue;
-      const replaced = monster.moves.length >= this.progression.maxMoves ? monster.moves.shift() : null;
-      monster.moves.push(moveId);
-      learned.push({ moveId, replaced });
+      if (ask && monster.moves.length >= this.progression.maxMoves) { learned.push({ moveId, replaced: null, pending: true }); continue; }
+      learned.push(this.learn(monster, moveId, 0));
     }
     return learned;
+  }
+
+  /**
+   * Teaches `moveId`. With a full list, `forget` is the index of the move to drop (the oldest is
+   * 0) or -1 to keep the old moves and not learn it. The new move takes the forgotten one's slot,
+   * so the rest keep their place on the wheel.
+   */
+  learn(monster, moveId, forget = 0) {
+    if (monster.moves.length < this.progression.maxMoves) { monster.moves.push(moveId); return { moveId, replaced: null }; }
+    if (forget < 0 || forget >= monster.moves.length) return { moveId, replaced: null, skipped: true };
+    const replaced = monster.moves[forget];
+    if (forget === 0) { monster.moves.shift(); monster.moves.push(moveId); } else monster.moves[forget] = moveId;
+    return { moveId, replaced };
   }
 
   heal(monster) {
@@ -175,25 +196,18 @@ export class Roster {
 
   /**
    * Adds experience and levels up as far as it pays for. Current HP rises with max HP. New moves
-   * arrive in level order; with a full list the oldest is forgotten (the Stage 6 journal will let
-   * the player choose).
-   * @returns {{level:number, learned:{moveId:string, replaced:(string|null)}[]}[]}
+   * arrive in level order; with a full list the oldest is forgotten, unless `ask` leaves them
+   * `pending` for the battle to let the player choose (see learnAt).
+   * @returns {{level:number, learned:{moveId:string, replaced:(string|null), pending?:boolean}[]}[]}
    */
-  gainXp(monster, amount) {
+  gainXp(monster, amount, { ask = false } = {}) {
     const levels = [];
     monster.xp += amount;
     while (monster.level < this.progression.maxLevel && monster.xp >= this.xpForLevel(monster.level + 1)) {
       const before = this.stats(monster).hp;
       monster.level += 1;
       monster.hp += this.stats(monster).hp - before;
-      const learned = [];
-      for (const [at, moveId] of this.species(monster.speciesId).learnset) {
-        if (at !== monster.level || monster.moves.includes(moveId)) continue;
-        const replaced = monster.moves.length >= this.progression.maxMoves ? monster.moves.shift() : null;
-        monster.moves.push(moveId);
-        learned.push({ moveId, replaced });
-      }
-      levels.push({ level: monster.level, learned });
+      levels.push({ level: monster.level, learned: this.learnAt(monster, monster.speciesId, ask) });
     }
     return levels;
   }

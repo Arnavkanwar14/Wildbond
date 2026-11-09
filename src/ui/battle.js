@@ -28,6 +28,7 @@ function effectiveness(multiplier) {
 
 /** Power per hit, x hits for a chain; support moves have none. */
 const power = (m) => (m.power ? `${m.power}${m.hits > 1 ? `x${m.hits}` : ''}` : T.supportTag);
+const fill = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 /** A move's Focus cost as pips. */
 const cost = (m) => (m.cost ? ` <u>${'&#9670;'.repeat(m.cost)}</u>` : '');
 
@@ -367,6 +368,35 @@ export class BattleUI {
     this.highlightParty();
     this.partyEl.hidden = false;
     return new Promise((resolve) => { this.partyResolve = resolve; });
+  }
+
+  /**
+   * Which move to forget for `ev.moveName` (a `choose-forget` request): the four known moves, then
+   * "keep them" at the bottom. Resolves with the move index, or -1 to skip the new move.
+   */
+  chooseForget(ev) {
+    const row = (o, i) => `<button class="bt-member bt-forget" data-index="${i}">
+      <span class="t-${o.type}">${icon(o.type)}</span>
+      <b>${esc(o.name)}</b><small>${esc(o.type)} &middot; ${o.power ? `${o.power}${o.hits > 1 ? `x${o.hits}` : ''}` : esc(T.supportTag)}${cost(o)}</small>
+    </button>`;
+    const keep = ev.options.length;
+    this.partyEntries = [...ev.options.map((o) => ({ index: o.index, available: true })), { index: keep, available: true }];
+    this.partyCancellable = false;
+    this.partyEl.querySelector('h3').textContent = fill(T.forgetHeading, { move: ev.moveName });
+    const m = ev.move;
+    this.partyEl.querySelector('.bt-party-hint').textContent = T.forgetHint;
+    const list = this.partyEl.querySelector('.bt-party-list');
+    // The new move first, as a card (not a .bt-member, so the keyboard cursor skips it).
+    list.innerHTML = `<div class="bt-newmove"><span class="t-${m.type}">${icon(m.type)}</span>
+      <b>${esc(ev.moveName)}</b><small>${esc(m.type)} &middot; ${m.power ? `${m.power}${m.hits > 1 ? `x${m.hits}` : ''}` : esc(T.supportTag)}${cost(m)}</small>
+      <em>${esc(m.desc ?? '')}</em></div>`
+      + ev.options.map((o) => row(o, o.index)).join('')
+      + `<button class="bt-member bt-forget keep" data-index="${keep}"><b>${esc(fill(T.forgetKeep, { move: ev.moveName }))}</b></button>`;
+    list.querySelectorAll('.bt-member').forEach((b) => b.addEventListener('click', () => this.pickParty(Number(b.dataset.index))));
+    this.partyCursor = 0;
+    this.highlightParty();
+    this.partyEl.hidden = false;
+    return new Promise((resolve) => { this.partyResolve = (i) => resolve(i === keep ? -1 : i); });
   }
 
   chooseReplacement(options) {

@@ -122,7 +122,8 @@ compiles no new programs per species.
    missing: a "!" over a villager with an errand to give and a "?" over one waiting for a
    return, plus an arrow at the screen edge pointing to the current objective. No minimap
    (Arnav chose the map-only option on 2026-10-12).
-2. **Choosing which move to forget.** With four moves known, a new move silently replaces the
+2. **Choosing which move to forget - done 2026-11-09** (engine `choose-forget`, battle picker, test + scripts/checks/forget-move.mjs).
+   Original note: With four moves known, a new move silently replaces the
    oldest. Let the player choose (`monster.js` already notes this as a journal job).
 3. **The first evening.** A new game starts at 16:54, so night falls within minutes of hatching.
    Consider a morning start so the valley's first impression is daylight. This is a single value,
