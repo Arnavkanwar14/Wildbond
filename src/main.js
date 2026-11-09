@@ -145,6 +145,7 @@ async function boot() {
   };
   const battle = new BattleMode(game);
   game.battle = battle;
+  player.vfx = battle.vfx;   // splashes and ripples while wading (POLISH2 item 7)
 
   const ui = document.getElementById('ui');
   const prologue = new Prologue(ui, sfx);

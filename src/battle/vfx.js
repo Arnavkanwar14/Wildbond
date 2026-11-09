@@ -185,6 +185,16 @@ export class Vfx {
     }
   }
 
+  /** A ring spreading on the water round a wading apprentice (the shockwave ring, in white). */
+  ripple(at, radius, hex) {
+    if (this.ringT >= 0 && this.ringT < stage.ring3d.time * 0.6) return;   // a battle ring is still running
+    this.ring.position.copy(at);
+    this.ringColor.value.set(hex);
+    this.ringT = 0;
+    this.ringMax = radius;
+    this.ring.visible = true;
+  }
+
   flashAt(at, hex, scale = 1) {
     this.flash.position.copy(at);
     this.flashScale = scale;

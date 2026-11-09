@@ -2,7 +2,7 @@
 // up to keep pace, sits still when you stop, and teleports back if it is ever left far behind
 // (after a fast-travel, or when it cannot follow across water).
 import { blocked } from './obstacle.js';
-import { polylineDistance } from '../world/heightfield.js';
+import { waterAt, floatY } from '../world/depth.js';
 import WATER from '../../data/water.json';
 import * as THREE from 'three/webgpu';
 import { takeCreature, releaseCreature, creatureExtent } from '../art/creatures.js';
@@ -44,14 +44,7 @@ export class Companion {
   }
 
   /** How deep the water is at a point, 0 on dry land. */
-  wade(x, z) {
-    const river = this.field.cfg.river;
-    const { d, along } = polylineDistance(x, z, river.points);
-    // The water mesh overhangs the banks (water.json overhang), so the visible edge is wider
-    // than halfWidth; a companion "on the bank" by the narrow test still stood in the shallows.
-    if (d > river.halfWidth + WATER.overhang) return 0;
-    return Math.max(0, this.field.riverSurfaceAt(along) - this.field.heightAt(x, z));
-  }
+  wade(x, z) { return waterAt(this.field, x, z).depth; }
 
   /**
    * The point the companion wants to be at: behind the apprentice's shoulder - but on the other
@@ -80,7 +73,8 @@ export class Companion {
   }
 
   place() {
-    this.position.y = this.field.heightAt(this.position.x, this.position.z);
+    // In deep water (following the apprentice across) it floats, feet a share of its height down.
+    this.position.y = floatY(this.field, this.position.x, this.position.z, (this.built.height ?? 0.6) * WATER.swim.creatureFloat);
     this.built.group.position.copy(this.position);
     this.built.group.rotation.y = this.facing;
   }

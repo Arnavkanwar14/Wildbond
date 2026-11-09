@@ -7,9 +7,13 @@ import look from '../../data/apprentice.json';
 import { buildApprentice } from '../art/apprentice.js';
 import { Animator } from '../anim/animator.js';
 import { FollowCamera } from './followCamera.js';
+import { waterAt } from '../world/depth.js';
+import WATER from '../../data/water.json';
 
 const move = tuning.character;
 const sec = look.secondary;
+const WADE = WATER.wade;
+const SWIM = WATER.swim;
 
 export class Player {
   constructor({ scene, physics, input, field, camera, spawn }) {
@@ -21,6 +25,7 @@ export class Player {
     this.body = physics.createCharacter({ x: spawn[0], y: y + 0.1, z: spawn[1] });
 
     this.rig = buildApprentice();
+    this.rig.group.rotation.order = 'YXZ';   // facing first, then the swim pitch about his own X
     scene.add(this.rig.group);
     this.anim = new Animator(this.rig.group, this.rig.clips, look.animation.fade);
     this.anim.set('idle');
@@ -46,6 +51,13 @@ export class Player {
     this.frozen = false;
     this.cameraLocked = false;   // a battle owns the camera
     this.bondLevel = 0.35;       // 0..1, brightens the seal lantern
+    this.depth = 0;              // water over the ground at his feet (m)
+    this.swimming = false;
+    this.pitch = 0;
+    this.splashIn = 0;
+    this.rippleIn = 0;
+    this.splashes = 0;
+    this.vfx = null;             // set by main.js once the battle vfx exist (shared particle pool)
   }
 
   /** Puts the apprentice somewhere directly (a battle spot, a retreat) with no interpolation smear. */
@@ -72,7 +84,15 @@ export class Player {
     const wish = this.cam.groundForward().multiplyScalar(axis.y).add(this.cam.groundRight().multiplyScalar(axis.x));
     const magnitude = Math.min(1, wish.length());
     if (magnitude > 0) wish.normalize();
-    const top = this.crouching ? move.crouchSpeed : sprint ? move.runSpeed : move.walkSpeed;
+    const water = waterAt(this.field, this.curr.x, this.curr.z);
+    this.depth = water.depth;
+    this.surface = water.surface;
+    this.swimming = this.depth > SWIM.depth;
+    if (this.swimming) this.crouching = false;
+    // Wading slows him toward minSpeed by slowAt; deep water is a slow swim.
+    const wade = Math.min(1, Math.max(0, (this.depth - WADE.from) / (WADE.slowAt - WADE.from)));
+    const top = this.swimming ? SWIM.speed
+      : (this.crouching ? move.crouchSpeed : sprint ? move.runSpeed : move.walkSpeed) * (1 - wade * (1 - WADE.minSpeed));
     const target = wish.multiplyScalar(top * magnitude);
 
     const accel = move.acceleration * (this.body.grounded ? 1 : move.airControl);
@@ -81,7 +101,7 @@ export class Player {
     if (dv.length() > maxStep) dv.setLength(maxStep);
     this.velocity.add(dv);
 
-    const jump = !this.frozen && !this.crouching && this.input.pressed('jump');
+    const jump = !this.frozen && !this.crouching && !this.swimming && this.input.pressed('jump');
     this.body.move({ x: this.velocity.x, z: this.velocity.z }, dt, jump);
 
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
@@ -94,18 +114,35 @@ export class Player {
 
     this.chooseAnimation(speed);
     this.secondaryMotion(dt, speed);
+    this.waterEffects(dt, speed);
+  }
+
+  /** Splashes and ripple rings round his legs while he wades or swims. */
+  waterEffects(dt, speed) {
+    this.pitch += ((this.swimming && speed > 0.3 ? SWIM.pitch : 0) - this.pitch) * Math.min(1, dt * 4);
+    if (!this.vfx || this.depth <= WADE.from || speed < 0.5) return;
+    const at = new THREE.Vector3(this.curr.x, this.surface + 0.05, this.curr.z);
+    this.splashIn -= dt;
+    this.rippleIn -= dt;
+    if (this.splashIn <= 0) { this.vfx.burst(at, 'water', WADE.splashCount); this.splashIn = WADE.splashEvery; this.splashes += 1; }
+    if (this.rippleIn <= 0) { this.vfx.ripple(at, WADE.ripple, WADE.rippleColor); this.rippleIn = WADE.rippleEvery; }
   }
 
   /** After physics.step(): record where the body actually ended up, for interpolation. */
   afterStep() {
     this.prev.copy(this.curr);
     const f = this.body.feet;
-    this.curr.set(f.x, f.y, f.z);
+    // The body walks the river bed; in deep water he is drawn floating, feet `float` m down.
+    const w = waterAt(this.field, f.x, f.z);
+    this.curr.set(f.x, Math.max(f.y, w.surface - SWIM.float), f.z);
   }
 
   chooseAnimation(speed) {
     const a = look.animation;
-    if (!this.body.grounded && Math.abs(this.body.velocityY) > 1.5) {
+    if (this.swimming) {
+      // Paddling: the walk clip, slow, pitched forward (see waterEffects); treading water at rest.
+      this.anim.set(speed > a.walkThreshold ? 'walk' : 'idle', { speed: SWIM.paddleRate });
+    } else if (!this.body.grounded && Math.abs(this.body.velocityY) > 1.5) {
       this.anim.set(this.body.velocityY > 0 ? 'jump' : 'fall');
     } else if (this.crouching) {
       if (speed > a.walkThreshold) this.anim.set('stalk', { speed: speed / a.stalkSpeed });
@@ -148,6 +185,7 @@ export class Player {
     const p = this.prev.clone().lerp(this.curr, alpha);
     this.rig.group.position.copy(p);
     this.rig.group.rotation.y = this.facing;
+    this.rig.group.rotation.x = this.pitch;
     this.anim.update(frameDt);
     this.rig.setBond(this.bondLevel, night);
     if (!this.cameraLocked) this.cam.update(frameDt, p, this.velocity);

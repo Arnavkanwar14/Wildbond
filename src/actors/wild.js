@@ -6,6 +6,8 @@
 // or slip away. Touching it starts an encounter; reaching it unseen, from behind, is an
 // ambush and earns the first move.
 import { blocked } from './obstacle.js';
+import { waterAt, floatY } from '../world/depth.js';
+import WATER from '../../data/water.json';
 import * as THREE from 'three/webgpu';
 import spawns from '../../data/spawns.json';
 import beh from '../../data/behaviour.json';
@@ -56,7 +58,7 @@ export class WildCreature {
   }
 
   place() {
-    this.position.y = this.field.heightAt(this.position.x, this.position.z);
+    this.position.y = floatY(this.field, this.position.x, this.position.z, (this.built.height ?? 0.6) * WATER.swim.creatureFloat);
     this.group.position.copy(this.position);
     this.group.rotation.y = this.facing;
   }
@@ -103,8 +105,10 @@ export class WildCreature {
     const n = f.normalAt(x, z);
     const slope = Math.sqrt(Math.max(0, 1 - n.y * n.y)) / Math.max(n.y, 0.01);
     if (slope > beh.slopeLimit) return false;
+    // Deep water is a wall, except for creatures that swim (water.json swim.swimTypes).
+    if (waterAt(f, x, z).depth > WATER.swim.depth && !WATER.swim.swimTypes.includes(this.built.spec?.type)) return false;
     const sp = f.splatAt(x, z);
-    return sp.sand < 0.5;
+    return sp.sand < 0.5 || WATER.swim.swimTypes.includes(this.built.spec?.type);
   }
 
   update(dt, player) {
