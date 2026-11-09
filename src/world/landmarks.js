@@ -8,18 +8,28 @@ import { buildFire } from './fire.js';
 import { mulberry32 } from './noise.js';
 import cfg from '../../data/landmarks.json';
 import village from '../../data/emberwick.json';
+import { record, gapUnder } from './placed.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 /** A stone column: base, fluted shaft, capital. Local, standing at the origin. */
-function column(kit, height, r, x, y, z, { yaw = 0, lie = 0, broken = 1 } = {}) {
+function column(kit, height, r, x, y, z, { yaw = 0, lie = 0, broken = 1, id = 'column', ground = null } = {}) {
   const m = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, lie)), V(1, 1, 1));
   const parts = [];
   parts.push(new THREE.BoxGeometry(r * 2.6, r * 0.6, r * 2.6).translate(0, r * 0.3, 0));
   const shaft = height * broken;
   parts.push(new THREE.CylinderGeometry(r * 0.92, r, shaft, 10).translate(0, r * 0.6 + shaft / 2, 0));
   if (broken >= 1) parts.push(new THREE.BoxGeometry(r * 2.4, r * 0.5, r * 2.4).translate(0, r * 0.6 + shaft + r * 0.25, 0));
-  for (const p of parts) kit.push(p.applyMatrix4(m), 'stone');
+  for (const p of parts) p.applyMatrix4(m);
+  // A lying piece given the terrain settles until its lowest point meets the lowest ground under
+  // it (a centre height left one end in the air on a slope). One lying on the dais is not given it.
+  if (lie && ground) {
+    const gap = gapUnder(parts[1], ground);
+    if (gap > 0) for (const p of parts) p.translate(0, -gap, 0);
+  }
+  for (const p of parts) kit.push(p, 'stone');
+  // A standing column rests on its base block; a lying one on its whole length.
+  if (id) record('column', id, lie ? parts[1] : parts[0]);
 }
 
 /** A chain of iron links from a to b, sagging by `sag` metres at the middle. */
@@ -57,7 +67,7 @@ export function buildLandmarks(field, scene, physics, material) {
     const standing = [-1, 1].map((s) => V(cx, 0, cz).addScaledVector(along, s * R.span / 2));
     for (const p of standing) {
       const y = ground(p.x, p.z) - 0.2;
-      column(kit, R.height, R.radius, p.x, y, p.z, { yaw });
+      column(kit, R.height, R.radius, p.x, y, p.z, { yaw, id: 'ruin column' });
       physics.addCylinder({ x: p.x, y: y + R.height / 2, z: p.z }, R.height / 2, R.radius * 1.3);
     }
     // A cracked lintel on the two, and the seal ring hanging beneath it.
@@ -76,7 +86,7 @@ export function buildLandmarks(field, scene, physics, material) {
       const p = V(cx, 0, cz).addScaledVector(along, Math.cos(a) * d).addScaledVector(across, Math.sin(a) * d);
       const len = R.height * (0.35 + r() * 0.55);
       const y = ground(p.x, p.z) + R.radius * 0.6;
-      column(kit, len, R.radius, p.x, y, p.z, { yaw: r() * Math.PI * 2, lie: Math.PI / 2 + (r() - 0.5) * 0.2, broken: 0.9 });
+      column(kit, len, R.radius, p.x, y, p.z, { yaw: r() * Math.PI * 2, lie: Math.PI / 2 + (r() - 0.5) * 0.2, broken: 0.9, id: `fallen drum ${i}`, ground });
     }
   }
 
@@ -86,10 +96,15 @@ export function buildLandmarks(field, scene, physics, material) {
     const [cx, cz] = S.at;
     const y0 = ground(cx, cz) - 0.3;
     const steps = S.steps.map(([rad, h]) => new THREE.Vector2(rad, h));
-    const profile = [new THREE.Vector2(0.001, 0), ...steps.flatMap((p, i) => (i === 0 ? [new THREE.Vector2(p.x, 0), p] : [new THREE.Vector2(p.x, steps[i - 1].y), p])), new THREE.Vector2(0.001, steps[steps.length - 1].y)];
+    // On sloping ground the bottom step reaches down past the lowest ground round its rim.
+    let rimLow = Infinity;
+    for (let k = 0; k < 32; k += 1) rimLow = Math.min(rimLow, ground(cx + Math.cos((k / 32) * Math.PI * 2) * steps[0].x, cz + Math.sin((k / 32) * Math.PI * 2) * steps[0].x));
+    const foot = Math.min(0, rimLow - y0 - S.skirtSink);
+    const profile = [new THREE.Vector2(0.001, foot), ...steps.flatMap((p, i) => (i === 0 ? [new THREE.Vector2(p.x, foot), p] : [new THREE.Vector2(p.x, steps[i - 1].y), p])), new THREE.Vector2(0.001, steps[steps.length - 1].y)];
     const dais = new THREE.LatheGeometry(profile, 24);
     dais.translate(cx, y0, cz);
     kit.push(dais, 'stone');
+    record('dais', 'shrine dais', dais);
     const topY = y0 + steps[steps.length - 1].y;
     physics.addCylinder({ x: cx, y: y0 + steps[0].y / 2, z: cz }, steps[0].y / 2 + 0.3, steps[0].x);
     const heart = V(cx, topY + S.sealHeight, cz);
@@ -100,10 +115,10 @@ export function buildLandmarks(field, scene, physics, material) {
       const py = ground(px, pz) - 0.3;
       // One pillar has fallen: its stump stands, its top lies on the dais edge.
       const broken = i === 3 ? 0.35 : 1;
-      column(kit, S.pillarHeight, 0.55, px, py, pz, { yaw: a, broken });
+      column(kit, S.pillarHeight, 0.55, px, py, pz, { yaw: a, broken, id: `shrine pillar ${i}` });
       physics.addCylinder({ x: px, y: py + S.pillarHeight * broken / 2, z: pz }, S.pillarHeight * broken / 2, 0.75);
       if (i < 3) chain(kit, V(px, py + S.pillarHeight - 0.3, pz), heart.clone().addScaledVector(V(Math.cos(a), 0, Math.sin(a)), S.sealRadius), 1.2, 0.14);
-      else column(kit, S.pillarHeight * 0.6, 0.55, px - Math.cos(a) * 3.2, topY + 0.2, pz - Math.sin(a) * 3.2, { yaw: a + 0.3, lie: Math.PI / 2, broken: 0.9 });
+      else column(kit, S.pillarHeight * 0.6, 0.55, px - Math.cos(a) * 3.2, topY + 0.2, pz - Math.sin(a) * 3.2, { yaw: a + 0.3, lie: Math.PI / 2, broken: 0.9, id: null });
     }
     // The seal: a ring broken open, its shards hanging where they cracked away.
     const seal = new THREE.TorusGeometry(S.sealRadius, 0.16, 10, 64, Math.PI * 1.65);
@@ -132,11 +147,17 @@ export function buildLandmarks(field, scene, physics, material) {
         const x = ax + dir.x * d + side.x * s;
         const z = az + dir.z * d + side.z * s;
         if (field.zoneAt(x, z)?.id !== B.zone) continue;
-        const y = ground(x, z);
+        let y = ground(x, z);
+        const legs = [];
         for (let k = 0; k < 3; k += 1) {
           const a = (k / 3) * Math.PI * 2;
-          kit.push(new THREE.CylinderGeometry(0.04, 0.05, 1.3, 5).rotateZ(0.25).rotateY(a).translate(x + Math.cos(a) * 0.25, y + 0.6, z + Math.sin(a) * 0.25), 'iron');
+          legs.push(new THREE.CylinderGeometry(0.04, 0.05, 1.3, 5).rotateZ(0.25).rotateY(a).translate(x + Math.cos(a) * 0.25, y + 0.6, z + Math.sin(a) * 0.25));
         }
+        // Splayed legs on a slope: drop the whole brazier until the lowest-hanging foot is down.
+        const lift = Math.max(0, ...legs.map((leg) => gapUnder(leg, ground)));
+        y -= lift;
+        for (const leg of legs) kit.push(leg.translate(0, -lift, 0), 'iron');
+        legs.forEach((leg, k) => record('brazier', `brazier ${Math.round(x)},${Math.round(z)} leg ${k}`, leg));
         kit.push(new THREE.LatheGeometry([[0.08, 0], [0.42, 0.1], [0.52, 0.34], [0.46, 0.36]].map(([px, py]) => new THREE.Vector2(px, py)), 12).translate(x, y + 1.15, z), 'iron');
         physics.addCylinder({ x, y: y + 0.7, z }, 0.7, 0.45);
         const fire = buildFire(B.fire);
@@ -170,6 +191,7 @@ export function buildLandmarks(field, scene, physics, material) {
       }
       const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, T.thickness * (0.7 + r() * 0.6), 6, false);
       kit.push(tube, 'timber', T.vine);
+      record('bramble', `bramble vine ${i}`, tube);
       // Leaf clumps along the vine, so the wall reads as a thicket, not a row of sticks.
       for (let k = 1; k < pts.length; k += 1) {
         const q = pts[k];
@@ -204,6 +226,11 @@ export function buildLandmarks(field, scene, physics, material) {
       z += side * G.lip;
       const y = lipY;   // the lip's height: out over the drop the ground falls away
       kit.push(new THREE.BoxGeometry(G.width + 0.8, 1.2, 2.2).translate(x, y - 0.3, z - side * 0.6), 'stone');
+      // The abutments jut out over the drop (the torn deck hangs into the gap), so each stands on a
+      // pier of the same stone reaching down the cliff face to the lowest ground under it.
+      const deep = gapUnder(kit.pieces[kit.pieces.length - 1], ground) + G.pierSink;
+      if (deep > G.pierSink) kit.push(new THREE.BoxGeometry(G.width + 0.6, deep, 2.0).translate(x, y - 0.9 - deep / 2 + 0.05, z - side * 0.6), 'stone');
+      record('bridge', `gust abutment ${side > 0 ? 'north' : 'south'}`, kit.pieces[kit.pieces.length - 1]);
       for (const s of [-1, 1]) kit.push(new THREE.CylinderGeometry(0.12, 0.14, 1.6, 6).translate(x + s * G.width / 2, y + 0.9, z), 'timber');
       // The road side (north, side +1) keeps the torn end: two ropes and planks hanging into the
       // gap. The far side keeps a stub of deck.
@@ -229,6 +256,7 @@ export function buildLandmarks(field, scene, physics, material) {
     const [x, z] = w.at;
     const y = ground(x, z);
     kit.pieces.push(buildWaystone(village.colors).rotateY(r() * Math.PI).translate(x, y - 0.1, z));
+    record('waystone', w.id, kit.pieces[kit.pieces.length - 1]);
     physics.addCylinder({ x, y: y + 1.4, z }, 1.4, 0.7);
   }
 

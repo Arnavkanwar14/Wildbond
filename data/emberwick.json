@@ -1,6 +1,8 @@
 {
   "_comment": "Emberwick, the hub village. Positions are world metres; facing is degrees, 0 = front door toward +Z (south). Buildings ring the square and face it; the lodge closes the north side so the first view from the spawn is the square, the lodge, and the valley past it.",
   "seed": 3301,
+  "_plinthSink": "each house's stone plinth reaches this far (m) below the lowest ground under its corners and edges (src/world/village.js); check scripts/checks/placement.mjs.",
+  "plinthSink": 0.3,
   "buildings": [
     {
       "id": "lodge",

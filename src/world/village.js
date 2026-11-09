@@ -7,6 +7,7 @@ import {
 } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import cfg from '../../data/emberwick.json';
+import { record } from './placed.js';
 import { buildHouse, buildWheel, buildHearth, buildWaystone, buildLamp, buildFence, SURFACE } from '../art/buildings.js';
 import { mulberry32 } from './noise.js';
 import { buildFire } from './fire.js';
@@ -82,15 +83,20 @@ export function buildVillage(field, scene, physics) {
   for (const spec of cfg.buildings) {
     const [x, z] = spec.at;
     const yaw = THREE.MathUtils.degToRad(spec.facing);
-    const house = buildHouse(spec, r, cfg.colors);
-    // Floor sits just above the highest ground under the footprint; the plinth covers the rest.
-    const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map(([cx, cz]) => {
-      const lx = cx * house.body.hw;
-      const lz = cz * house.body.hd;
+    // Floor sits just above the highest ground under the plinth's corners; the plinth
+    // reaches down past the lowest ground under its corners and edges, so it never stands on air.
+    const [w, d] = spec.size;
+    const groundAt = (hw, hd) => [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]].map(([cx, cz]) => {
+      const lx = cx * hw;
+      const lz = cz * hd;
       return field.heightAt(x + lx * Math.cos(yaw) + lz * Math.sin(yaw), z - lx * Math.sin(yaw) + lz * Math.cos(yaw));
     });
-    const floor = Math.max(...corners) + 0.3;
+    const under = groundAt(w / 2 + 0.2, d / 2 + 0.2);
+    const floor = Math.max(...under.slice(0, 5)) + 0.3;
+    const drop = floor - Math.min(...under) + cfg.plinthSink;
+    const house = buildHouse(spec, r, cfg.colors, Math.max(1.85, drop));
     pieces.push(toWorld(house.geometry, x, floor, z, yaw));
+    record('house', spec.id, house.geometry);
     footprints.push({ id: spec.id, x, z, yaw, hw: house.footprint.hw, hd: house.footprint.hd });
     const ch = house.extras.chimney;
     chimneys.push(new THREE.Vector3(x + ch.x * Math.cos(yaw) + ch.z * Math.sin(yaw), floor + ch.y, z - ch.x * Math.sin(yaw) + ch.z * Math.cos(yaw)));
@@ -129,18 +135,21 @@ export function buildVillage(field, scene, physics) {
     const y = field.heightAt(x, z);
     const built = PROPS[c.kind](cfg.clutter.colors, r);
     pieces.push(toWorld(built.geo, x, y, z, yaw));
+    record('clutter', c.near ? `${c.kind}@${c.near}` : c.kind, built.geo);
     if (built.radius > 0) physics.addCylinder({ x, y: y + 0.5, z }, 0.5, built.radius);
   }
 
   for (const prop of cfg.props) {
     if (prop.kind === 'fence') {
       pieces.push(buildFence(prop.from, prop.to, (fx, fz) => field.heightAt(fx, fz), cfg.colors, r));
+      record('fence', `fence ${prop.from}`, pieces[pieces.length - 1]);
       continue;
     }
     const [x, z] = prop.at;
     const y = field.heightAt(x, z);
     if (prop.kind === 'hearth') {
       pieces.push(toWorld(buildHearth(cfg.colors), x, y, z, 0));
+      record('hearth', 'hearth', pieces[pieces.length - 1]);
       physics.addCylinder({ x, y: y + 0.4, z }, 0.4, 1.8);
       const light = new THREE.PointLight(cfg.hearthLight.color, cfg.hearthLight.intensity, cfg.hearthLight.distance, 2);
       light.position.set(x, y + 1.4, z);
@@ -152,10 +161,12 @@ export function buildVillage(field, scene, physics) {
       group.add(fire.group);
     } else if (prop.kind === 'waystone') {
       pieces.push(toWorld(buildWaystone(cfg.colors), x, y - 0.1, z, r() * Math.PI));
+      record('waystone', 'emberwick', pieces[pieces.length - 1]);
       physics.addCylinder({ x, y: y + 1.4, z }, 1.4, 0.7);
     } else if (prop.kind === 'lamp') {
       const yaw = r() * Math.PI * 2;
       pieces.push(toWorld(buildLamp(cfg.colors), x, y, z, yaw));
+      record('lamp', `lamp ${x},${z}`, pieces[pieces.length - 1]);
       physics.addCylinder({ x, y: y + 1.6, z }, 1.6, 0.14);
       const light = new THREE.PointLight(cfg.lampLight.color, 0, cfg.lampLight.distance, 2);
       light.position.set(x + 0.75 * Math.cos(yaw), y + 2.6, z - 0.75 * Math.sin(yaw));

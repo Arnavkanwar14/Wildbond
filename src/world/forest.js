@@ -17,6 +17,7 @@ import { createNoise, mulberry32 } from './noise.js';
 import { TREE_BUILDERS, spriteAtlas } from '../art/trees.js';
 import { polylineDistance } from './heightfield.js';
 import { stylize, brush, style } from '../render/stylized.js';
+import { underside } from './placed.js';
 
 const cfg = veg.trees;
 
@@ -138,6 +139,20 @@ export function buildForest(field, scene, physics) {
 
   // Every bark geometry carries 'fade' (1 = floor dressing that culls far away) and every leaf
   // geometry 'centre'/'grow' (far crowns), so all share one shader.
+  // Each shape's underside in its own frame. A placement stands on the LOWEST ground under it, so
+  // a rock on a cliff or a log across a slope never shows daylight under its downhill side.
+  const feet = Object.fromEntries(Object.entries(shapes).map(([name, list]) => [name, list.map((s) => underside(s.bark || s.leaves))]));
+  const seat = (p) => {
+    const f = feet[p.variant][p.shape];
+    const c = Math.cos(p.rot);
+    const s = Math.sin(p.rot);
+    let low = Infinity;
+    for (const [lx, lz] of f.points) low = Math.min(low, field.heightAt(p.x + (lx * c + lz * s) * p.scale, p.z + (lz * c - lx * s) * p.scale));
+    const drop = Math.max(0, p.y - (low - 0.25));
+    p.y -= drop;
+    return drop;
+  };
+
   for (const [name, list] of Object.entries(shapes)) {
     for (const shape of list) {
       if (shape.bark && !shape.bark.attributes.fade) {
@@ -201,6 +216,8 @@ export function buildForest(field, scene, physics) {
           rot: r() * Math.PI * 2,
           scale: 0.8 + r() * 0.45,
         });
+        // One that would have to sink deeper than avoid.maxSeat stands on a cliff face: drop it.
+        if (seat(placements[placements.length - 1]) > avoid.maxSeat) placements.pop();
       }
     }
   }
@@ -229,6 +246,7 @@ export function buildForest(field, scene, physics) {
         variant: wall.variant, shape: Math.floor(r() * shapes[wall.variant].length),
         x, y: field.heightAt(x, z) - 0.25, z, rot: r() * Math.PI * 2, scale: range2(r, wall.scale), gate: wall.gate,
       });
+      seat(placements[placements.length - 1]);
     }
   }
 
@@ -289,5 +307,5 @@ export function buildForest(field, scene, physics) {
 
   const counts = {};
   for (const p of placements) counts[p.variant] = (counts[p.variant] || 0) + 1;
-  return { group, placements, counts, meshes, ms: Math.round(performance.now() - started) };
+  return { group, placements, counts, meshes, feet, ms: Math.round(performance.now() - started) };
 }

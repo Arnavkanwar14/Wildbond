@@ -33,6 +33,7 @@ import { buildRiver } from './world/river.js';
 import { Player } from './actors/player.js';
 import { buildVillage } from './world/village.js';
 import { buildWayside } from './world/scatter.js';
+import { placed } from './world/placed.js';
 import { Lineup } from './actors/lineup.js';
 import { WildSpawner } from './actors/wild.js';
 import { Companion } from './actors/companion.js';
@@ -136,7 +137,7 @@ async function boot() {
 
   const game = {
     gfx, field, physics, sky, input, fly, timings, THREE, terrainDetail, forest, grass, trample, wayside, life, landmarks, sound, river, player, village, lineup, companion, wild,
-    sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, quality,
+    sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, quality, placed,
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},
     playSeconds: save?.playSeconds ?? 0,   // time in the valley (free play), shown in the slot list

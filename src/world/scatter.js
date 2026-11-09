@@ -8,6 +8,7 @@ import { polylineDistance } from './heightfield.js';
 import { mulberry32 } from './noise.js';
 import cfg from '../../data/props.json';
 import emberwick from '../../data/emberwick.json';
+import { record, gapUnder } from './placed.js';
 
 const place = (geo, x, y, z, yaw) => geo.applyMatrix4(new THREE.Matrix4().compose(
   new THREE.Vector3(x, y, z),
@@ -83,6 +84,7 @@ export function buildWayside(field, scene, physics, material) {
     const y = field.heightAt(x, z);
     const built = signpost(colors, r, armsAt(roads, fork).map((a) => a.yaw));
     pieces.push(place(built.geo, x, y, z, 0));
+    record('signpost', `signpost ${fx},${fz}`, built.geo);
     physics.addCylinder({ x, y: y + 1.2, z }, 1.2, built.radius);
     counts.signposts += 1;
   }
@@ -106,6 +108,10 @@ export function buildWayside(field, scene, physics, material) {
       const tall = geo.boundingBox.max.y - geo.boundingBox.min.y;
       geo.scale(1, Math.max(0.5, (surface - bed + cfg.stones.rise) / (tall || 1)), 1);
       pieces.push(place(colourAs(geo, colors.stone), x, bed, z, r() * Math.PI));
+      // A sloping bed: settle the slab onto the lowest bed under it.
+      const gap = gapUnder(geo, field.heightAt);
+      if (gap > 0) geo.translate(0, -gap, 0);
+      record('stone', `stone ${Math.round(cx)},${Math.round(cz)}#${i}`, geo);
       counts.stones += 1;
     }
   }

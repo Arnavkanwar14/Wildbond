@@ -506,6 +506,8 @@
       }
     ],
     "avoid": {
+      "_maxSeat": "each placement stands on the lowest ground under its shape (src/world/forest.js); one that would sink more than maxSeat m below its centre height is on a cliff face and is skipped (scripts/checks/placement.mjs)",
+      "maxSeat": 1.2,
       "road": 0.08,
       "sand": 0.2,
       "maxSlope": 0.8,

@@ -66,7 +66,8 @@ const range = (r, a, b) => a + r() * (b - a);
  * One building in local space: front door toward +Z, ground floor at y = 0.
  * Returns the geometry plus its footprint half-extents and world-relative extras.
  */
-export function buildHouse(spec, r, colors) {
+/** @param plinthDepth how far below the floor the stone plinth reaches (m). */
+export function buildHouse(spec, r, colors, plinthDepth = 1.85) {
   const kit = new Kit(colors);
   const [w, d] = spec.size;
   const storeyH = spec.kind === 'barn' ? 4.6 : 3.0;
@@ -75,7 +76,7 @@ export function buildHouse(spec, r, colors) {
   const jetty = storeys > 1 && spec.kind !== 'mill' ? 0.35 : 0;
 
   // Stone plinth, deep enough to meet the ground on a slope.
-  kit.box('stone', w + 0.4, 2.2, d + 0.4, 0, -0.75, 0);
+  kit.box('stone', w + 0.4, plinthDepth + 0.35, d + 0.4, 0, (0.35 - plinthDepth) / 2, 0);
 
   for (let s = 0; s < storeys; s += 1) {
     const grow = s > 0 ? jetty * 2 : 0;
