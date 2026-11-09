@@ -66,8 +66,11 @@ const range = (r, a, b) => a + r() * (b - a);
  * One building in local space: front door toward +Z, ground floor at y = 0.
  * Returns the geometry plus its footprint half-extents and world-relative extras.
  */
-/** @param plinthDepth how far below the floor the stone plinth reaches (m). */
-export function buildHouse(spec, r, colors, plinthDepth = 1.85) {
+/**
+ * @param plinthDepth how far below the floor the stone plinth reaches (m).
+ * @param house emberwick.json `house`: plinth top, door treads, lodge porch posts.
+ */
+export function buildHouse(spec, r, colors, plinthDepth, house) {
   const kit = new Kit(colors);
   const [w, d] = spec.size;
   const storeyH = spec.kind === 'barn' ? 4.6 : 3.0;
@@ -76,7 +79,8 @@ export function buildHouse(spec, r, colors, plinthDepth = 1.85) {
   const jetty = storeys > 1 && spec.kind !== 'mill' ? 0.35 : 0;
 
   // Stone plinth, deep enough to meet the ground on a slope.
-  kit.box('stone', w + 0.4, plinthDepth + 0.35, d + 0.4, 0, (0.35 - plinthDepth) / 2, 0);
+  const top = house.plinthTop;
+  kit.box('stone', w + 0.4, plinthDepth + top, d + 0.4, 0, (top - plinthDepth) / 2, 0);
 
   for (let s = 0; s < storeys; s += 1) {
     const grow = s > 0 ? jetty * 2 : 0;
@@ -117,9 +121,15 @@ export function buildHouse(spec, r, colors, plinthDepth = 1.85) {
   // Front door, centred on the +Z face.
   const doorW = spec.kind === 'barn' ? 3.2 : 1.2;
   const doorH = spec.kind === 'barn' ? 3.4 : 2.2;
-  kit.box('timber', doorW + 0.3, doorH + 0.2, 0.14, 0, doorH / 2 + 0.05, d / 2 + 0.05);
-  kit.box('door', doorW, doorH, 0.16, 0, doorH / 2, d / 2 + 0.08);
-  kit.box('stone', doorW + 0.6, 0.18, 0.9, 0, 0.09, d / 2 + 0.5);
+  // It stands on the plinth (whose ledge would otherwise hide its foot), with stone treads
+  // stepping down from the plinth's face; each tread reaches down to the plinth's foot.
+  kit.box('timber', doorW + 0.3, doorH + 0.2, 0.14, 0, top + doorH / 2 + 0.05, d / 2 + 0.05);
+  kit.box('door', doorW, doorH, 0.16, 0, top + doorH / 2, d / 2 + 0.08);
+  for (let i = 0; i < house.treads; i += 1) {
+    const y = top * (1 - i / house.treads);
+    const z0 = d / 2 + 0.2 + i * house.treadDepth;
+    kit.box('stone', doorW + 0.6 - i * 0.1, y + plinthDepth, house.treadDepth, 0, (y - plinthDepth) / 2, z0 + house.treadDepth / 2);
+  }
 
   // Gabled roof along X, with overhang. Thatch sits thicker and softer than tile.
   const topW = w + jetty * 2;
@@ -150,8 +160,10 @@ export function buildHouse(spec, r, colors, plinthDepth = 1.85) {
   }
   if (spec.kind === 'lodge') {
     // A porch roof over the door and the warden's seal above it.
-    kit.box('timber', 0.22, 2.6, 0.22, -1.6, 1.3, d / 2 + 1.8);
-    kit.box('timber', 0.22, 2.6, 0.22, 1.6, 1.3, d / 2 + 1.8);
+    // Posts at the roof's corners, clear of the walk to the door; they reach the plinth's foot.
+    const [px, pz] = house.porchPost;
+    kit.box('timber', 0.22, 2.6 + plinthDepth, 0.22, -px, (2.6 - plinthDepth) / 2, d / 2 + pz);
+    kit.box('timber', 0.22, 2.6 + plinthDepth, 0.22, px, (2.6 - plinthDepth) / 2, d / 2 + pz);
     kit.box('tile', 4.2, 0.18, 2.6, 0, 2.75, d / 2 + 1.0, { rx: -0.25 });
     const seal = new THREE.TorusGeometry(0.55, 0.07, 8, 28);
     seal.translate(0, 3.9, d / 2 + 0.12);

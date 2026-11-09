@@ -94,7 +94,7 @@ export function buildVillage(field, scene, physics) {
     const under = groundAt(w / 2 + 0.2, d / 2 + 0.2);
     const floor = Math.max(...under.slice(0, 5)) + 0.3;
     const drop = floor - Math.min(...under) + cfg.plinthSink;
-    const house = buildHouse(spec, r, cfg.colors, Math.max(1.85, drop));
+    const house = buildHouse(spec, r, cfg.colors, Math.max(1.85, drop), cfg.house);
     pieces.push(toWorld(house.geometry, x, floor, z, yaw));
     record('house', spec.id, house.geometry);
     footprints.push({ id: spec.id, x, z, yaw, hw: house.footprint.hw, hd: house.footprint.hd });

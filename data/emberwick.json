@@ -3,6 +3,8 @@
   "seed": 3301,
   "_plinthSink": "each house's stone plinth reaches this far (m) below the lowest ground under its corners and edges (src/world/village.js); check scripts/checks/placement.mjs.",
   "plinthSink": 0.3,
+  "_house": "plinthTop: m the stone plinth stands above the floor line; the front door and its frame stand on it. treads: steps from the door down to the ground, each treadDepth m deep, their stone reaching down to the plinth's foot so none floats on a slope. porchPost [x, z]: the lodge's porch posts, m from the door's centre line and out from the wall - outside the door's walking line, under the porch roof's corners. Check: scripts/checks/p2-doors.mjs.",
+  "house": { "plinthTop": 0.35, "treads": 2, "treadDepth": 0.45, "porchPost": [2.0, 1.4] },
   "buildings": [
     {
       "id": "lodge",
