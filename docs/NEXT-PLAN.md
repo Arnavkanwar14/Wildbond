@@ -140,7 +140,7 @@ once the errand is accepted). Run all six paths before committing balance change
 
 ## Stage 5 — Builds you can hand to someone
 
-1. **Production build.** Run `npm run build` and `npm run preview`, then point `play-full.mjs` at
+1. **Production build - done 2026-11-09** (npm run build: one 5 MB JS chunk, dist 260 MB of which 168 MB is public/models/forged; play-full EGG=0 BRANCH=a passed against npm run preview: 26 fights, 8.4 sim minutes, no issues, no console errors, guardian first try. Its bot now picks only moves it can pay Focus for). Original note: Run `npm run build` and `npm run preview`, then point `play-full.mjs` at
    the preview URL. The playthrough has only ever run against the dev server.
 2. **Web release (free):** GitHub Pages from the new remote, or itch.io as an HTML5 game. Both
    need a WebGPU browser (Chrome/Edge/Brave). Add a clear message for browsers without it.

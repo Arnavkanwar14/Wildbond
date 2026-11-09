@@ -100,6 +100,9 @@ export default async function (page) {
     S.night = (on) => { g.sky.hour = on ? 23 : 12; g.sky.update(g.player.position); };
     S.rain = (on) => { g.weatherSystem.force(on ? 'rain' : 'clear', true); g.weatherSystem.update(0.1, S.zone()); };
     S.maxHp = (m) => g.roster.stats(m).hp;
+    // The strongest move it can pay Focus for (chains count every hit); the free Strike otherwise.
+    S.best = (o) => [...o.moves, o.basic].filter((m) => m && m.affordable)
+      .sort((x, y) => y.power * (y.hits || 1) * y.multiplier - x.power * (x.hits || 1) * x.multiplier)[0];
 
     /** One fight at the apprentice's feet, played to the end by the real battle mode. */
     S.fight = async (speciesId, level, opt = {}) => {
@@ -125,9 +128,10 @@ export default async function (page) {
         const share = battle.foe.hp / S.maxHp(battle.foe);
         if (opt.seal && o.seal && o.seal.cards > 0 && share < 0.45) return { kind: 'seal' };
         if (surgeLeft > 0 && o.surge && o.surge.ready) { surgeLeft -= 1; return { kind: 'surge' }; }
-        const typed = opt.type ? o.moves.filter((m) => g.roster.move(m.id).type === opt.type) : [];
-        const list = typed.length ? typed : o.moves;
-        const by = (x, y) => y.power * y.multiplier - x.power * x.multiplier;
+        const can = [...o.moves, o.basic].filter((m) => m && m.affordable);
+        const typed = opt.type ? can.filter((m) => g.roster.move(m.id).type === opt.type) : [];
+        const list = typed.length ? typed : can;
+        const by = (x, y) => y.power * (y.hits || 1) * y.multiplier - x.power * (x.hits || 1) * x.multiplier;
         // Going for a seal means softening it: the strongest move kills a wild creature outright
         // long before it is weak enough to seal (this is what a player does too).
         const sorted = [...list].sort(opt.seal && share >= 0.45 ? (x, y) => by(y, x) : by);
@@ -221,7 +225,7 @@ export default async function (page) {
     if (!r.engaged) S.issue('walking into a wild creature 6 m ahead started no encounter in 30 s');
     if (g.modes.name === 'battle') {
       g.battle.autoGrade = 'resonant';
-      g.battle.autoChoose = (o) => ({ kind: 'move', moveId: [...o.moves].sort((x, y) => y.power * y.multiplier - x.power * x.multiplier)[0].id });
+      g.battle.autoChoose = (o) => ({ kind: 'move', moveId: S.best(o).id });
       await S.run(300, () => g.modes.name === 'explore');
       r.result = g.battle.outcome?.result;
       g.rest();
@@ -454,7 +458,7 @@ export default async function (page) {
     b.autoGrade = 'resonant';
     b.autoChoose = (o) => (o.surge && o.surge.ready
       ? { kind: 'surge' }
-      : { kind: 'move', moveId: [...o.moves].sort((x, y) => y.power * y.multiplier - x.power * x.multiplier)[0].id });
+      : { kind: 'move', moveId: S.best(o).id });
     for (let tries = 0; tries < 3 && !g.flags.guardianCalmed; tries += 1) {
       b.outcome = null;
       const c = g.guardian.centre;
