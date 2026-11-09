@@ -147,12 +147,19 @@ export class Arena {
       return Math.hypot(Math.max(lx, 0), Math.max(lz, 0)) < L.clearRadius;
     });
     const nearTree = (p, r) => trees.some((t) => Math.hypot(p.x - t.x, p.z - t.z) < r);
+    // Small props (stalls, barrels, lamps, signposts): each a circle round its underside.
+    const props = (this.game.placed ?? []).filter((o) => L.propKinds.includes(o.kind)).map((o) => {
+      const [cx, cz] = o.points[0];
+      return { x: cx, z: cz, r: Math.max(...o.points.map(([x, z]) => Math.hypot(x - cx, z - cz))) };
+    });
+    const nearProp = (p) => props.some((o) => Math.hypot(p.x - o.x, p.z - o.z) < o.r + L.propClear);
     // The arena and the camera's spot (and the line between) must be free of houses and trees.
     const cam = (p) => p.clone().addScaledVector(this.cameraOut(axis), this.cameraDistance());
     const blocked = (p) => {
       const c = cam(p);
       const mid = p.clone().lerp(c, 0.5);
-      return nearHouse(p) || nearHouse(c) || nearTree(p, L.treeClear) || nearTree(mid, L.treeClear) || nearTree(c, L.treeClear);
+      return nearHouse(p) || nearHouse(c) || nearTree(p, L.treeClear) || nearTree(mid, L.treeClear) || nearTree(c, L.treeClear)
+        || [0.25, 0.5, 0.75, 1].some((k) => nearProp(p.clone().lerp(c, k)));
     };
     if (!blocked(centre)) return centre;
     const side = this.side;

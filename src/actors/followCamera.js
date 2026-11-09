@@ -17,6 +17,9 @@ export class FollowCamera {
     this.focus = new THREE.Vector3();
     this.initialised = false;
     this.exclude = null;
+    this.autoFollow = true;           // settings: Camera follows you
+    this.lastLook = -Infinity;        // performance.now() of the last mouse/stick look input
+    this.recentred = 0;               // radians of yaw the auto-follow has turned (for checks)
   }
 
   /** Forward on the ground plane, for camera-relative movement. */
@@ -31,6 +34,7 @@ export class FollowCamera {
   /** Reads look input. Call once per simulation step. */
   readInput() {
     const look = this.input.consumeLook();
+    if (look.x || look.y) this.lastLook = performance.now();
     this.yaw -= look.x;
     this.pitch = THREE.MathUtils.clamp(this.pitch + look.y, cfg.minPitch, cfg.maxPitch);
     if (look.wheel) {
@@ -38,10 +42,29 @@ export class FollowCamera {
     }
   }
 
+  /**
+   * After the player stops steering the camera, ease it round behind the way he is going (and
+   * the pitch back to its rest), the way most third-person games do; never against live input.
+   */
+  recentre(dt, velocity) {
+    const R = cfg.recentre;
+    if (!this.autoFollow || !velocity || performance.now() - this.lastLook < R.after * 1000) return;
+    if (Math.hypot(velocity.x, velocity.z) < R.minSpeed) return;
+    const want = Math.atan2(-velocity.x, -velocity.z);
+    let d = ((want - this.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (d < -Math.PI) d += Math.PI * 2;
+    if (Math.abs(d) > R.maxAngle) return;   // running back toward the camera: leave it
+    const step = d * (1 - Math.exp(-R.rate * dt));
+    this.yaw += step;
+    this.recentred += Math.abs(step);
+    this.pitch += (cfg.pitch - this.pitch) * (1 - Math.exp(-R.pitchRate * dt));
+  }
+
   /** Moves the camera for one rendered frame. */
   update(frameDt, target, velocity) {
     this.focus.set(target.x, target.y + cfg.shoulderHeight, target.z);
     if (velocity) this.focus.addScaledVector(velocity, cfg.lookAhead);
+    this.recentre(frameDt, velocity);
 
     // Direction from focus toward the camera.
     const back = new THREE.Vector3(
@@ -51,7 +74,9 @@ export class FollowCamera {
     );
 
     let distance = this.distance;
-    const hit = this.physics.ray(this.focus, back, this.distance + cfg.collisionPadding, this.exclude);
+    const hit = cfg.castRadius > 0
+      ? this.physics.sphereCast(this.focus, back, this.distance + cfg.collisionPadding, cfg.castRadius, this.exclude)
+      : this.physics.ray(this.focus, back, this.distance + cfg.collisionPadding, this.exclude);
     // Tried and rejected (2026-10-11): a three-ray fan (centre plus two 0.45 m side rays) to
     // catch trunks that slip past the centre line. It made the camera squeeze at every nearby
     // trunk in Mossglen, i.e. a near top-down view through the whole forest - far worse than the

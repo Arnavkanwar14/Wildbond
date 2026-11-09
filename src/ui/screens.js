@@ -279,6 +279,7 @@ export class Screens {
     g.sound.volumes = { music: s.master * s.music, ambience: s.master * s.ambience };
     g.settings = s;
     g.input.remap(s.remap);
+    g.player.cam.autoFollow = s.cameraFollow !== false;
     document.documentElement.style.setProperty('--ui-scale', String(s.textScale ?? 1));
     g.battle?.ui.el.classList.toggle('hc-rings', !!s.highContrastRings);
     const r = g.gfx.renderer;

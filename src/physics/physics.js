@@ -91,6 +91,13 @@ export class Physics {
     };
   }
 
+  /** A sphere swept along `dir`; returns { distance } of the first contact, or null. */
+  sphereCast(origin, dir, maxDistance, radius, exclude = null) {
+    if (this.castBall?.radius !== radius) this.castBall = new RAPIER.Ball(radius);
+    const hit = this.world.castShape(origin, { x: 0, y: 0, z: 0, w: 1 }, dir, this.castBall, 0, maxDistance, false, undefined, undefined, exclude);
+    return hit ? { distance: hit.time_of_impact } : null;
+  }
+
   addBox({ x, y, z }, { hx, hy, hz }, rotationY = 0) {
     const q = { x: 0, y: Math.sin(rotationY / 2), z: 0, w: Math.cos(rotationY / 2) };
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z).setRotation(q));

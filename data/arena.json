@@ -15,7 +15,9 @@
     "clearRadius": 5.5,
     "clearRings": 8,
     "clearStep": 2.5,
-    "treeClear": 5.0
+    "treeClear": 5.0,
+    "propClear": 1.6,
+    "propKinds": ["clutter", "fence", "lamp", "hearth", "signpost", "waystone", "brazier", "column"]
   },
   "camera": {
     "distanceBase": 1.3,

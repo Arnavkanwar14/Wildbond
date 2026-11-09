@@ -12,5 +12,8 @@
   "lookAhead": 0.18,
   "collisionPadding": 0.35,
   "groundClearance": 0.45,
-  "closeLift": 1.8
+  "closeLift": 1.8,
+  "_recentre": "POLISH2 item 1. recentre: once the mouse/stick has been still for `after` s and the apprentice moves faster than minSpeed m/s, the yaw eases behind his movement at `rate` (1/s) and the pitch back to `pitch` at pitchRate - never against the player's own input, and not when he runs back toward the camera (more than maxAngle rad off). Settings 'Camera follows you' turns it off. castRadius: the collision test is one swept sphere of this radius (0 = the old single ray); unlike the rejected three-ray fan it is one shape along the centre line. Check: scripts/checks/p2-camera.mjs.",
+  "recentre": { "after": 1.5, "rate": 0.6, "minSpeed": 1.0, "maxAngle": 2.0, "pitchRate": 0.8 },
+  "castRadius": 0.25
 }

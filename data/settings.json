@@ -7,6 +7,7 @@
     "sfx": 0.9,
     "resolution": 1,
     "reducedMotion": false,
+    "cameraFollow": true,
     "timingAssist": "off",
     "textScale": 1,
     "highContrastRings": false,
@@ -76,6 +77,11 @@
     {
       "key": "reducedMotion",
       "label": "Reduced camera motion",
+      "type": "check"
+    },
+    {
+      "key": "cameraFollow",
+      "label": "Camera follows you",
       "type": "check"
     },
     {
