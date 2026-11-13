@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { Roster } from '../src/game/monster.js';
 import { Battle } from '../src/battle/engine.js';
-import { drive as play, pick } from './sim-play.mjs';
+import { playOut, newTally, tallyLine } from './sim-play.mjs';
 
 const load = (name) => JSON.parse(readFileSync(new URL(`../data/${name}.json`, import.meta.url), 'utf8'));
 const designs = { ...load('creatures').species, ...load('creatures-wild').species };
@@ -47,11 +47,10 @@ function duel(a, b, level) {
   return { wins: (first.won ? 1 : 0) + (second.won ? 0 : 1), turns: [first.turns, second.turns] };
 }
 
-function fight(a, b, level, foeLevel = level) {
-  const battle = new Battle({ roster, rules, party: [roster.create(a, level)], foes: [roster.create(b, foeLevel)], rng, cards: 0, wild: true, canFlee: false });
-  play(battle.start(), rng);
-  while (!battle.over && battle.turns < 60) play(battle.turn(pick(battle, rng, rules.stab)), rng);
-  return { won: battle.result === 'win', turns: battle.turns };
+/** `options.battle` is merged into the Battle's own options (the guardian's phases); `options.tally` counts events. */
+function fight(a, b, level, foeLevel = level, options = {}) {
+  const battle = new Battle({ roster, rules, party: [roster.create(a, level)], foes: [roster.create(b, foeLevel)], rng, cards: 0, wild: true, canFlee: false, ...options.battle });
+  return playOut(battle, rng, rules.stab, options.tally);
 }
 
 const ids = Object.keys(stats).filter((k) => !k.startsWith('_'));
@@ -134,18 +133,22 @@ for (const [name, st] of [['wild', 0], ['starter', 1], ['mid', 2], ['final', 3]]
 // Vaelgrim is excluded from the round robin (it is a boss, not a catchable species), so it used
 // to escape every balance change: the 2026-10-10 type softening made it beat the g3-slice run
 // twice before the win. A lead creature at the level the slice reaches, against it, at its level.
-console.log('\n4b. The guardian at the level a slice run reaches');
+// It is fought as the game fights it (src/battle/controller.js): not wild, and WITH its phases.
+// Until 2026-11-13 this section left the phases out and read 63-68% for fights that are 35-44%.
+console.log('\n4b. The guardian at the level a slice run reaches, with its phases');
+const asInGame = { wild: false, phases: guardian.phases };
 for (const lead of ['cinderlet', 'tuskit', 'zephling']) {
   let w = 0;
   const t = [];
+  const tally = newTally();
   // 60 fights swung a lead's rate by 6 points run to run; 240 keeps the tuning honest.
   for (let i = 0; i < FIGHTS * 2; i += 1) {
-    const r = fight(lead, 'vaelgrim', 13, guardian.level);
+    const r = fight(lead, 'vaelgrim', 13, guardian.level, { battle: asInGame, tally });
     if (r.won) w += 1;
     t.push(r.turns);
   }
   const rateVs = w / (FIGHTS * 2);
-  console.log(`   ${lead.padEnd(11)} vs vaelgrim ${pct(rateVs)}  median ${median(t)} turns`);
+  console.log(`   ${lead.padEnd(11)} vs vaelgrim ${pct(rateVs)}  median ${median(t)} turns   ${tallyLine(tally)}`);
   // A lead of the type the guardian is weak to should win often; the band only catches a boss
   // that is hopeless or a pushover for everyone.
   // zephling is the fast starter and the guardian is slow, so it sits high by design; 6 points
