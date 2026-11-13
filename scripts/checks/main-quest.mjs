@@ -16,7 +16,7 @@ export default async function (page) {
   stages.egg = await read();
   await page.shot(`${OUT}/${TAG}-0-egg.png`, CLIP);
   // Cinderlet (fire): the Bramble Gate is the gate it can open, so it comes first.
-  await page.eval(`(() => { const g = window.wildbond; g.prologue.choose(0); g.weatherSystem.force('clear', true); g.sky.hour = 11; g.sky.refreshEnvironment(); })()`);
+  await page.eval(`(() => { const g = window.wildbond; g.prologue.choose(0); g.screens.settings.guidance = 'full'; g.screens.apply(); g.weatherSystem.force('clear', true); g.sky.hour = 11; g.sky.refreshEnvironment(); })()`);
   await sleep(2500);
   stages.hatched = await read();
   await page.shot(`${OUT}/${TAG}-1-hatched.png`, CLIP);

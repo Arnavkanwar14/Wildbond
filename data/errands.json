@@ -2,13 +2,14 @@
   "_comment": "Villager errands (src/world/errands.js, HANDOFF G3). Talking to the villager offers the errand (flags.errands[id] = 'active'); the tracker in the corner lists active ones. goal.kind: 'see' = the species has been met in battle (game.seen); 'seal' = it is in game.caught; 'fetch' = pick up `item` at `at` (E within pickRadius m), then talk to the giver. Returning with the goal met pays `reward` Seal Cards and marks it 'done'. Test: scripts/checks/g3-errands.mjs. spare: Seal Cards come only from these rewards and the starting handful, and the 'seal' errand needs a card to finish, so the trader spares `cards` whenever you have none (src/world/errands.js spare). Test: scripts/checks/play-full.mjs (errands phase, with cards emptied first).",
   "pickRadius": 2.4,
   "markers": {
-    "_comment": "Errand markers (NEXT-PLAN Stage 4 item 1, src/world/errands.js updateMarks). '!' over a villager whose errand is not yet offered, '?' over one owed a return (goal met); shown within maxDistance m, `above` m over the head bone. The arrow points at the nearest unfinished objective (the map's errand marks): at the screen edge, edgeMargin px in, when the target is off screen; over it when on screen, groundLift m above the ground. Hidden within arriveRadius m, and for a creature goal while you are in its zone. Its label slides to stay labelPad px inside the screen edges. Test: scripts/checks/errand-marks.mjs.",
+    "_comment": "Errand markers (NEXT-PLAN Stage 4 item 1, src/world/errands.js updateMarks). '!' over a villager whose errand is not yet offered, '?' over one owed a return (goal met); shown within maxDistance m, `above` m over the head bone. The arrow points at the nearest unfinished objective (the map's errand marks): at the screen edge, edgeMargin px in, when the target is off screen; over it when on screen, groundLift m above the ground. Hidden within arriveRadius m, and for a creature goal while you are in its zone. Its label slides to stay labelPad px inside the screen edges. Test: scripts/checks/errand-marks.mjs. Guidance (settings, POLISH2 item 3): Full = all of this; Light = marks only within lightRadius m, the arrow only while the journal tracks the main quest and without the distance; Off = no marks, arrow, tracker or map marks (the journal only).",
     "above": 0.5,
     "maxDistance": 45,
     "groundLift": 1.8,
     "edgeMargin": 54,
     "arriveRadius": 12,
-    "labelPad": 8
+    "labelPad": 8,
+    "lightRadius": 15
   },
   "spare": {
     "from": "trader",

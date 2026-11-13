@@ -12,7 +12,8 @@
     "textScale": 1,
     "highContrastRings": false,
     "remap": {},
-    "textSpeed": "normal"
+    "textSpeed": "normal",
+    "guidance": "light"
   },
   "rows": [
     {
@@ -84,6 +85,26 @@
       "key": "cameraFollow",
       "label": "Camera follows you",
       "type": "check"
+    },
+    {
+      "key": "guidance",
+      "label": "Guidance",
+      "type": "select",
+      "hint": "Full: arrow, marks and tracker. Light: no arrow unless you track the quest in the journal, marks only up close, a hint if you are stuck. Off: the journal only.",
+      "options": [
+        {
+          "value": "full",
+          "label": "Full"
+        },
+        {
+          "value": "light",
+          "label": "Light"
+        },
+        {
+          "value": "off",
+          "label": "Off"
+        }
+      ]
     },
     {
       "key": "timingAssist",

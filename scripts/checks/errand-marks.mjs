@@ -6,7 +6,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.5 };
 export default async function (page) {
   await page.waitFor('window.wildbond && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 300000);
-  await page.eval(`(() => { const g = window.wildbond; if (g.prologue.active) g.prologue.choose(0); })()`);
+  await page.eval(`(() => { const g = window.wildbond; if (g.prologue.active) g.prologue.choose(0); g.screens.settings.guidance = 'full'; g.screens.apply(); })()`);
   await page.waitFor('window.wildbond.party.length > 0', 60000);
   await page.eval(`(() => { const g = window.wildbond; g.debug.toggle(false); g.sky.hour = 11; g.weatherSystem.force('clear', true); g.flags.errands = {};
     // The main quest also steers the arrow (scripts/checks/main-quest.mjs); finish it so this check sees errands alone.

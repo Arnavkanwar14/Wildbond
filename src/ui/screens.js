@@ -285,6 +285,7 @@ export class Screens {
     const r = g.gfx.renderer;
     const ratio = Math.min(window.devicePixelRatio, g.renderCfg.pixelRatioMax) * s.resolution;
     if (Math.abs(r.getPixelRatio() - ratio) > 0.01) { r.setPixelRatio(ratio); r.setSize(window.innerWidth, window.innerHeight); window.dispatchEvent(new Event('resize')); }
+    g.errands?.refresh();
     saveSettings(s);
   }
 
@@ -427,8 +428,9 @@ export class Screens {
       ctx.fillStyle = colour;
       ctx.fillText(m.label, mx, my + 18);
     };
-    for (const m of this.game.errands.mapMarks()) objective(m, M.errand);
-    const q = this.game.quest?.mapMark();
+    const guided = this.settings.guidance !== 'off';
+    if (guided) for (const m of this.game.errands.mapMarks()) objective(m, M.errand);
+    const q = guided ? this.game.quest?.mapMark() : null;
     if (q) objective({ ...q, kind: 'quest' }, M.quest);
     // The apprentice: an arrow pointing the way he faces.
     const p = this.game.player.position;

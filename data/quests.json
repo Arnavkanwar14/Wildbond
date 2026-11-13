@@ -6,14 +6,63 @@
   "tracking": "The arrow points here",
   "untrack": "Point the arrow at the nearest goal",
   "findTitle": "Find {a} {type} creature",
-  "articles": { "earth": "an", "origin": "an" },
+  "articles": {
+    "earth": "an",
+    "origin": "an"
+  },
   "findHint": "{where} Then take it to the {gate}.",
   "steps": [
-    { "id": "hatch", "flag": "prologueDone", "title": "Choose your egg", "hint": "Pick one of the three eggs and hatch your first companion." },
-    { "id": "brambles", "gate": "brambles", "title": "Burn the Bramble Gate", "hint": "A fire creature can burn the thorn wall on the road west into Mossglen.", "ready": "Walk up to the thorn wall on the road west with {name} and press E to burn it." },
-    { "id": "boulders", "gate": "boulders", "title": "Smash the Boulder Gate", "hint": "An earth creature can smash the rocks across the road north to Cinder Steps.", "ready": "Walk up to the rocks on the road north with {name} and press E to smash them." },
-    { "id": "gustbridge", "gate": "gustbridge", "title": "Cross the Gust Bridge", "hint": "A wind creature can raise a bridge of wind over the chasm below the shrine.", "ready": "Walk to the chasm's edge with {name} and press E to raise a bridge of wind." },
-    { "id": "shrine", "flag": "shrineReached", "also": "guardianCalmed", "zone": "shrine", "title": "Reach the Sealed Shrine", "hint": "Climb past the chasm to the old shrine at the head of the valley." },
-    { "id": "vaelgrim", "flag": "guardianCalmed", "at": [116, -192], "title": "Calm Vaelgrim", "hint": "Wake the guardian sleeping on the shrine's dais and win the fight to calm it." }
-  ]
+    {
+      "id": "hatch",
+      "flag": "prologueDone",
+      "title": "Choose your egg",
+      "hint": "Pick one of the three eggs and hatch your first companion."
+    },
+    {
+      "id": "brambles",
+      "gate": "brambles",
+      "title": "Burn the Bramble Gate",
+      "hint": "A fire creature can burn the thorn wall on the road west into Mossglen.",
+      "ready": "Walk up to the thorn wall on the road west with {name} and press E to burn it.",
+      "nudge": "Marra says the thorns on the west road have stood since her grandmother's day: 'only fire ever moved them, love.'"
+    },
+    {
+      "id": "boulders",
+      "gate": "boulders",
+      "title": "Smash the Boulder Gate",
+      "hint": "An earth creature can smash the rocks across the road north to Cinder Steps.",
+      "ready": "Walk up to the rocks on the road north with {name} and press E to smash them.",
+      "nudge": "Tobin says the boulders on the north road want something with weight behind it. 'Earth. Not you.'"
+    },
+    {
+      "id": "gustbridge",
+      "gate": "gustbridge",
+      "title": "Cross the Gust Bridge",
+      "hint": "A wind creature can raise a bridge of wind over the chasm below the shrine.",
+      "ready": "Walk to the chasm's edge with {name} and press E to raise a bridge of wind.",
+      "nudge": "Ysolde says folk once crossed the chasm below the shrine on the wind itself - 'if you had a wind creature to ask.'"
+    },
+    {
+      "id": "shrine",
+      "flag": "shrineReached",
+      "also": "guardianCalmed",
+      "zone": "shrine",
+      "title": "Reach the Sealed Shrine",
+      "hint": "Climb past the chasm to the old shrine at the head of the valley.",
+      "nudge": "Marra says the shrine sits at the very head of the valley, up past the chasm."
+    },
+    {
+      "id": "vaelgrim",
+      "flag": "guardianCalmed",
+      "at": [
+        116,
+        -192
+      ],
+      "title": "Calm Vaelgrim",
+      "hint": "Wake the guardian sleeping on the shrine's dais and win the fight to calm it.",
+      "nudge": "Tobin says the thing on the shrine's dais sleeps light. 'Walk up to it. It'll wake.'"
+    }
+  ],
+  "nudgeAfter": 360,
+  "_nudge": "POLISH2 item 3: at Guidance Light, after nudgeAfter seconds of play on one step a villager's remark about it shows once (notify + kept in the journal's Quest tab, flags.nudges). Full has the arrow; Off is the journal only."
 }

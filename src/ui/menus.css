@@ -207,3 +207,6 @@
 #ui > .dl-bars::before { top: 0; }
 #ui > .dl-bars::after { bottom: 0; }
 #ui > .dl-bars[hidden] { display: none; }
+
+/* POLISH2 item 3: a villager's nudge under a quest step in the journal. */
+.jr-quest small.jr-nudge { display: block; margin-top: 4px; font-style: italic; opacity: .85; }

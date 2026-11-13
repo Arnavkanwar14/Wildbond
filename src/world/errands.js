@@ -176,6 +176,9 @@ export class Errands {
   updateMarks(show) {
     const g = this.game;
     const M = cfg.markers;
+    const level = g.screens?.settings.guidance ?? 'full';
+    if (level === 'off') show = false;
+    const markRange = level === 'light' ? M.lightRadius : M.maxDistance;
     const cam = g.gfx.camera;
     const canvas = g.gfx.renderer.domElement;
     const w = canvas.clientWidth;
@@ -186,7 +189,7 @@ export class Errands {
       const s = st[e.id];
       const glyph = !s ? '!' : s !== 'done' && this.met(e) ? '?' : '';
       // Only over a villager actually drawn: beyond their draw distance the head bone is stale.
-      let on = show && glyph !== '' && n.built.group.visible && n.built.group.position.distanceTo(p) < M.maxDistance;
+      let on = show && glyph !== '' && n.built.group.visible && n.built.group.position.distanceTo(p) < markRange;
       if (on) {
         n.head.getWorldPosition(v3);
         v3.y += M.above;
@@ -198,7 +201,8 @@ export class Errands {
       if (on && el.textContent !== glyph) { el.textContent = glyph; el.classList.toggle('ready', glyph === '?'); }
     }
 
-    const t = show ? this.objective(p) : null;
+    // Light: the arrow only while the journal tracks the main quest.
+    const t = show && (level === 'full' || g.quest?.tracked) ? this.objective(p) : null;
     this.arrow.hidden = !t;
     if (!t) return;
     v3.set(t.x, g.field.heightAt(t.x, t.z) + M.groundLift, t.z).project(cam);
@@ -220,7 +224,7 @@ export class Errands {
     this.arrow.style.transform = `translate(${((x + 1) / 2) * w}px, ${((1 - y) / 2) * h}px) translate(-50%, -50%)`;
     this.arrow.firstChild.style.transform = `rotate(${angle.toFixed(1)}deg)`;
     this.arrow.classList.toggle('inside', inside);
-    const label = `${t.label} · ${Math.round(t.d)} m`;
+    const label = level === 'full' ? `${t.label} · ${Math.round(t.d)} m` : t.label;
     const span = this.arrow.lastChild;
     if (span.textContent !== label) {
       span.textContent = label;
@@ -248,7 +252,7 @@ export class Errands {
       return `<li class="${ready ? 'ready' : ''}"><b>${giverName(x.giver)}</b> ${text}</li>`;
     });
     const quest = this.game.quest?.trackerHtml() ?? '';
-    this.el.hidden = !rows.length && !quest;
+    this.el.hidden = (!rows.length && !quest) || this.game.screens?.settings.guidance === 'off';
     this.el.innerHTML = quest + (rows.length ? `<h3>${cfg.text.track}</h3><ul>${rows.join('')}</ul>` : '');
   }
 }

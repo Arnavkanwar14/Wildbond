@@ -77,6 +77,14 @@ export class MainQuest {
     if (g.party.length && !g.flags.shrineReached && g.field.zoneAt(pos.x, pos.z)?.id === SHRINE.zone) { g.flags.shrineReached = true; g.save(); }
     const cur = this.current();
     const id = cur ? `${cur.id}:${cur.gate ? g.gates.need(cur.gate).kind : ''}` : null;
+    if (cur?.id !== this.lastStep) { this.lastStep = cur?.id; this.since = g.playSeconds; }
+    // Stuck on one step for a while at Guidance Light: a villager's remark, once.
+    const nudges = (g.flags.nudges ??= {});
+    if (cur?.nudge && !nudges[cur.id] && g.screens?.settings.guidance === 'light' && g.playSeconds - this.since > cfg.nudgeAfter) {
+      nudges[cur.id] = true;
+      g.notify(cur.nudge, 7);
+      g.save();
+    }
     if (id === this.last) return;
     // Not on hatching: the hatch message is on screen then, and the tracker already shows the step.
     if (this.last !== undefined && !String(this.last).startsWith('hatch') && id) g.notify(fill(cfg.notify, { title: this.view(cur).title }), 4);
@@ -96,7 +104,7 @@ export class MainQuest {
   journalHtml() {
     const now = this.current();
     const rows = this.steps().map((s) => ({ ...s, ...(s.id === now?.id ? this.view(s) : {}) })).map((s) => `<li class="${s.done ? 'done' : s.id === now?.id ? 'now' : ''}">
-      <span>${s.done ? '&#10003;' : s.id === now?.id ? '&#9670;' : '&middot;'}</span><div><b>${esc(s.title)}</b><small>${esc(s.hint)}</small></div></li>`).join('');
+      <span>${s.done ? '&#10003;' : s.id === now?.id ? '&#9670;' : '&middot;'}</span><div><b>${esc(s.title)}</b><small>${esc(s.hint)}</small>${s.nudge && this.game.flags.nudges?.[s.id] && !s.done ? `<small class="jr-nudge">${esc(s.nudge)}</small>` : ''}</div></li>`).join('');
     const btn = now ? `<button class="jr-btn" data-act="track">${esc(this.tracked ? cfg.untrack : cfg.track)} <kbd>Enter</kbd></button>
       ${this.tracked ? `<p class="jr-note">${esc(cfg.tracking)}</p>` : ''}` : '';
     return `<section class="jr-quest"><h3>${esc(cfg.title)}</h3><ol>${rows}</ol><div class="jr-actions">${btn}</div></section>`;
