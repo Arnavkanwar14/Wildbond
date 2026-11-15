@@ -1,0 +1,148 @@
+{
+  "_comment": "Real-time command fight TRIAL (docs/BATTLE-SYSTEM-RESEARCH.md, 'a trial before a commitment'). Opt-in with ?live; the turn-based battle stays the game's fight. Fights stand-in creatures at these levels and writes nothing to the party or the save. Distances in m, times in s. Damage uses battle.json's formula; hpScale stretches HP so a fight lasts long enough to make choices.",
+  "allyLevel": 5,
+  "foeLevel": 5,
+  "foe": "bramblehog",
+  "hpScale": {
+    "_comment": "HP stretch per side: the foe lasts long enough to throw ~15 rings, the ally takes ~4 unanswered ones.",
+    "ally": 3.2,
+    "foe": 6.5
+  },
+  "leash": 20,
+  "spawnAhead": 9,
+  "kits": {
+    "_comment": "Trial kits from existing move ids: a quick hit, a ranged or breath move, a heavy hit, a support. moves.json and the learnsets are untouched.",
+    "cinderlet": [
+      "tackle",
+      "ember",
+      "flame-lash",
+      "kindle"
+    ],
+    "tuskit": [
+      "tackle",
+      "mud-kick",
+      "rock-butt",
+      "stone-skin"
+    ],
+    "zephling": [
+      "quick-jab",
+      "gust",
+      "gale-fang",
+      "war-cry"
+    ],
+    "bramblehog": [
+      "tackle",
+      "leaf-nip",
+      "thorn-snare"
+    ]
+  },
+  "styles": {
+    "_comment": "Per moveanim style: range = how close the user must be to fire; windup = from the command to the hit; cooldown = base seconds, plus cooldownPerPower x power; ring = the foe's ground ring radius around where its target stood when the windup began.",
+    "lunge": {
+      "range": 1.7,
+      "windup": 0.35,
+      "cooldown": 3,
+      "ring": 1.9
+    },
+    "slam": {
+      "range": 2,
+      "windup": 0.6,
+      "cooldown": 6,
+      "ring": 2.6
+    },
+    "spin": {
+      "range": 1.8,
+      "windup": 0.45,
+      "cooldown": 5.25,
+      "ring": 2.2
+    },
+    "breath": {
+      "range": 4.5,
+      "windup": 0.5,
+      "cooldown": 3.75,
+      "ring": 2
+    },
+    "projectile": {
+      "range": 8,
+      "windup": 0.4,
+      "cooldown": 3.75,
+      "ring": 1.6
+    },
+    "rear-cast": {
+      "range": 7,
+      "windup": 0.7,
+      "cooldown": 6.75,
+      "ring": 2.4
+    },
+    "support": {
+      "range": 999,
+      "windup": 0.3,
+      "cooldown": 9,
+      "ring": 0
+    }
+  },
+  "cooldownPerPower": 0.02,
+  "buff": {
+    "seconds": 10,
+    "step": 1.35
+  },
+  "ally": {
+    "_comment": "The bonded creature: idle, it stands `heel` m from the apprentice on the foe's side, so where you stand is where it goes back to. Commanded, it runs to the move's range, fires, recovers, then returns.",
+    "runSpeed": 6,
+    "heelSpeed": 4.5,
+    "heel": 1.4,
+    "recover": 0.35,
+    "queue": true
+  },
+  "foeAi": {
+    "_comment": "Bramblehog, territorial: closes to a move's range, winds up for `telegraph` s with a ring on the ground at its target, lands, recovers, rests. A perfect parry staggers it. damage multiplies its hits: in real time the player acts more often than the foe, so its hits must count more.",
+    "speed": 3.4,
+    "telegraph": [
+      1,
+      1.4
+    ],
+    "recover": 0.6,
+    "rest": [
+      0.7,
+      1.5
+    ],
+    "stagger": 1.6,
+    "openRest": 1.2,
+    "damage": 4.5,
+    "damageVs": {
+      "_comment": "Trial normalisation, not a type change: Bramblehog grass hits wind x1.7, so against Zephling it is turned down to judge the system, not the matchup.",
+      "zephling": 1.6
+    }
+  },
+  "parry": {
+    "_comment": "Space as the ring closes. Seconds relative to the impact (negative = before). One press per wind-up: an early press locks it.",
+    "perfect": [
+      -0.13,
+      0.04
+    ],
+    "resonant": [
+      -0.3,
+      0.07
+    ],
+    "earliest": -0.6,
+    "take": {
+      "perfect": 0,
+      "resonant": 0.4
+    },
+    "counterPower": 40
+  },
+  "hud": {
+    "keys": [
+      "Digit1",
+      "Digit2",
+      "Digit3",
+      "Digit4"
+    ],
+    "start": "A wild {foe} wants a fight. 1-4 command {ally}, walk to pull it out of a ring, Space as the ring closes to parry.",
+    "win": "{foe} backs off into the grass. You won.",
+    "lose": "{ally} is worn out. The fight is over.",
+    "fled": "You walked away from the fight.",
+    "outOfRange": "{ally} runs in...",
+    "cooling": "{move} is cooling down"
+  }
+}
