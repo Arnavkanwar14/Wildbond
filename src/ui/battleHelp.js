@@ -38,6 +38,7 @@ export class BattleHelp {
     root.append(this.legend, this.card);
     this.queue = [];
     this.timer = null;
+    this.open = false;   // tips show only while the wheel waits for a choice
     this.shown = [];   // ids shown this session, for checks
   }
 
@@ -57,7 +58,19 @@ export class BattleHelp {
     const tip = cfg.tips.find((t) => t.when === when && !this.seen()[t.id] && !this.queue.includes(t));
     if (!tip) return;
     this.queue.push(tip);
-    if (!this.timer) this.next();
+    if (!this.timer && this.open) this.next();
+  }
+
+  /**
+   * The wheel opened (true) or a choice was made / a ring started (false). Closed, the card comes
+   * down and queued tips wait for the next wheel, still unseen: only next() marks a tip seen.
+   */
+  setOpen(on) {
+    this.open = on;
+    if (on) { if (!this.timer) this.next(); return; }
+    clearTimeout(this.timer);
+    this.timer = null;
+    this.card.hidden = true;
   }
 
   next() {
@@ -75,6 +88,7 @@ export class BattleHelp {
     clearTimeout(this.timer);
     this.timer = null;
     this.queue = [];
+    this.open = false;
     this.card.hidden = true;
     this.legend.hidden = true;
   }

@@ -271,6 +271,7 @@ export class BattleUI {
     const h = this.help;
     if (h) {
       h.setLegend('menu');
+      h.setOpen(true);
       h.trigger('menu');
       if (options.moves.some((m) => m.ring && m.ring !== 'normal')) h.trigger('menu:ring');
       if (options.moves.some((m) => m.hits > 1)) h.trigger('menu:chain');
@@ -304,6 +305,7 @@ export class BattleUI {
     const resolve = this.chooseResolve;
     this.chooseResolve = null;
     this.menu.classList.add('closed');
+    this.help?.setOpen(false);
     this.sfx?.play('confirm');
     resolve(action);
   }
@@ -460,6 +462,7 @@ export class BattleUI {
     this.ringEl.className = `bt-ring ${role}`;
     this.ringEl.querySelector('.bt-ring-hint').innerHTML = `${esc(T.ringHint[role])} <kbd>${esc(keyFor(this.input, 'resonate'))}</kbd>`;
     this.ringEl.hidden = false;
+    this.help?.setOpen(false);
     this.help?.setLegend('ring');
     this.help?.trigger(`ring:${role}`);
   }

@@ -16,6 +16,7 @@ const giverName = (id) => npcs.villagers.find((v) => v.id === id)?.name ?? id;
 export class Errands {
   constructor(game, ui) {
     this.game = game;
+    this.covered = false;
     this.el = document.createElement('div');
     this.el.className = 'errands';
     ui.appendChild(this.el);
@@ -241,6 +242,13 @@ export class Errands {
 
   after() { this.refresh(); this.game.save(); }
 
+  /** A screen that owns the view (egg prologue, journal, dialogue close-up, battle) hides the tracker. */
+  setCovered(on) {
+    if (on === this.covered) return;
+    this.covered = on;
+    this.refresh();
+  }
+
   /** Redraws the tracker; call after anything that could complete a goal (battles, seals). */
   refresh() {
     const st = this.state();
@@ -252,7 +260,7 @@ export class Errands {
       return `<li class="${ready ? 'ready' : ''}"><b>${giverName(x.giver)}</b> ${text}</li>`;
     });
     const quest = this.game.quest?.trackerHtml() ?? '';
-    this.el.hidden = (!rows.length && !quest) || this.game.screens?.settings.guidance === 'off';
+    this.el.hidden = (!rows.length && !quest) || this.covered || this.game.screens?.settings.guidance === 'off';
     this.el.innerHTML = quest + (rows.length ? `<h3>${cfg.text.track}</h3><ul>${rows.join('')}</ul>` : '');
   }
 }

@@ -158,6 +158,7 @@ async function boot() {
   notice.hidden = true;
   ui.appendChild(notice);
   let noticeTimer = 0;
+  let noticeHeld = false;
   game.notify = (text, seconds = 4) => {
     notice.textContent = text;
     notice.hidden = false;
@@ -357,7 +358,12 @@ async function boot() {
       if (prompt.textContent !== text) prompt.textContent = text;
       prompt.hidden = !text || dialogue.active || modes.name !== 'explore';
       if (!game.atTitle) quest.update(player.position);
-      errands.updateMarks(!dialogue.active && !game.flying && !lineup.active && !game.atTitle && party.length > 0);
+      // The egg screen (until its fade-out ends), the journal and a dialogue close-up own the view.
+      errands.setCovered(!prologue.el.hidden || journal.active || dialogue.active);
+      // A notice raised as a dialogue opens would sit on the letterbox bar: it waits for the end.
+      if (dialogue.active && !notice.hidden) { clearTimeout(noticeTimer); notice.hidden = true; noticeHeld = true; }
+      else if (!dialogue.active && noticeHeld) { noticeHeld = false; game.notify(notice.textContent); }
+      errands.updateMarks(!dialogue.active && !journal.active && !game.flying && !lineup.active && !game.atTitle && party.length > 0);
     },
     exit() { prompt.hidden = true; errands.updateMarks(false); },
   });
@@ -380,7 +386,7 @@ async function boot() {
     modes.set('battle', event);
   });
   modes.onChange((name, previous) => {
-    if (name === 'battle') { screens.hideBanner(); errands.el.hidden = true; }
+    if (name === 'battle') { screens.hideBanner(); errands.setCovered(true); }
     if (previous !== 'battle') return;
     writeSave(game);
     errands.refresh();
