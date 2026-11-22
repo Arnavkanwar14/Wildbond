@@ -204,6 +204,13 @@
     "minShare": 0.6
   },
   "trackingLevel": 0.45,
+  "feel": {
+    "_comment": "Hit-stop: after a hit the fight runs at stopScale of real time for these seconds (a near-freeze, so a press inside it still counts). overHead: the foe HP bar sits this many m above its head. floatUp: damage numbers start this far above the head.",
+    "hitStop": { "plain": 0.045, "crit": 0.12, "counter": 0.13, "taken": 0.07 },
+    "stopScale": 0.08,
+    "overHead": 0.35,
+    "floatUp": 0.15
+  },
   "fx": {
     "_comment": "Ground telegraphs (src/battle/liveFx.js): pool = zones drawn at once, segments per circle, ribbon width (m), the progress line is progressWidth x wider and progressLift m higher, the outline shows at outlineShare of the progress brightness, your creature's own zones at allyLevel of a foe zone.",
     "pool": 6,

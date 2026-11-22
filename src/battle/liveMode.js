@@ -30,6 +30,8 @@ const CSS = `
 .lv-move.cool{opacity:.55}.lv-move.act{border-color:#e7c46a}.lv-move.q{border-style:dashed;border-color:#e7c46a}
 .lv-msg{max-width:640px;text-align:center;padding:5px 10px;border-radius:6px;background:#141c1a99}
 .lv-parry{font-size:22px;letter-spacing:.06em;color:#ffe08a;min-height:26px}
+.lv-over{position:fixed;transform:translate(-50%,-100%);pointer-events:none;font:600 12px/1.2 system-ui,sans-serif;color:#f4efe2;text-shadow:0 1px 2px #000a;text-align:center;z-index:4}
+.lv-over[hidden]{display:none}.lv-over .lv-hp{width:110px;height:6px;margin-top:3px}.lv-over .lv-hp i{background:#e0805e}
 `;
 
 export class LiveMode {
@@ -45,6 +47,13 @@ export class LiveMode {
     this.el.hidden = true;
     this.el.innerHTML = `<div class="lv-parry"></div><div class="lv-bars"><div class="lv-bar lv-ally"><b></b><div class="lv-hp"><i></i></div></div><div class="lv-bar lv-foe"><b></b><div class="lv-hp"><i></i></div></div></div><div class="lv-moves"></div><div class="lv-msg"></div>`;
     document.getElementById('ui').appendChild(this.el);
+    // The foe's HP over its head, and floating damage (battle.css .bt-float classes).
+    this.over = document.createElement('div');
+    this.over.className = 'lv-over';
+    this.over.hidden = true;
+    this.over.innerHTML = '<b></b><div class="lv-hp"><i></i></div>';
+    document.getElementById('ui').appendChild(this.over);
+    this.stop = 0;
     this.log = [];
     // Every zone shape on the ground; drawn once during the boot warm-up (main.js hides them after).
     this.zoneFx = new ZoneFx(game.gfx.scene, game.field);
@@ -85,6 +94,8 @@ export class LiveMode {
     const v = this.fight.view();
     this.el.querySelector('.lv-ally b').textContent = `${v.ally.name} Lv ${live.allyLevel}`;
     this.el.querySelector('.lv-foe b').textContent = `${v.foe.name} Lv ${live.foeLevel}`;
+    this.over.querySelector('b').textContent = `${v.foe.name} Lv ${live.foeLevel}`;
+    this.stop = 0;
     this.el.querySelector('.lv-moves').innerHTML = v.moves.map((m, i) => `<div class="lv-move" data-i="${i}"><kbd>${i + 1}</kbd>${m.name}<div class="cd"></div></div>`).join('');
     this.msg(fill(H.start, { foe: v.foe.name, ally: v.ally.name }));
     this.el.hidden = false;
@@ -106,6 +117,7 @@ export class LiveMode {
     g.grass.setClearing(0, 0, 0);
     this.vfx.ring.visible = false;
     this.zoneFx.hide();
+    this.over.hidden = true;
     this.el.hidden = true;
     this.active = false;
   }
@@ -120,6 +132,10 @@ export class LiveMode {
     const g = this.game;
     const F = this.fight;
     g.player.update(dt);
+    // Hit-stop: the fight and its staging run slow for a moment after a hit; the player does not.
+    const scale = this.stop > 0 ? live.feel.stopScale : 1;
+    this.stop = Math.max(0, this.stop - dt);
+    dt *= scale;
     if (this.endIn !== null) {
       this.endIn -= dt;
       this.stage(dt);
@@ -132,7 +148,7 @@ export class LiveMode {
     // Space (or pad A) only: Mouse0 is also bound to resonate, and a click to grab the mouse would burn the parry.
     const at = inp.pressedAt(live.parryAction);
     // The press's own event time, on the fight's clock: frame rate never moves the parry window.
-    const parryAt = at === null ? null : F.time + dt - Math.max(0, performance.now() - at) / 1000;
+    const parryAt = at === null ? null : F.time + dt - (Math.max(0, performance.now() - at) / 1000) * scale;
     const p = g.player.position;
     const events = F.step(dt, { apprentice: { x: p.x, z: p.z }, command: this.autoCommand?.(F) ?? command, parryAt: this.autoParry?.(F) ?? parryAt });
     for (const e of events) this.present(e);
@@ -174,10 +190,12 @@ export class LiveMode {
       const mv = roster.move(e.id);
       this.vfx.signature(target.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), target, mv.type, from, e.crit ? live.anim.critStrength : 1);
       this.clip(to, 'hit');
+      this.floater(to, e.amount, to === 'ally' ? 'g-brace' : e.crit ? 'g-perfect' : '', e.grade === 'perfect' ? 'Parried' : e.grade === 'resonant' ? 'Guarded' : e.crit ? 'Critical' : e.multiplier > 1 ? 'Super effective' : e.multiplier < 1 ? 'Resisted' : '');
+      this.stop = Math.max(this.stop, to === 'ally' ? live.feel.hitStop.taken : e.crit ? live.feel.hitStop.crit : live.feel.hitStop.plain);
       if (e.grade === 'perfect') { this.sfx('guardPerfect'); this.parryText('PERFECT PARRY'); }
       else if (e.grade === 'resonant') { this.sfx('guard'); this.parryText('Parried'); }
       else this.sfx(e.crit ? 'crit' : e.multiplier > 1 ? 'strong' : e.multiplier < 1 ? 'weak' : 'hit');
-    } else if (e.type === 'counter') { this.clip('foe', 'hit'); this.vfx.flashAt(this.creature.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), live.ringColors.window, live.anim.counterFlash); }
+    } else if (e.type === 'counter') { this.clip('foe', 'hit'); this.floater('foe', e.amount, 'g-perfect', 'Counter'); this.stop = Math.max(this.stop, live.feel.hitStop.counter); this.vfx.flashAt(this.creature.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), live.ringColors.window, live.anim.counterFlash); }
     else if (e.type === 'dodged') this.parryText('Out of reach');
     else if (e.type === 'leap') this.sfx('whoosh');
     else if (e.type === 'miss') this.msg(`${F.ally.name} could not reach.`);
@@ -192,6 +210,34 @@ export class LiveMode {
       this.zoneFx.hide();
       this.endIn = live.endHold;
     }
+  }
+
+  /** A damage number rising from a fighter's head (the turn battle's .bt-float look). */
+  floater(side, amount, cls, tag) {
+    const p = this.screen(this.head(side, live.feel.floatUp));
+    if (!p) return;
+    const el = document.createElement('div');
+    el.className = `bt-float ${cls}`;
+    el.innerHTML = `${amount}${tag ? `<small>${tag}</small>` : ''}`;
+    el.style.left = `${p.x.toFixed(0)}px`;
+    el.style.top = `${p.y.toFixed(0)}px`;
+    el.addEventListener('animationend', () => el.remove());
+    document.getElementById('ui').appendChild(el);
+    setTimeout(() => el.remove(), 2000);
+  }
+
+  /** A point above a fighter's head. */
+  head(side, up) {
+    const who = side === 'ally' ? this.game.companion.built : this.creature.built;
+    const grp = who.group;
+    return grp.position.clone().add(new THREE.Vector3(0, creatureExtent(who) * (who.spec?.scale || 1) * grp.scale.x + up, 0));
+  }
+
+  /** World to screen pixels, or null behind the camera / off screen. */
+  screen(world) {
+    const v = world.clone().project(this.game.gfx.camera);
+    if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) return null;
+    return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight };
   }
 
   parryText(t) {
@@ -252,6 +298,9 @@ export class LiveMode {
     // HUD.
     this.el.querySelector('.lv-ally i').style.width = `${(100 * v.ally.hp) / v.ally.maxHp}%`;
     this.el.querySelector('.lv-foe i').style.width = `${(100 * v.foe.hp) / v.foe.maxHp}%`;
+    const oh = F.over ? null : this.screen(this.head('foe', live.feel.overHead));
+    this.over.hidden = !oh;
+    if (oh) { this.over.style.left = `${oh.x.toFixed(0)}px`; this.over.style.top = `${oh.y.toFixed(0)}px`; this.over.querySelector('i').style.width = `${(100 * v.foe.hp) / v.foe.maxHp}%`; }
     v.moves.forEach((m, i) => {
       const el = this.el.querySelector(`.lv-move[data-i="${i}"]`);
       el.className = `lv-move${m.cool > 0 ? ' cool' : ''}${m.acting ? ' act' : ''}${m.queued ? ' q' : ''}`;

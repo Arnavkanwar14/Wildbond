@@ -388,7 +388,9 @@ async function boot() {
     modes.set(liveTrial ? 'live' : 'battle', event);
   });
   modes.onChange((name, previous) => {
-    if (name === 'battle') { screens.hideBanner(); errands.setCovered(true); }
+    if (name === 'battle' || name === 'live') { screens.hideBanner(); errands.setCovered(true); }
+    // The live trial writes nothing to the save: it only gives the tracker back.
+    if (previous === 'live') { errands.setCovered(false); errands.refresh(); }
     if (previous !== 'battle') return;
     writeSave(game);
     errands.refresh();
