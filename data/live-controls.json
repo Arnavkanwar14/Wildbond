@@ -1,0 +1,4 @@
+{
+  "_comment": "The apprentice's actions in the live fight (src/battle/live/controls.js). knockdown.seconds: how long a foe zone that lands on him keeps him down.",
+  "knockdown": { "seconds": 1 }
+}

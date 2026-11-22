@@ -11,11 +11,17 @@ const J = (p) => JSON.parse(fs.readFileSync(new URL(`../data/${p}`, import.meta.
 const roster = new Roster({ designs: { ...J('creatures.json').species, ...J('creatures-wild.json').species }, stats: J('species-stats.json'), moves: J('moves.json'), types: J('types.json'), progression: J('progression.json'), evolution: J('evolution.json') });
 const rules = J('battle.json');
 const live = J('live.json');
+// The module data (src/battle/live/*.js); TEMPERAMENT picks the foe's brain (live-foes.json archetypes), FOE its species.
+const mods = { foes: J('live-foes.json'), moves: J('live-moves.json'), controls: J('live-controls.json') };
+const TEMPERAMENT = process.env.TEMPERAMENT ?? null;
+const FOE = process.env.FOE ?? live.foe;
 const FIGHTS = +(process.env.FIGHTS ?? 400);
 const DT = 1 / 60;
 const MAX_T = 240;
 
 function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// What a player sees of the foe: its most urgent zone on your creature (any brain, any shape).
+const threatView = (F) => { const z = F.threat(); return z ? { state: 'windup', start: z.start, impact: z.impact, locked: z.locked, ring: { x: z.x, z: z.z, r: z.r } } : { state: 'none' }; };
 const gauss = (rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
 
 /**
@@ -29,6 +35,9 @@ const gauss = (rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.P
 // Seconds from the ring locking (bright, with a tick) to the first step: walking before the lock
 // does nothing, the ring follows the creature.
 const LOCK_REACT = { human: 0.33, spread: 0.26, average: 0.3, expert: 0.2 };
+// A real key reaches the fight late: a frame, then the apprentice accelerating past walkFrom.
+// Measured with scripts/checks/live-step-probe.mjs at ~0.1 s; 0.08 assumes a 60 fps screen.
+const INPUT_LAG = 0.08;
 function makeHuman(rng, strafe = false) {
   const me = { x: 0, z: 0 };
   let seen = -1, plan = null, nextCmd = 0, ang = 0;
@@ -37,7 +46,7 @@ function makeHuman(rng, strafe = false) {
     me, rings: [],
     decide(F) {
       const out = { command: null, parryAt: null, apprentice: me, decision: false };
-      const ai = F.foe.ai, t = F.time;
+      const ai = threatView(F), t = F.time;
       if (strafe) { step(1, F); }
       else {
         if (ai.state === 'windup' && ai.start !== seen && t > ai.start + 0.35) {
@@ -46,7 +55,7 @@ function makeHuman(rng, strafe = false) {
           this.rings.push({ answer: plan.k, phase: F.ally.act?.phase ?? 'heel', telegraph: +(ai.impact - ai.start).toFixed(2), r: ai.ring.r, ring: { ...ai.ring } });
           out.decision = plan.k !== 'ignore';
         }
-        if (plan?.k === 'walk') { if (ai.locked && plan.lockAt === undefined) plan.lockAt = t; if (t >= plan.until) plan = null; else if (plan.lockAt !== undefined && t >= plan.lockAt + plan.react) step(plan.dir, F); }
+        if (plan?.k === 'walk') { if (ai.locked && plan.lockAt === undefined) plan.lockAt = t; if (t >= plan.until) plan = null; else if (plan.lockAt !== undefined && t >= plan.lockAt + plan.react + INPUT_LAG) step(plan.dir, F); }
         if (plan?.k === 'parry' && t >= plan.at) { out.parryAt = t; plan = null; }
       }
       if (t >= nextCmd && !F.ally.act) {
@@ -78,7 +87,7 @@ function makeBot(kind, rng) {
     decide(fight) {
       const out = { command: null, parryAt: null, apprentice: me, decision: false };
       const v = fight.view();
-      const ai = fight.foe.ai;
+      const ai = threatView(fight);
       const t = fight.time;
       if (P.walkaway) { const away = { x: me.x - fight.foe.at.x, z: me.z - fight.foe.at.z }; const l = Math.hypot(away.x, away.z) || 1; me.x += (away.x / l) * 3.6 * DT; me.z += (away.z / l) * 3.6 * DT; if (t < DT * 1.5) out.decision = true; return out; }
       // A new ring: choose an answer once, after a reaction delay.
@@ -96,7 +105,7 @@ function makeBot(kind, rng) {
       if (ai.state !== 'windup') plan = plan?.kind === 'dodge' ? plan : null;
       if (plan?.kind === 'parry' && t >= plan.pressAt) { out.parryAt = t; plan = { kind: 'done' }; }
       if (plan?.kind === 'dodge' && ai.locked && plan.lockAt === undefined) plan.lockAt = t;
-      if (plan?.kind === 'dodge' && (ai.state !== 'windup' || (plan.lockAt !== undefined && t >= plan.lockAt + LOCK_REACT[kind]))) {
+      if (plan?.kind === 'dodge' && (ai.state !== 'windup' || (plan.lockAt !== undefined && t >= plan.lockAt + LOCK_REACT[kind] + INPUT_LAG))) {
         const dx = plan.to.x - me.x, dz = plan.to.z - me.z; const l = Math.hypot(dx, dz);
         if (l < 0.2 || (ai.state !== 'windup' && rng() < 0.02)) plan = null;
         else { me.x += (dx / l) * Math.min(l, 3.6 * DT); me.z += (dz / l) * Math.min(l, 3.6 * DT); }
@@ -124,8 +133,8 @@ function makeBot(kind, rng) {
 function fight(starter, kind, seed) {
   const rng = mulberry(seed);
   const ally = roster.create(starter, live.allyLevel);
-  const foe = roster.create(live.foe, live.foeLevel);
-  const F = new LiveFight({ roster, rules, live, ally, foe, allyAt: { x: 1.4, z: 0 }, foeAt: { x: live.spawnAhead, z: 0 }, rng });
+  const foe = roster.create(FOE, live.foeLevel);
+  const F = new LiveFight({ roster, rules, live, ...mods, ally, foe, temperament: TEMPERAMENT, allyAt: { x: 1.4, z: 0 }, foeAt: { x: live.spawnAhead, z: 0 }, apprenticeAt: { x: 0, z: 0 }, rng });
   const bot = makeBot(kind, mulberry(seed * 31 + 1));
   const decisions = [];
   let parries = 0, perfect = 0, dodged = 0, rings = 0, hitsTaken = 0; const hitAmounts = [];
@@ -146,7 +155,7 @@ function fight(starter, kind, seed) {
 const med = (a) => { if (!a.length) return null; const s = [...a].sort((p, q) => p - q); return s[s.length >> 1]; };
 const pct = (n, d) => `${Math.round((100 * n) / Math.max(1, d))}%`;
 const seed0 = +(process.env.SEED ?? 7);
-console.log(`Live trial: Lv ${live.allyLevel} starter vs Lv ${live.foeLevel} ${live.foe}, ${FIGHTS} fights per row, hpScale ${JSON.stringify(live.hpScale)}`);
+console.log(`Live trial: Lv ${live.allyLevel} starter vs Lv ${live.foeLevel} ${FOE} (temperament ${TEMPERAMENT ?? "none: basic brain"}), ${FIGHTS} fights per row, hpScale ${JSON.stringify(live.hpScale)}`);
 console.log('starter    bot       win   lose  fled  timeout  median s  gap s  rings  dodged  parried(perfect)');
 const table = {};
 const ringTables = {};

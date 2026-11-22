@@ -100,9 +100,10 @@
     "queue": true,
     "heelAngle": -70,
     "reachSlack": 0.6,
-    "_lock": "While a foe ring is locked the creature holds still unless the apprentice walks (faster than walkFrom m/s); then it breaks off any move and dashes the way he walks at breakSpeed. Only a step that starts after the lock counts (walking through the lock he must stop and step again), so walking non-stop dodges nothing.",
+    "_lock": "While a foe ring is locked the creature holds still unless the apprentice walks (faster than walkFrom m/s); then it breaks off any move and LEAPS leapDistance m the way he stepped at leapSpeed, finishing the leap whatever the keys do (a real key reaches the fight ~0.1 s late). One leap per locked zone; only a step that starts after the lock counts (walking through the lock he must stop and step again), so walking non-stop dodges nothing.",
     "walkFrom": 1.5,
-    "breakSpeed": 7
+    "leapDistance": 3,
+    "leapSpeed": 12
   },
   "foeAi": {
     "_comment": "Bramblehog, territorial: closes to a move's range, winds up for `telegraph` s with a ring on the ground at its target, lands, recovers, rests. A perfect parry staggers it. damage multiplies its hits: in real time the player acts more often than the foe, so its hits must count more. The ring follows its target until lockBefore s before the impact. After a contact move (range under contactBelow) it steps back stepBack m.",

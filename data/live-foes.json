@@ -1,0 +1,5 @@
+{
+  "_comment": "Foe brains for the live fight (src/battle/live/foes.js) and your creature's will (will.js). archetypes maps a temperament to a brain name; unmapped temperaments play the original basic brain.",
+  "archetypes": {},
+  "will": {}
+}

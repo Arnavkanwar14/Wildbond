@@ -5,6 +5,9 @@
 // party, the save, XP or bond.
 import * as THREE from 'three/webgpu';
 import live from '../../data/live.json';
+import liveFoes from '../../data/live-foes.json';
+import liveMoves from '../../data/live-moves.json';
+import liveControls from '../../data/live-controls.json';
 import beh from '../../data/behaviour.json';
 import { LiveFight } from './live.js';
 import { roster, rules, stage } from './data.js';
@@ -63,7 +66,9 @@ export class LiveMode {
     creature.group.scale.setScalar(foeScale);
     const foe = roster.create(creature.speciesId, live.foeLevel);
     const cp = g.companion.position;
-    this.fight = new LiveFight({ roster, rules, live, ally, foe, allyAt: { x: cp.x, z: cp.z }, foeAt: { x: creature.position.x, z: creature.position.z },
+    const pp = g.player.position;
+    this.fight = new LiveFight({ roster, rules, live, foes: liveFoes, moves: liveMoves, controls: liveControls, ally, foe, temperament: creature.temperament ?? null,
+      allyAt: { x: cp.x, z: cp.z }, foeAt: { x: creature.position.x, z: creature.position.z }, apprenticeAt: { x: pp.x, z: pp.z },
       // Body radii from the meshes, so a big body reaches from further out and the two never overlap.
       radii: { ally: this.radius(g.companion.built, 1), foe: this.radius(creature.built, foeScale) } });
     this.prev = { ally: { ...this.fight.ally.at }, foe: { ...this.fight.foe.at } };
@@ -168,7 +173,8 @@ export class LiveMode {
       else if (e.grade === 'resonant') { this.sfx('guard'); this.parryText('Parried'); }
       else this.sfx(e.crit ? 'crit' : e.multiplier > 1 ? 'strong' : e.multiplier < 1 ? 'weak' : 'hit');
     } else if (e.type === 'counter') { this.clip('foe', 'hit'); this.vfx.flashAt(this.creature.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), live.ringColors.window, live.anim.counterFlash); }
-    else if (e.type === 'dodged') { this.parryText('Out of reach'); this.sfx('whoosh'); }
+    else if (e.type === 'dodged') this.parryText('Out of reach');
+    else if (e.type === 'leap') this.sfx('whoosh');
     else if (e.type === 'miss') this.msg(`${F.ally.name} could not reach.`);
     else if (e.type === 'support') { this.sfx('status'); this.vfx.burst(this.game.companion.built.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), 'neutral', live.anim.supportBurst); }
     else if (e.type === 'stagger') this.msg(`${F.foe.name} reels - strike now!`);

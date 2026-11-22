@@ -25,7 +25,7 @@ export default async function (page) {
   // Fight 1: a scripted player that commands and parries.
   await page.eval(`(() => { const g = window.wildbond; const L = g.live;
     L.autoCommand = (F) => { if (F.ally.act) return null; const i = F.view().moves.findIndex((m) => m.cool <= 0); return i >= 0 ? i : null; };
-    L.autoParry = (F) => { const ai = F.foe.ai; return ai.state === 'windup' && ai.pressed === null && F.time >= ai.impact - 0.05 ? F.time : null; };
+    L.autoParry = (F) => { const z = F.threat(); return z && z.parryable && z.pressed === null && F.time >= z.impact - 0.05 ? F.time : null; };
     return g.debugLive(); })()`);
   await page.waitFor(`window.wildbond.modes.name === 'live'`, 20000);
   await sleep(1200); await shot('1-start');
@@ -57,9 +57,9 @@ export default async function (page) {
   await page.eval(`(() => { const g = window.wildbond; g.live.autoCommand = null; g.live.autoParry = null; })()`);
   await tap('KeyB'); await page.waitFor(`window.wildbond.modes.name === 'live'`, 10000);
   await sleep(300); await tap('Digit1');
-  await page.waitFor(`window.wildbond.live.fight.foe.ai.state === 'windup' || window.wildbond.live.fight.over`, 20000);
+  await page.waitFor(`window.wildbond.live.fight.threat() || window.wildbond.live.fight.over`, 20000);
   const keys = await page.eval(`(async () => { const g = window.wildbond; const F = g.live.fight; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    while (F.foe.ai.state === 'windup' && F.foe.ai.impact - F.time > 0.06) await wait(5);
+    while (F.threat() && F.threat().impact - F.time > 0.06) await wait(5);
     const y0 = g.player.position.y; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' })), 60);
     let rise = 0; for (let i = 0; i < 30; i += 1) { await wait(20); rise = Math.max(rise, g.player.position.y - y0); }
     await wait(400); return { log: [...new Set(g.live.log)], parryPressed: g.live.log.includes('parry-press'), commanded: g.live.log.includes('command'), rise: +rise.toFixed(2) }; })()`, 30000);

@@ -1,0 +1,3 @@
+{
+  "_comment": "The live fight's framing camera (src/battle/live/framing.js). Empty: liveMode keeps its original framing (live.json camera)."
+}

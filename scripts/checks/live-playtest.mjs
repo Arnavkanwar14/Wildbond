@@ -19,8 +19,8 @@ export default async function (page) {
   await page.eval(`(() => { const g = window.wildbond; const R = window.__rec = { frames: [], done: false, decisions: [], rings: [], foeHits: [] };
     // Every foe outcome, with where the creature stood and how late the press was.
     const present = g.live.present.bind(g.live);
-    g.live.present = (e) => { const F = g.live.fight; if (e.side === 'foe' && (e.type === 'hit' || e.type === 'dodged')) { const last = R.rings[R.rings.length - 1]; const ai = F.foe.ai;
-      R.foeHits.push({ t: +F.time.toFixed(2), type: e.type, grade: e.grade ?? null, amount: e.amount ?? 0, matched: !!last && last.start === +ai.start.toFixed(2), answer: last && last.start === +ai.start.toFixed(2) ? last.answer : 'unseen', pressedOff: ai.pressed === null ? null : +(ai.pressed - ai.impact).toFixed(3), dist: +Math.hypot(F.ally.at.x - ai.ring.x, F.ally.at.z - ai.ring.z).toFixed(2), r: ai.ring.r }); }
+    g.live.present = (e) => { const F = g.live.fight; if (e.side === 'foe' && (e.type === 'hit' || e.type === 'dodged')) { const last = R.rings[R.rings.length - 1]; const ai = R.lastZone ?? {};
+      R.foeHits.push({ t: +F.time.toFixed(2), type: e.type, grade: e.grade ?? null, amount: e.amount ?? 0, matched: !!last && last.start === +ai.start.toFixed(2), answer: last && last.start === +ai.start.toFixed(2) ? last.answer : 'unseen', pressedOff: ai.pressed == null ? null : +(ai.pressed - ai.impact).toFixed(3), dist: +Math.hypot(F.ally.at.x - ai.x, F.ally.at.z - ai.z).toFixed(2), r: ai.r }); }
       return present(e); };
     const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }));
     const tap = (code, ms = 70) => { key(code, true); setTimeout(() => key(code, false), ms); };
@@ -30,7 +30,9 @@ export default async function (page) {
     const ndc = (v, up = 0) => { const q = v.clone(); q.y += up; q.project(g.gfx.camera); return q; };
     const tick = () => {
       const L = g.live; if (!L.fight) return setTimeout(tick, 50);
-      const F = L.fight, ai = F.foe.ai, t = F.time;
+      const F = L.fight, t = F.time; const z = F.threat(); if (z) R.lastZone = z;
+      // What a player sees: the most urgent zone on the creature, whatever the foe brain or shape.
+      const ai = z ? { state: 'windup', start: z.start, impact: z.impact, locked: z.locked, ring: { x: z.x, z: z.z, r: z.r } } : { state: 'none' };
       if (F.over) { hold(null); R.done = true; R.result = F.over; R.seconds = F.time; return; }
       // React to a new ring after ~0.35 s: 45% walk out (step sideways 0.2-0.46 s after the ring LOCKS), 40% parry, 15% ignore.
       if (ai.state === 'windup' && ai.start !== seen && t > ai.start + 0.35) {
@@ -56,7 +58,7 @@ export default async function (page) {
       const v = F.view();
       R.frames.push({ t: +F.time.toFixed(2), ally: A, foe: Fo, allyCovered: covered(A) && a.position.distanceTo(cam.position) > p.distanceTo(cam.position), foeCovered: covered(Fo) && f.position.distanceTo(cam.position) > p.distanceTo(cam.position),
         ring: v.ring ? { left: +v.ring.left.toFixed(2) } : null, ready: v.moves.filter((m) => m.cool <= 0).length, acting: !!F.ally.act, hp: [v.ally.hp, v.ally.maxHp, v.foe.hp, v.foe.maxHp],
-        gap: +Math.hypot(F.ally.at.x - F.foe.at.x, F.ally.at.z - F.foe.at.z).toFixed(1), foeState: F.foe.ai.state, allyPhase: F.ally.act?.phase ?? 'heel' });
+        gap: +Math.hypot(F.ally.at.x - F.foe.at.x, F.ally.at.z - F.foe.at.z).toFixed(1), foeState: F.threat() ? 'windup' : F.foe.ai.state, allyPhase: F.ally.act?.phase ?? 'heel' });
       setTimeout(rec, 100); };
     g.live.autoCommand = null; g.live.autoParry = null; tap('KeyB'); setTimeout(tick, 100); setTimeout(rec, 200);
   })()`);

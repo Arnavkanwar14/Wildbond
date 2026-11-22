@@ -1,0 +1,4 @@
+{
+  "_comment": "How your creature's moves play in the live fight (src/battle/live/moves.js). behaviours maps a style name (live.json styles) to a behaviour; unmapped styles play the original basic behaviour.",
+  "behaviours": {}
+}
