@@ -82,8 +82,10 @@ export class LiveFight {
   /** A style's range between these two bodies' centres. */
   reach(st) { return st.range + this.ally.rad + this.foe.rad - 2 * this.L.bodyRadius; }
 
-  /** Pushes the creature out of the foe's body (the foe is the heavier one). */
+  /** Pushes the creature out of the foe's body (the foe is the heavier one). A fighter with
+   * `ghost` set (a lunge passing through, a charge) is left alone that step. */
   separate() {
+    if (this.ally.ghost || this.foe.ghost) return;
     const a = this.ally.at, f = this.foe.at, min = this.ally.rad + this.foe.rad, d = dist(a, f);
     if (d >= min) return;
     const ux = d > 1e-4 ? (a.x - f.x) / d : 1, uz = d > 1e-4 ? (a.z - f.z) / d : 0;
@@ -103,7 +105,7 @@ export class LiveFight {
   view() {
     const a = this.ally;
     const t = this.threat();
-    const zv = (z) => ({ id: z.id, owner: z.owner, type: z.move?.type ?? null, shape: z.shape, x: z.x, z: z.z, r: z.r, dir: z.dir, angle: z.angle, length: z.length, width: z.width, locked: !!z.locked, left: z.impact - this.time, of: z.impact - z.start, parryable: !!z.parryable, targets: z.targets });
+    const zv = (z) => ({ id: z.id, owner: z.owner, type: z.move?.type ?? null, shape: z.shape, x: z.x, z: z.z, r: z.r, dir: z.dir, angle: z.angle, length: z.length, width: z.width, locked: !!z.locked, left: z.impact - this.time, of: z.impact - z.start, parryable: !!z.parryable, targets: z.targets, surge: !!z.surge });
     return {
       ally: { name: a.name, hp: a.hp, maxHp: a.maxHp }, foe: { name: this.foe.name, hp: this.foe.hp, maxHp: this.foe.maxHp },
       moves: a.kit.map((id, i) => { const mv = this.move(id); return { id, name: mv.name, type: mv.type, cool: a.cool[i], of: this.cooldown(mv), queued: this.queued === i, acting: a.act?.slot === i }; }),
@@ -327,7 +329,11 @@ export class LiveFight {
       const off = Math.abs(at - z.impact);
       if (off < bestOff) { best = { zone: z }; bestOff = off; }
     }
-    for (const w of this.windows) {
+    // A press that would land a parry is the parry's, even when a landing of your own is nearer in
+    // time: losing a defensive press to Resonance costs far more than missing a bonus.
+    const R = this.L.parry.resonant;
+    const parries = best && at - best.zone.impact >= R[0] && at - best.zone.impact <= R[1];
+    for (const w of parries ? [] : this.windows) {
       if (w.done || at - w.at < (w.earliest ?? E)) continue;
       const off = Math.abs(at - w.at);
       if (off < bestOff) { best = { window: w }; bestOff = off; }

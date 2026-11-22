@@ -31,6 +31,8 @@ const CSS = `
 .lv-msg{max-width:640px;text-align:center;padding:5px 10px;border-radius:6px;background:#141c1a99}
 .lv-parry{font-size:22px;letter-spacing:.06em;color:#ffe08a;min-height:26px}
 .lv-over{position:fixed;transform:translate(-50%,-100%);pointer-events:none;font:600 12px/1.2 system-ui,sans-serif;color:#f4efe2;text-shadow:0 1px 2px #000a;text-align:center;z-index:4}
+.lv-bond{width:220px;height:5px;margin-top:4px;border-radius:3px;background:#0008;overflow:hidden}.lv-bond i{display:block;height:100%;width:0;background:#e7c46a;transition:width .15s}
+.lv-bond.full{box-shadow:0 0 8px #ffe08a}.lv-bond.full i{background:#ffe08a}
 .lv-over[hidden]{display:none}.lv-over .lv-hp{width:110px;height:6px;margin-top:3px}.lv-over .lv-hp i{background:#e0805e}
 `;
 
@@ -45,7 +47,7 @@ export class LiveMode {
     this.el = document.createElement('div');
     this.el.className = 'lv';
     this.el.hidden = true;
-    this.el.innerHTML = `<div class="lv-parry"></div><div class="lv-bars"><div class="lv-bar lv-ally"><b></b><div class="lv-hp"><i></i></div></div><div class="lv-bar lv-foe"><b></b><div class="lv-hp"><i></i></div></div></div><div class="lv-moves"></div><div class="lv-msg"></div>`;
+    this.el.innerHTML = `<div class="lv-parry"></div><div class="lv-bars"><div class="lv-bar lv-ally"><b></b><div class="lv-hp"><i></i></div><div class="lv-bond"><i></i></div></div><div class="lv-bar lv-foe"><b></b><div class="lv-hp"><i></i></div></div></div><div class="lv-moves"></div><div class="lv-msg"></div>`;
     document.getElementById('ui').appendChild(this.el);
     // The foe's HP over its head, and floating damage (battle.css .bt-float classes).
     this.over = document.createElement('div');
@@ -108,7 +110,7 @@ export class LiveMode {
     const c = this.creature;
     const result = this.fight.over ?? 'fled';
     c.group.scale.setScalar(1);
-    if (result === 'win') g.wild.remove(c);
+    if (result === 'win' || result === 'sealed') g.wild.remove(c);
     else { c.engaged = false; c.cooldown = beh.engageCooldown; c.aware = false; c.noticed = 0; c.set('wander'); }
     // A held faint (or a half-blended hit) would stay on the companion's animator: rebuild it, as the turn battle's exit does.
     g.companion.setSpecies(g.party[0].speciesId);
@@ -150,7 +152,8 @@ export class LiveMode {
     // The press's own event time, on the fight's clock: frame rate never moves the parry window.
     const parryAt = at === null ? null : F.time + dt - (Math.max(0, performance.now() - at) / 1000) * scale;
     const p = g.player.position;
-    const events = F.step(dt, { apprentice: { x: p.x, z: p.z }, command: this.autoCommand?.(F) ?? command, parryAt: this.autoParry?.(F) ?? parryAt });
+    const surge = this.autoSurge?.(F) ?? (inp.pressed('surge') ? F.time : null);
+    const events = F.step(dt, { apprentice: this.autoApprentice?.(F) ?? { x: p.x, z: p.z }, command: this.autoCommand?.(F) ?? command, parryAt: this.autoParry?.(F) ?? parryAt, surge });
     for (const e of events) this.present(e);
     this.frame(dt);
     this.stage(dt);
@@ -177,11 +180,25 @@ export class LiveMode {
     const F = this.fight;
     this.log.push(e.type);
     const side = (s) => (s === 'ally' ? this.game.companion : this.creature);
+    const v = { foe: F.foe.name, ally: F.ally.name };
     if (e.type === 'command') this.sfx('confirm');
     else if (e.type === 'cooling') this.msg(fill(H.cooling, { move: e.name }));
     else if (e.type === 'windup' && e.side === 'ally') this.attack('ally', e.impactIn);
     else if (e.type === 'windup' && e.side === 'foe') { this.attack('foe', e.impactIn); this.msg(`${F.foe.name} readies ${e.name}!`); this.sfx('countTick'); }
-    else if (e.type === 'lock') this.sfx('countGo');
+    else if (e.type === 'lock' && e.side === 'foe') this.sfx('countGo');
+    else if (e.type === 'launch') this.sfx('whoosh');
+    else if (e.type === 'bark') { this.msg(fill(H.bark, v)); this.sfx('countTick'); this.clip('ally', 'attack'); }
+    else if (e.type === 'enrage') { this.msg(fill(H.enrage, v)); this.sfx('strong'); }
+    else if (e.type === 'guard') { this.msg(fill(H.guard, v)); this.sfx('guard'); }
+    else if (e.type === 'flee') this.msg(fill(H.flee, v));
+    else if (e.type === 'read') this.msg(fill(H.read, v));
+    else if (e.type === 'resonance') { this.parryText(H.resonance[e.grade] ?? ''); this.sfx(e.grade === 'perfect' ? 'guardPerfect' : 'tick'); }
+    else if (e.type === 'bond' && e.full && e.why !== 'refund') { this.msg(fill(H.bondFull, v)); this.sfx('status'); }
+    else if (e.type === 'surge') { this.msg(fill(H.surge, { ...v, move: e.name })); this.sfx('crit'); this.vfx.burst(this.game.companion.built.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), e.moveType, live.anim.supportBurst); }
+    else if (e.type === 'surge-empty') this.msg(H.surgeEmpty);
+    else if (e.type === 'chain') this.parryText(fill(H.chain, { n: e.n }));
+    else if (e.type === 'knockdown') { this.msg(H.knockdown); this.sfx('hit'); }
+    else if (e.type === 'fizzle') this.msg(fill(H.fizzle, v));
     else if (e.type === 'parry-press') this.sfx(e.early ? 'early' : 'tick');
     else if (e.type === 'hit') {
       const to = e.side === 'ally' ? 'foe' : 'ally';
@@ -190,7 +207,7 @@ export class LiveMode {
       const mv = roster.move(e.id);
       this.vfx.signature(target.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), target, mv.type, from, e.crit ? live.anim.critStrength : 1);
       this.clip(to, 'hit');
-      this.floater(to, e.amount, to === 'ally' ? 'g-brace' : e.crit ? 'g-perfect' : '', e.grade === 'perfect' ? 'Parried' : e.grade === 'resonant' ? 'Guarded' : e.crit ? 'Critical' : e.multiplier > 1 ? 'Super effective' : e.multiplier < 1 ? 'Resisted' : '');
+      this.floater(to, e.amount, to === 'ally' ? 'g-brace' : e.crit ? 'g-perfect' : '', e.grade === 'perfect' ? 'Parried' : e.grade === 'resonant' ? 'Guarded' : e.bonus ? 'Resonance' : e.crit ? 'Critical' : e.multiplier > 1 ? 'Super effective' : e.multiplier < 1 ? 'Resisted' : '');
       this.stop = Math.max(this.stop, to === 'ally' ? live.feel.hitStop.taken : e.crit ? live.feel.hitStop.crit : live.feel.hitStop.plain);
       if (e.grade === 'perfect') { this.sfx('guardPerfect'); this.parryText('PERFECT PARRY'); }
       else if (e.grade === 'resonant') { this.sfx('guard'); this.parryText('Parried'); }
@@ -202,9 +219,8 @@ export class LiveMode {
     else if (e.type === 'support') { this.sfx('status'); this.vfx.burst(this.game.companion.built.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), 'neutral', live.anim.supportBurst); }
     else if (e.type === 'stagger') this.msg(`${F.foe.name} reels - strike now!`);
     else if (e.type === 'end') {
-      const v = { foe: F.foe.name, ally: F.ally.name };
-      this.msg(fill(H[e.result], v));
-      this.sfx(e.result === 'win' ? 'win' : e.result === 'lose' ? 'lose' : 'flee');
+      this.msg(fill(H[e.result] ?? H.fled, v));
+      this.sfx(e.result === 'win' || e.result === 'sealed' ? 'win' : e.result === 'lose' ? 'lose' : 'flee');
       if (e.result === 'win') this.clip('foe', 'faint', true);
       if (e.result === 'lose') this.clip('ally', 'faint', true);
       this.zoneFx.hide();
@@ -298,6 +314,9 @@ export class LiveMode {
     // HUD.
     this.el.querySelector('.lv-ally i').style.width = `${(100 * v.ally.hp) / v.ally.maxHp}%`;
     this.el.querySelector('.lv-foe i').style.width = `${(100 * v.foe.hp) / v.foe.maxHp}%`;
+    const bond = this.el.querySelector('.lv-bond');
+    bond.classList.toggle('full', v.bond >= v.bondMax);
+    bond.querySelector('i').style.width = `${(100 * v.bond) / v.bondMax}%`;
     const oh = F.over ? null : this.screen(this.head('foe', live.feel.overHead));
     this.over.hidden = !oh;
     if (oh) { this.over.style.left = `${oh.x.toFixed(0)}px`; this.over.style.top = `${oh.y.toFixed(0)}px`; this.over.querySelector('i').style.width = `${(100 * v.foe.hp) / v.foe.maxHp}%`; }

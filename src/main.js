@@ -418,10 +418,13 @@ async function boot() {
     update: (dt) => live.update(dt),
     render(alpha, frameDt) { player.render(alpha, frameDt, sky.isNight); },
   });
-  game.debugLive = (speciesId = liveCfg.foe) => {
+  // B cycles live.json spawnCycle (one foe per archetype); a check passes species + temperament itself.
+  let spawnNext = 0;
+  game.debugLive = (speciesId, temperament) => {
+    if (!speciesId) { const c = liveCfg.spawnCycle[spawnNext++ % liveCfg.spawnCycle.length]; speciesId = c.species; temperament = c.temperament; }
     const f = player.facing;
     const at = player.position.clone().add(new THREE.Vector3(Math.sin(f), 0, Math.cos(f)).multiplyScalar(liveCfg.spawnAhead));
-    const creature = wild.spawnAt(speciesId, liveCfg.foeLevel, at);
+    const creature = wild.spawnAt(speciesId, liveCfg.foeLevel, at, temperament ?? 'docile');
     creature.engaged = true;
     return modes.set('live', { creature });
   };

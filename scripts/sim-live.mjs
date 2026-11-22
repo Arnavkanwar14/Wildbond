@@ -21,7 +21,9 @@ const MAX_T = 240;
 
 function mulberry(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // What a player sees of the foe: its most urgent zone on your creature (any brain, any shape).
-const threatView = (F) => { const z = F.threat(); return z ? { state: 'windup', start: z.start, impact: z.impact, locked: z.locked, ring: { x: z.x, z: z.z, r: z.r } } : { state: 'none' }; };
+const threatView = (F) => { const z = F.threat(); return z ? { state: 'windup', start: z.start, impact: z.impact, locked: z.locked, ring: { x: z.x, z: z.z, r: z.r }, shape: z.shape, dir: z.dir, width: z.width, parryable: !!z.parryable } : { state: 'none' }; };
+// Out of a lane or a bolt's line: step across it (perpendicular to its aim), not away from its anchor (the foe).
+const acrossLane = (ai) => ai.shape === 'strip' || ai.shape === 'bolt';
 const gauss = (rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.PI * rng());
 
 /**
@@ -50,8 +52,9 @@ function makeHuman(rng, strafe = false) {
       if (strafe) { step(1, F); }
       else {
         if (ai.state === 'windup' && ai.start !== seen && t > ai.start + 0.35) {
-          seen = ai.start; const r = rng();
-          plan = r < 0.45 ? { k: 'walk', until: ai.impact + 0.2, dir: rng() < 0.5 ? 1 : -1, react: LOCK_REACT.human + (rng() - 0.5) * LOCK_REACT.spread } : r < 0.85 ? { k: 'parry', at: ai.impact - 0.05 + (rng() - 0.5) * 0.18 } : { k: 'ignore' };
+          seen = ai.start; const r = rng(); let r_walk = false;
+          if (r >= 0.45 && r < 0.85 && !ai.parryable) r_walk = true;
+          plan = r < 0.45 || r_walk ? { k: 'walk', until: ai.impact + 0.2, dir: rng() < 0.5 ? 1 : -1, react: LOCK_REACT.human + (rng() - 0.5) * LOCK_REACT.spread } : r < 0.85 ? { k: 'parry', at: ai.impact - 0.05 + (rng() - 0.5) * 0.18 } : { k: 'ignore' };
           this.rings.push({ answer: plan.k, phase: F.ally.act?.phase ?? 'heel', telegraph: +(ai.impact - ai.start).toFixed(2), r: ai.ring.r, ring: { ...ai.ring } });
           out.decision = plan.k !== 'ignore';
         }
@@ -94,11 +97,13 @@ function makeBot(kind, rng) {
       if (ai.state === 'windup' && ai.start !== lastRingStart && t >= ai.start + (P.react ?? 0)) {
         lastRingStart = ai.start;
         const r = rng();
-        if (P.parry && r < P.parry) plan = { kind: 'parry', pressAt: ai.impact - 0.05 + gauss(rng) * P.err };
-        else if (P.dodge && r < P.parry + P.dodge) {
+        if (P.parry && r < P.parry && ai.parryable) plan = { kind: 'parry', pressAt: ai.impact - 0.05 + gauss(rng) * P.err };
+        else if (P.dodge && (r < P.parry + P.dodge || (r < P.parry && !ai.parryable))) {
+          if (acrossLane(ai)) { const ux = Math.cos(ai.dir), uz = -Math.sin(ai.dir), side = (me.x - ai.ring.x) * ux + (me.z - ai.ring.z) * uz >= 0 ? 1 : -1, d = (ai.width ?? 2 * ai.ring.r) / 2 + 2.2; plan = { kind: 'dodge', to: { x: me.x + ux * side * d, z: me.z + uz * side * d } }; } else {
           // Step sideways out of the ring: the creature heels after you.
           const ring = ai.ring; const dx = me.x - ring.x, dz = me.z - ring.z; const l = Math.hypot(dx, dz) || 1;
           plan = { kind: 'dodge', to: { x: ring.x + (dx / l) * (ring.r + 2.2) - (dz / l) * 1.5, z: ring.z + (dz / l) * (ring.r + 2.2) + (dx / l) * 1.5 } };
+          }
         } else plan = { kind: 'take' };
         if (plan.kind !== 'take') out.decision = true;
       }
@@ -143,7 +148,7 @@ function fight(starter, kind, seed) {
     if (inp.decision) decisions.push(F.time);
     for (const e of F.step(DT, inp)) {
       if (e.type === 'windup' && e.side === 'foe') rings += 1;
-      if (e.type === 'dodged') dodged += 1;
+      if (e.type === 'dodged' && e.side === 'foe') dodged += 1;
       if (bot.rings && e.side === 'foe' && (e.type === 'hit' || e.type === 'dodged')) { const last = bot.rings[bot.rings.length - 1]; if (last && last.out === undefined) { last.out = e.type === 'dodged' ? 'dodged' : e.grade ?? 'hit'; last.dist = +Math.hypot(F.ally.at.x - last.ring.x, F.ally.at.z - last.ring.z).toFixed(2); } }
       if (e.type === 'hit' && e.side === 'foe') { hitsTaken += 1; if (!e.grade) hitAmounts.push(e.amount / e.maxHp); if (e.grade === 'perfect' || e.grade === 'resonant') parries += 1; if (e.grade === 'perfect') perfect += 1; }
     }
@@ -156,7 +161,7 @@ const med = (a) => { if (!a.length) return null; const s = [...a].sort((p, q) =>
 const pct = (n, d) => `${Math.round((100 * n) / Math.max(1, d))}%`;
 const seed0 = +(process.env.SEED ?? 7);
 console.log(`Live trial: Lv ${live.allyLevel} starter vs Lv ${live.foeLevel} ${FOE} (temperament ${TEMPERAMENT ?? "none: basic brain"}), ${FIGHTS} fights per row, hpScale ${JSON.stringify(live.hpScale)}`);
-console.log('starter    bot       win   lose  fled  timeout  median s  gap s  rings  dodged  parried(perfect)');
+console.log('starter    bot       win   lose  fled  escaped  timeout  median s  gap s  rings  dodged  parried(perfect)');
 const table = {};
 const ringTables = {};
 const hitShare = {};
@@ -169,7 +174,7 @@ for (const starter of ['cinderlet', 'tuskit', 'zephling']) {
     table[`${starter}/${kind}`] = row;
     if (kind === 'none') { const a = R.flatMap((x) => x.hitAmounts); hitShare[starter] = a.reduce((p, q) => p + q, 0) / Math.max(1, a.length); }
     if (kind === 'human') { const L = R.flatMap((x) => x.ringLog).filter((x) => x.out); const by = {}; for (const x of L) { const k = `${x.answer}/${x.phase}`; by[k] ??= { n: 0, out: {} }; by[k].n += 1; by[k].out[x.out] = (by[k].out[x.out] ?? 0) + 1; } ringTables[starter] = by; }
-    console.log(`${starter.padEnd(10)} ${kind.padEnd(9)} ${pct(n('win'), FIGHTS).padStart(4)} ${pct(n('lose'), FIGHTS).padStart(5)} ${pct(n('fled'), FIGHTS).padStart(5)} ${pct(n('timeout'), FIGHTS).padStart(7)}  ${row.time.toFixed(1).padStart(8)}  ${(row.gap ?? 0).toFixed(2).padStart(5)}  ${String(rings).padStart(5)}  ${pct(R.reduce((s, x) => s + x.dodged, 0), rings).padStart(6)}  ${pct(R.reduce((s, x) => s + x.parries, 0), rings)}(${pct(R.reduce((s, x) => s + x.perfect, 0), rings)})`);
+    console.log(`${starter.padEnd(10)} ${kind.padEnd(9)} ${pct(n('win'), FIGHTS).padStart(4)} ${pct(n('lose'), FIGHTS).padStart(5)} ${pct(n('fled'), FIGHTS).padStart(5)} ${pct(n('escaped'), FIGHTS).padStart(8)} ${pct(n('timeout'), FIGHTS).padStart(7)}  ${row.time.toFixed(1).padStart(8)}  ${(row.gap ?? 0).toFixed(2).padStart(5)}  ${String(rings).padStart(5)}  ${pct(R.reduce((s, x) => s + x.dodged, 0), rings).padStart(6)}  ${pct(R.reduce((s, x) => s + x.parries, 0), rings)}(${pct(R.reduce((s, x) => s + x.perfect, 0), rings)})`);
   }
 }
 console.log("\nHuman bot, each foe ring by answer / the creature's phase when the ring appeared -> outcome:");

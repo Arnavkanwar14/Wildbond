@@ -7,6 +7,7 @@
 // the companion after the loss (no held faint, it walks with him). EGG=0|1|2 picks the starter.
 //   EGG=1 node scripts/browser.mjs scripts/checks/live-trial.mjs "http://localhost:5180/?notitle&live"
 const OUT = process.env.WILDBOND_OUT || 'C:/Users/Arnav/AppData/Local/Temp/claude/audit';
+const FOE = `'${process.env.FOE || 'bramblehog'}', '${process.env.TEMPERAMENT || 'territorial'}'`; // FOE / TEMPERAMENT pick the foe brain
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const CLIP = { x: 0, y: 0, width: 1600, height: 755, scale: 0.75 };
 export default async function (page) {
@@ -26,7 +27,10 @@ export default async function (page) {
   await page.eval(`(() => { const g = window.wildbond; const L = g.live;
     L.autoCommand = (F) => { if (F.ally.act) return null; const i = F.view().moves.findIndex((m) => m.cool <= 0); return i >= 0 ? i : null; };
     L.autoParry = (F) => { const z = F.threat(); return z && z.parryable && z.pressed === null && F.time >= z.impact - 0.05 ? F.time : null; };
-    return g.debugLive(); })()`);
+    // A zone it cannot parry (a charge lane, a bolt): the apprentice steps aside once it locks, so the creature leaps out.
+    let side = null; L.autoApprentice = (F) => { const z = F.threat(); const p = g.player.position; if (!z || z.parryable || !z.locked) { side = null; return null; }
+      if (!side) side = { x: F.app.at.x, z: F.app.at.z, t: F.time }; const k = Math.min(1, (F.time - side.t) * 3.6); return { x: side.x + Math.cos(z.dir ?? 0) * k, z: side.z - Math.sin(z.dir ?? 0) * k }; };
+    return g.debugLive(${FOE}); })()`);
   await page.waitFor(`window.wildbond.modes.name === 'live'`, 20000);
   await sleep(1200); await shot('1-start');
   await page.waitFor(`window.wildbond.live.fight.view().ring && window.wildbond.live.fight.view().ring.left < 0.5`, 30000).catch(() => {});
@@ -39,7 +43,7 @@ export default async function (page) {
   const back = await page.eval(`window.wildbond.modes.name`);
 
   // Fight 2: nobody answers - the creature should lose.
-  await page.eval(`(() => { const g = window.wildbond; g.live.autoCommand = () => null; g.live.autoParry = () => null; return g.debugLive(); })()`);
+  await page.eval(`(() => { const g = window.wildbond; g.live.autoCommand = () => null; g.live.autoParry = () => null; g.live.autoApprentice = null; return g.debugLive(${FOE}); })()`);
   await page.waitFor(`window.wildbond.modes.name === 'live'`, 20000);
   await page.waitFor(`window.wildbond.live.fight.over`, 120000);
   const second = await page.eval(`({ result: window.wildbond.live.fight.over, seconds: +window.wildbond.live.fight.time.toFixed(1) })`);
@@ -54,7 +58,7 @@ export default async function (page) {
   const companion = { afterLoss: c0, moved: +Math.hypot(c1.x - c0.x, c1.z - c0.z).toFixed(2) };
 
   // Real keys: B spawns, 1 commands, Space as a ring closes parries and does not jump.
-  await page.eval(`(() => { const g = window.wildbond; g.live.autoCommand = null; g.live.autoParry = null; })()`);
+  await page.eval(`(() => { const g = window.wildbond; g.live.autoCommand = null; g.live.autoParry = null; g.live.autoApprentice = null; })()`);
   await tap('KeyB'); await page.waitFor(`window.wildbond.modes.name === 'live'`, 10000);
   await sleep(300); await tap('Digit1');
   await page.waitFor(`window.wildbond.live.fight.threat() || window.wildbond.live.fight.over`, 20000);

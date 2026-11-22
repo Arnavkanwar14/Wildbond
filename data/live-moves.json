@@ -1,4 +1,91 @@
 {
-  "_comment": "How your creature's moves play in the live fight (src/battle/live/moves.js). behaviours maps a style name (live.json styles) to a behaviour; unmapped styles play the original basic behaviour.",
-  "behaviours": {}
+  "_comment": "How your creature's moves play in the live fight (src/battle/live/moves.js). behaviours maps a style name (live.json styles: lunge, slam, spin, breath, projectile, rear-cast, support) to a behaviour; unmapped styles play the original basic behaviour, and with an empty map nothing below is used (the sim reproduces the trial exactly). Times in s, distances in m, speeds in m/s. Every zone uses pad 'body', so a big foe is hit at its edge. Range and windup come from live.json styles unless a style below sets `range`.",
+  "behaviours": {
+    "lunge": "lunge",
+    "slam": "slam",
+    "spin": "spin",
+    "breath": "breath",
+    "projectile": "projectile",
+    "rear-cast": "rear-cast",
+    "support": "support"
+  },
+  "styles": {
+    "lunge": {
+      "_comment": "A dash from `range` (centre to centre for two bodyRadius bodies) that runs through the foe and out passThrough m past its far side, capped at maxDash. A strip lane of `width` grows with the dash and hits the moment it reaches the foe. slack: extra s the lane waits beyond the dash's own time (a held dash pauses its lane).",
+      "range": 3.5,
+      "dashSpeed": 13,
+      "passThrough": 1.2,
+      "maxDash": 8,
+      "width": 1,
+      "slack": 0.1
+    },
+    "slam": {
+      "_comment": "A circle of `radius` around your creature, thrown when the windup starts; it follows the creature until lockBefore s before it lands at the windup's end.",
+      "radius": 2.4,
+      "lockBefore": 0.25
+    },
+    "spin": {
+      "_comment": "ticksPerHit small circles of `radius` around the creature per hit of the move, one every `interval` s after the windup, each tickScale of a hit. The creature drifts toward the foe at `drift` while it spins, stopping `gap` m from touching it.",
+      "ticksPerHit": 2,
+      "interval": 0.16,
+      "radius": 1.5,
+      "tickScale": 0.5,
+      "drift": 2,
+      "gap": 0.1
+    },
+    "breath": {
+      "_comment": "A cone of `length` and `angle` degrees from the creature, thrown when the windup starts and aimed at the foe until lockBefore s before it lands at the windup's end.",
+      "length": 5.5,
+      "angle": 50,
+      "lockBefore": 0.2
+    },
+    "projectile": {
+      "_comment": "A bolt of `radius` fired at the windup's end from the creature's front toward where the foe stands then, at `speed`. It hits on contact; after maxFlight s it is spent (a miss). It never tracks, so a foe that moves aside is missed.",
+      "speed": 14,
+      "radius": 0.35,
+      "maxFlight": 1
+    },
+    "rear-cast": {
+      "_comment": "A circle of `radius` under the foe, thrown when the windup starts; it follows the foe until lockBefore s before it lands, `delay` s after the windup's end. Once cast it lands even if your creature is pulled away.",
+      "radius": 2,
+      "delay": 0.6,
+      "lockBefore": 0.5
+    },
+    "support": {
+      "_comment": "The buff the move gives (live.json buff), plus 'aura' and 'aura-end' events the staging can show."
+    }
+  },
+  "resonance": {
+    "_comment": "Space as your own hit lands (the moment the zone resolves; a bolt or dash lands on contact, so its moment follows the contact). perfect / good: press offsets in s from the landing (negative = before). A press before the landing raises the hit by `scale`; a press after it adds a bonus hit worth scale - 1 of it. earliest: presses before this offset are not given to the window at all (left for a parry); the window closes `late` s after the landing. A press inside the window but outside `good` is used up with no bonus.",
+    "perfect": [-0.06, 0.06],
+    "good": [-0.14, 0.12],
+    "earliest": -0.2,
+    "late": 0.14,
+    "scale": { "perfect": 1.5, "good": 1.25 }
+  },
+  "bond": {
+    "_comment": "Bond gauge fill (F.bondMax = 1): per resonant hit by grade, and `landed` once per move that lands at all. Surge moves fill nothing.",
+    "fill": { "perfect": 0.25, "good": 0.12, "landed": 0.03 }
+  },
+  "surge": {
+    "_comment": "Surge (E) with a full gauge spends it on your creature's signature move by TYPE: `move` (an existing move id), `style` (which behaviour and live.json timings it uses), `scale` (damage multiplier; 1 on a 120-power move is about three plain 40-power hits), `size` (multiplies the zone's radius, length and width). It waits for a move already winding up to finish and replaces one still running in. refundOnCancel: a surge broken off before it fires (a leap, a knockdown) gives the gauge back.",
+    "refundOnCancel": true,
+    "types": {
+      "fire": { "move": "wyrmfire-coil", "style": "spin", "scale": 1, "size": 1.4 },
+      "water": { "move": "scalding-coil", "style": "spin", "scale": 1, "size": 1.4 },
+      "grass": { "move": "overgrowth-charge", "style": "lunge", "scale": 1, "size": 1.6 },
+      "wind": { "move": "chainbreaker-howl", "style": "rear-cast", "scale": 1, "size": 1.4 },
+      "earth": { "move": "tusk-rampart", "style": "slam", "scale": 1, "size": 1.3 },
+      "origin": { "move": "lumen-pulse", "style": "rear-cast", "scale": 1.6, "size": 1.4 },
+      "void": { "move": "night-howl", "style": "rear-cast", "scale": 1, "size": 1.4 },
+      "neutral": { "move": "crash-charge", "style": "lunge", "scale": 1.4, "size": 1.6 }
+    }
+  },
+  "chain": {
+    "_comment": "A command pressed within `window` s after one of your moves lands chains, if that move starts within startWithin s of the press: its hits x (1 + step x n), n = chained moves in a row, at most max. A move that starts without chaining resets n.",
+    "window": 1.2,
+    "startWithin": 1,
+    "step": 0.15,
+    "max": 3
+  }
 }

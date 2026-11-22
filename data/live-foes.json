@@ -1,5 +1,112 @@
 {
-  "_comment": "Foe brains for the live fight (src/battle/live/foes.js) and your creature's will (will.js). archetypes maps a temperament to a brain name; unmapped temperaments play the original basic brain.",
-  "archetypes": {},
-  "will": {}
+  "_comment": "Foe brains for the live fight (src/battle/live/foes.js) and your creature's will (will.js). archetypes maps a temperament to a brain name; unmapped temperaments (and a null temperament) play the original basic brain. Distances in m, times in s, angles in degrees; reach / from / keep distances are centre to centre for two live.bodyRadius bodies (bigger bodies add their extra radius, as live.json style ranges do), and slams / cones around a bigger foe grow by its extra radius. Damage of every foe zone = (live.json foeAi.damageVs[ally] ?? foeAi.damage) x the attack's mult.",
+  "archetypes": {
+    "territorial": "brawler",
+    "aggressive": "brawler",
+    "skittish": "skirmisher",
+    "shy": "skirmisher",
+    "playful": "skirmisher",
+    "docile": "bulwark",
+    "curious": "bulwark"
+  },
+  "common": {
+    "_comment": "Shared by the three archetypes. minTrack: a zone always follows (or aims) at least this long before it locks, so its lock is never less than live foeAi.lockBefore + minTrack after the throw, enraged or not. chainWait: pause between one attack of a string resolving and the next wind-up starting (the next lock then comes >= chainWait + minTrack after it, so the creature can leap again). leashShare: the foe never strays further than this share of live.leash from the fight centre. escapeMargin: zones you cannot parry (strips, bolts) are capped so one leap (live ally.leapDistance) clears them by this much. rangedStyles: moves.json anim styles a 'ranged' pick prefers.",
+    "minTrack": 0.35,
+    "_lockSlack": "Zones lock this much earlier than lockBefore before their impact: the core locks on the first step at or after lockAt, up to a frame late.",
+    "lockSlack": 0.05,
+    "chainWait": 0.15,
+    "leashShare": 0.9,
+    "escapeMargin": 0.3,
+    "rangedStyles": ["projectile", "breath", "rear-cast"],
+    "enrage": {
+      "_comment": "Below this HP share the foe is enraged (once; an 'enrage' event): telegraphs x telegraph, and strings marked enraged join its choices.",
+      "below": 0.4,
+      "telegraph": 0.8
+    },
+    "read": {
+      "_comment": "Reading the player: of the last `window` foe zones on your creature, if `need` landed while it stood in them (no leap out, no good parry), the next zones are `grow` x bigger (radius, cone reach, lane width, bolt radius; unparryable ones stay inside the escape cap). A 'read' event when it switches on or off.",
+      "window": 3,
+      "need": 2,
+      "grow": 1.25
+    },
+    "sidestep": {
+      "_comment": "Your creature's travelling bolts: when one heads at the foe from within `notice` m it rolls `chance` once per bolt to step `distance` m across its line at `speed` m/s. Only while it is resting, approaching or repositioning, never mid wind-up.",
+      "chance": 0.35,
+      "notice": 6,
+      "distance": 2.2,
+      "speed": 6
+    }
+  },
+  "brawler": {
+    "_comment": "Territorial / aggressive: closes in fast and throws strings of 2-3 attacks, the last one heavy; from range it charges down a lane that also knocks the apprentice over. After a melee string it steps back stepBack m out of your creature's face.",
+    "speed": 3.6,
+    "rest": [0.6, 1.1],
+    "recover": 0.5,
+    "stepBack": 1.6,
+    "backoff": {
+      "_comment": "A charge needs room: closer than its `from`, the brawler backs off at `speed` for at most `maxTime` s, then charges anyway.",
+      "speed": 3,
+      "maxTime": 0.8
+    },
+    "attacks": {
+      "jab": { "_comment": "A quick ring on your creature that follows it until the lock.", "shape": "circle", "at": "ally", "r": 1.6, "telegraph": [0.85, 1.0], "mult": 0.6, "pick": "weak", "reach": 2.0, "parryable": true },
+      "smash": { "_comment": "The heavy finisher.", "shape": "circle", "at": "ally", "r": 2.1, "telegraph": [1.1, 1.35], "mult": 1.5, "pick": "strong", "reach": 2.2, "parryable": true },
+      "charge": { "_comment": "A lane from the foe through your creature and overshoot m past it; aims until the lock, then the foe dashes down it at dashSpeed. Not parryable: you cannot time a parry against a body running you over, you step out of its lane. Catches the apprentice too.", "shape": "strip", "width": 1.6, "overshoot": 2.5, "telegraph": [1.1, 1.3], "mult": 1.3, "pick": "strong", "from": [3.5, 10], "parryable": false, "apprentice": true, "dashSpeed": 14 }
+    },
+    "strings": [
+      { "attacks": ["jab", "smash"], "weight": 3 },
+      { "attacks": ["jab", "jab", "smash"], "weight": 2 },
+      { "attacks": ["charge"], "weight": 2 },
+      { "_comment": "Enraged: a rampage, charge and charge back.", "attacks": ["charge", "charge"], "weight": 3, "enraged": true }
+    ]
+  },
+  "skirmisher": {
+    "_comment": "Skittish / shy / playful: keeps `keep` m from your creature (repositions at kiteSpeed, slower than your creature runs, and never while your creature is winding up a hit); throws bolts that fly straight and do not track once launched; darts in at dartSpeed for a quick ring, then retreats for retreat s. At low HP it may run for it: below escape.below it rolls escape.chance once, then runs at escape.speed (slower than your creature; it flinches while your creature winds up a hit, so a chase can land) and is gone after escape.seconds (fight result 'escaped').",
+    "speed": 3,
+    "kiteSpeed": 2.6,
+    "keep": [5, 8],
+    "dartSpeed": 5.5,
+    "retreat": 1,
+    "rest": [0.7, 1.2],
+    "recover": 0.4,
+    "escape": { "below": 0.25, "chance": 0.5, "speed": 5, "seconds": 3 },
+    "attacks": {
+      "bolt": { "_comment": "Aims at your creature until the lock, then launches at speed m/s (held back if needed so it cannot touch before lockBefore has passed) and flies overshoot m past the aim point. Not parryable: it is dodged by moving, it does not track.", "shape": "bolt", "r": 0.45, "speed": 9, "overshoot": 1.5, "telegraph": [0.95, 1.2], "mult": 0.85, "pick": "ranged", "from": [3, 11], "parryable": false },
+      "dart": { "_comment": "Darts in and nips: a small ring on your creature.", "shape": "circle", "at": "ally", "r": 1.5, "telegraph": [0.8, 0.95], "mult": 0.7, "pick": "weak", "reach": 1.9, "parryable": true, "dart": true }
+    },
+    "strings": [
+      { "attacks": ["bolt"], "weight": 4 },
+      { "attacks": ["bolt", "bolt"], "weight": 2 },
+      { "attacks": ["dart"], "weight": 2 },
+      { "_comment": "Enraged: a volley of three.", "attacks": ["bolt", "bolt", "bolt"], "weight": 3, "enraged": true },
+      { "attacks": ["dart", "bolt"], "weight": 2, "enraged": true }
+    ]
+  },
+  "bulwark": {
+    "_comment": "Docile / curious: slow; wide slams centred on itself, a sweeping cone toward your creature, and a tremor ring on your creature from range. It GUARDS (def up guard.by buff steps for guard.seconds, standing planted guard.hold s if it was resting) after a parry press of yours fails, or after your creature lands a hit it resists (type multiplier under guard.resistBelow); then not again for guard.cooldown s.",
+    "speed": 2,
+    "rest": [0.9, 1.4],
+    "recover": 0.7,
+    "guard": { "by": 2, "seconds": 5, "hold": 1.2, "cooldown": 8, "resistBelow": 1 },
+    "attacks": {
+      "slam": { "_comment": "A ring around itself.", "shape": "circle", "at": "self", "r": 2.5, "telegraph": [1.2, 1.45], "mult": 1.2, "pick": "strong", "reach": 2.1, "parryable": true },
+      "sweep": { "_comment": "A cone swung toward your creature, aimed until the lock.", "shape": "cone", "r": 3, "angle": 100, "telegraph": [1.0, 1.2], "mult": 0.9, "pick": "weak", "reach": 2.6, "parryable": true },
+      "tremor": { "_comment": "From range: a ring on your creature that follows it until the lock.", "shape": "circle", "at": "ally", "r": 1.8, "telegraph": [1.25, 1.5], "mult": 0.8, "pick": "ranged", "from": [3.2, 99], "parryable": true },
+      "quake": { "_comment": "Enraged: a very wide ring around itself that knocks the apprentice down too.", "shape": "circle", "at": "self", "r": 3.2, "telegraph": [1.4, 1.7], "mult": 1.3, "pick": "strong", "reach": 2.6, "parryable": true, "apprentice": true }
+    },
+    "strings": [
+      { "attacks": ["slam"], "weight": 3 },
+      { "attacks": ["sweep"], "weight": 3 },
+      { "attacks": ["tremor"], "weight": 2 },
+      { "attacks": ["sweep", "slam"], "weight": 2 },
+      { "attacks": ["quake"], "weight": 3, "enraged": true }
+    ],
+    "_approachSlack": "A melee string is only picked when your creature is within its first attack's reach + approachSlack m (it is slow); further out it throws a tremor. Brawler and skirmisher have none: they always close in.",
+    "approachSlack": 2
+  },
+  "will": {
+    "_comment": "Your creature's own will (will.js). bark: before a BIG foe zone (its attack mult >= mult, or its area >= area m2) the creature barks `delay` s after the zone appears, never later than beforeLock s before the zone locks. hold: once a foe zone has locked on it and the apprentice is not stepping, with Bond >= bond it rolls a chance once per zone (chance at that bond, rising to chanceMax at a full gauge) and, react s after the lock, leaps out by itself toward whichever of `directions` evenly spaced headings lands clear of every locked zone by margin m, nearest the apprentice.",
+    "bark": { "mult": 1.25, "area": 15, "delay": 0.2, "beforeLock": 0.15 },
+    "hold": { "bond": 0.6, "chance": 0.25, "chanceMax": 0.6, "react": 0.2, "directions": 12, "margin": 0.15 }
+  }
 }

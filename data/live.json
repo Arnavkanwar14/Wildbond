@@ -149,10 +149,24 @@
     "counterPower": 40
   },
   "hud": {
-    "start": "A wild {foe} wants a fight. 1-4 command {ally}. A dim ring follows {ally}; when it locks bright, step aside to pull {ally} out (it holds still otherwise), or press Space as it turns gold.",
+    "start": "A wild {foe} wants a fight. 1-4 command {ally}. When a foe zone locks bright, step aside to pull {ally} out (it holds still otherwise), or press Space as it turns gold. Space as {ally}'s own hit lands adds Resonance and fills Bond; E unleashes a Surge once Bond is full.",
+    "bark": "{ally} growls - something big is coming!",
+    "enrage": "{foe} is enraged!",
+    "guard": "{foe} digs in behind its guard.",
+    "flee": "{foe} turns to run!",
+    "read": "{foe} has read you - its attacks grow.",
+    "surge": "{ally} unleashes {move}!",
+    "surgeEmpty": "Bond is not full yet.",
+    "bondFull": "Bond full - press E to Surge!",
+    "chain": "Chain x{n}",
+    "knockdown": "You are knocked down!",
+    "fizzle": "{ally}'s move breaks off.",
+    "resonance": { "perfect": "RESONANT!", "good": "Resonant" },
     "win": "{foe} backs off into the grass. You won.",
     "lose": "{ally} is worn out. The fight is over.",
     "fled": "You walked away from the fight.",
+    "escaped": "{foe} slips away into the grass.",
+    "sealed": "{foe} is sealed in the card!",
     "outOfRange": "{ally} runs in...",
     "cooling": "{move} is cooling down"
   },
@@ -167,6 +181,12 @@
   },
   "_staging": "endHold: seconds the result shows before the world returns. attackLead: the attack clip starts this long before the impact. ringStart: the ring begins at this x its radius and closes to it at the impact; ringColors.window once the parry window is open.",
   "spawnKey": "KeyB",
+  "_spawnCycle": "Each B press spawns the next of these (temperament picks the foe brain, live-foes.json archetypes): a brawler, a skirmisher, a bulwark.",
+  "spawnCycle": [
+    { "species": "bramblehog", "temperament": "territorial" },
+    { "species": "thistlewisp", "temperament": "skittish" },
+    { "species": "pebblehorn", "temperament": "docile" }
+  ],
   "grassClear": {
     "radius": 11,
     "height": 0.18,
