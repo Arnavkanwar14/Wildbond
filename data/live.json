@@ -99,7 +99,10 @@
     "recover": 0.35,
     "queue": true,
     "heelAngle": -70,
-    "reachSlack": 0.6
+    "reachSlack": 0.6,
+    "_lock": "While a foe ring is locked the creature holds still unless the apprentice walks (faster than walkFrom m/s); then it breaks off any move and dashes the way he walks at breakSpeed. Only a step that starts after the lock counts (walking through the lock he must stop and step again), so walking non-stop dodges nothing.",
+    "walkFrom": 1.5,
+    "breakSpeed": 7
   },
   "foeAi": {
     "_comment": "Bramblehog, territorial: closes to a move's range, winds up for `telegraph` s with a ring on the ground at its target, lands, recovers, rests. A perfect parry staggers it. damage multiplies its hits: in real time the player acts more often than the foe, so its hits must count more. The ring follows its target until lockBefore s before the impact. After a contact move (range under contactBelow) it steps back stepBack m.",
@@ -115,15 +118,15 @@
     ],
     "stagger": 1.6,
     "openRest": 1.2,
-    "damage": 9.5,
+    "damage": 12,
     "damageVs": {
       "_comment": "Per starter, so an unanswered hit takes ~25% of HP for each (Cinderlet has the least def, Tuskit the most; grass hits Zephling x1.7). Trial normalisation, not a type change.",
-      "cinderlet": 7.6,
-      "tuskit": 8.2,
-      "zephling": 3.4
+      "cinderlet": 7.9,
+      "tuskit": 8.5,
+      "zephling": 3.5
     },
     "supportWeight": 30,
-    "lockBefore": 0.5,
+    "lockBefore": 0.6,
     "stepBack": 1.6,
     "contactBelow": 3
   },
@@ -145,7 +148,7 @@
     "counterPower": 40
   },
   "hud": {
-    "start": "A wild {foe} wants a fight. 1-4 command {ally}. A dim ring follows {ally}; when it locks bright, walk to pull {ally} out, or press Space as it turns gold.",
+    "start": "A wild {foe} wants a fight. 1-4 command {ally}. A dim ring follows {ally}; when it locks bright, step aside to pull {ally} out (it holds still otherwise), or press Space as it turns gold.",
     "win": "{foe} backs off into the grass. You won.",
     "lose": "{ally} is worn out. The fight is over.",
     "fled": "You walked away from the fight.",

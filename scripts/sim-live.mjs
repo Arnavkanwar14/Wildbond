@@ -26,6 +26,9 @@ const gauss = (rng) => Math.sqrt(-2 * Math.log(1 - rng())) * Math.cos(2 * Math.P
 // 45% walks sideways (A/D) until 0.2 s after the impact, 40% presses Space with +-0.09 s error, 15%
 // ignores it; commands a RANDOM ready move every 0.6 s unless a ring closes within 0.9 s.
 // 'strafe' never stops walking in a circle round the foe, fires moves off cooldown, never parries.
+// Seconds from the ring locking (bright, with a tick) to the first step: walking before the lock
+// does nothing, the ring follows the creature.
+const LOCK_REACT = { human: 0.33, spread: 0.26, average: 0.3, expert: 0.2 };
 function makeHuman(rng, strafe = false) {
   const me = { x: 0, z: 0 };
   let seen = -1, plan = null, nextCmd = 0, ang = 0;
@@ -39,11 +42,11 @@ function makeHuman(rng, strafe = false) {
       else {
         if (ai.state === 'windup' && ai.start !== seen && t > ai.start + 0.35) {
           seen = ai.start; const r = rng();
-          plan = r < 0.45 ? { k: 'walk', until: ai.impact + 0.2, dir: rng() < 0.5 ? 1 : -1 } : r < 0.85 ? { k: 'parry', at: ai.impact - 0.05 + (rng() - 0.5) * 0.18 } : { k: 'ignore' };
+          plan = r < 0.45 ? { k: 'walk', until: ai.impact + 0.2, dir: rng() < 0.5 ? 1 : -1, react: LOCK_REACT.human + (rng() - 0.5) * LOCK_REACT.spread } : r < 0.85 ? { k: 'parry', at: ai.impact - 0.05 + (rng() - 0.5) * 0.18 } : { k: 'ignore' };
           this.rings.push({ answer: plan.k, phase: F.ally.act?.phase ?? 'heel', telegraph: +(ai.impact - ai.start).toFixed(2), r: ai.ring.r, ring: { ...ai.ring } });
           out.decision = plan.k !== 'ignore';
         }
-        if (plan?.k === 'walk') { if (t < plan.until) step(plan.dir, F); else plan = null; }
+        if (plan?.k === 'walk') { if (ai.locked && plan.lockAt === undefined) plan.lockAt = t; if (t >= plan.until) plan = null; else if (plan.lockAt !== undefined && t >= plan.lockAt + plan.react) step(plan.dir, F); }
         if (plan?.k === 'parry' && t >= plan.at) { out.parryAt = t; plan = null; }
       }
       if (t >= nextCmd && !F.ally.act) {
@@ -92,7 +95,8 @@ function makeBot(kind, rng) {
       }
       if (ai.state !== 'windup') plan = plan?.kind === 'dodge' ? plan : null;
       if (plan?.kind === 'parry' && t >= plan.pressAt) { out.parryAt = t; plan = { kind: 'done' }; }
-      if (plan?.kind === 'dodge') {
+      if (plan?.kind === 'dodge' && ai.locked && plan.lockAt === undefined) plan.lockAt = t;
+      if (plan?.kind === 'dodge' && (ai.state !== 'windup' || (plan.lockAt !== undefined && t >= plan.lockAt + LOCK_REACT[kind]))) {
         const dx = plan.to.x - me.x, dz = plan.to.z - me.z; const l = Math.hypot(dx, dz);
         if (l < 0.2 || (ai.state !== 'windup' && rng() < 0.02)) plan = null;
         else { me.x += (dx / l) * Math.min(l, 3.6 * DT); me.z += (dz / l) * Math.min(l, 3.6 * DT); }

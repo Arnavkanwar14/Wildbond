@@ -4,8 +4,9 @@
 //
 // The rules in one breath: you command your creature with moves on cooldowns; it runs to the
 // move's range and fires. The foe winds up with a ring on the ground where your creature stood;
-// at impact anything inside the ring is hit. Two answers: walk (your creature heels to you, so
-// moving pulls it out of the ring) or press Space as the ring closes (the parry).
+// at impact anything inside the ring is hit. The ring follows your creature, then locks; after the
+// lock two answers: walk (your creature dashes the way you walk, out of the ring) or press Space
+// as the ring closes (the parry). Do neither and it holds still and is hit.
 import { rollDamage } from './formulas.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -133,6 +134,26 @@ export class LiveFight {
     const a = this.ally;
     const f = this.foe;
     const A = this.L.ally;
+    // Once a foe ring locks, the creature does what you do: walk and it breaks off whatever it was
+    // doing and dashes the way you walk; stand still and it holds. (Left to itself it used to run
+    // out of a locked ring on its own - returning to heel after a move - or be stuck in one while
+    // running in, so the player's answer decided little.)
+    const locked = f.ai.state === 'windup' && f.ai.locked;
+    const prev = this.prevApprentice ?? apprentice;
+    const moved = dist(apprentice, prev);
+    this.prevApprentice = { x: apprentice.x, z: apprentice.z };
+    const walking = moved / dt >= A.walkFrom;
+    // Only a step that STARTS after the lock counts: someone who never stops walking would
+    // otherwise dodge every ring for free. Walking through the lock, he has to stop and step again.
+    if (!locked) this.dodge = { armed: !walking, on: false };
+    if (locked) {
+      if (!walking) { this.dodge.armed = true; this.dodge.on = false; return; }
+      if (!this.dodge.on && !this.dodge.armed) return;
+      this.dodge.on = true;
+      if (a.act) { this.emit({ type: 'break-off', side: 'ally', id: a.act.mv.id }); a.act = null; this.queued = null; }
+      a.at = { x: a.at.x + ((apprentice.x - prev.x) / moved) * A.breakSpeed * dt, z: a.at.z + ((apprentice.z - prev.z) / moved) * A.breakSpeed * dt };
+      return;
+    }
     if (!a.act && this.queued !== null) { const q = this.queued; this.queued = null; this.order(q); }
     const act = a.act;
     if (!act) {

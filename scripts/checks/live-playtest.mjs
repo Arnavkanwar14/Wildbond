@@ -32,13 +32,13 @@ export default async function (page) {
       const L = g.live; if (!L.fight) return setTimeout(tick, 50);
       const F = L.fight, ai = F.foe.ai, t = F.time;
       if (F.over) { hold(null); R.done = true; R.result = F.over; R.seconds = F.time; return; }
-      // React to a new ring after ~0.35 s: 45% walk out (hold a key sideways to the camera), 40% parry, 15% ignore.
+      // React to a new ring after ~0.35 s: 45% walk out (step sideways 0.2-0.46 s after the ring LOCKS), 40% parry, 15% ignore.
       if (ai.state === 'windup' && ai.start !== seen && t > ai.start + 0.35) {
-        seen = ai.start; const r = rand(); plan = r < 0.45 ? { k: 'walk', until: ai.impact + 0.2, code: rand() < 0.5 ? 'KeyA' : 'KeyD' } : r < 0.85 ? { k: 'parry', at: ai.impact - 0.05 + (rand() - 0.5) * 0.18 } : { k: 'ignore' };
+        seen = ai.start; const r = rand(); plan = r < 0.45 ? { k: 'walk', until: ai.impact + 0.2, code: rand() < 0.5 ? 'KeyA' : 'KeyD', react: 0.2 + rand() * 0.26 } : r < 0.85 ? { k: 'parry', at: ai.impact - 0.05 + (rand() - 0.5) * 0.18 } : { k: 'ignore' };
         R.decisions.push({ t: +t.toFixed(2), what: plan.k });
         R.rings.push({ answer: plan.k, phase: F.ally.act?.phase ?? 'heel', ring: { ...ai.ring }, start: +ai.start.toFixed(2), impact: +ai.impact.toFixed(2), seenAt: +t.toFixed(2) });
       }
-      if (plan?.k === 'walk') { if (t < plan.until) hold(plan.code); else { hold(null); plan = null; } }
+      if (plan?.k === 'walk') { if (ai.locked && plan.lockAt === undefined) plan.lockAt = t; if (t >= plan.until) { hold(null); plan = null; } else if (plan.lockAt !== undefined && t >= plan.lockAt + plan.react) hold(plan.code); }
       if (plan?.k === 'parry' && t >= plan.at) { tap('Space'); plan = null; }
       // Command: think every 0.6 s, not into a ring about to close.
       if (t >= nextCmd && !F.ally.act) { nextCmd = t + 0.6; const v = F.view(); const busy = ai.state === 'windup' && ai.impact - t < 0.9;
