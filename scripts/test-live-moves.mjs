@@ -160,6 +160,8 @@ const slamFight = (seed, pressAt) => {
 }
 
 // ---- 5. one press never grades both a foe parry and a resonance ----
+// (A press that would land a parry is always the parry's - live.js press() - so the foe lands 0.4 s after
+// your creature: a press at your landing is then outside the parry window and goes to Resonance.)
 {
   for (const [label, near] of [['near the parry', 'parry'], ['near the landing', 'landing']]) {
     const F = make({ kit: ['bramble-burst', 'tackle', 'ember', 'kindle'], seed: 3 });
@@ -170,7 +172,7 @@ const slamFight = (seed, pressAt) => {
         const out = F2.time < DT * 1.5 ? { command: 0 } : {};
         mine ??= F2.zones.find((q) => q.owner === 'ally') ?? null;
         if (mine && !theirs) {
-          theirs = F2.telegraph({ owner: 'foe', shape: 'circle', x: F2.ally.at.x, z: F2.ally.at.z, r: 2, track: 'ally', lockAt: mine.impact - 0.4, impact: mine.impact + 0.08, targets: ['ally'], parryable: true, move: F2.move('tackle'), scale: 1 });
+          theirs = F2.telegraph({ owner: 'foe', shape: 'circle', x: F2.ally.at.x, z: F2.ally.at.z, r: 2, track: 'ally', lockAt: mine.impact - 0.4, impact: mine.impact + 0.4, targets: ['ally'], parryable: true, move: F2.move('tackle'), scale: 1 });
         }
         const at = theirs && (near === 'parry' ? theirs.impact - 0.01 : mine.impact - 0.01);
         if (theirs && !pressed && F2.time + DT >= at) { pressed = true; out.parryAt = F2.time + DT; }

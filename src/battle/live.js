@@ -113,6 +113,7 @@ export class LiveFight {
       zones: this.zones.filter((z) => !z.done).map(zv),
       bond: this.bond, bondMax: this.bondMax,
       app: { down: this.app.downUntil > this.time, invulnerable: this.app.iUntil > this.time },
+      controls: this.controls.view?.() ?? null,
     };
   }
 
@@ -173,6 +174,7 @@ export class LiveFight {
     if (input.command !== null && input.command !== undefined) this.order(input.command);
     if (input.parryAt !== null && input.parryAt !== undefined) this.press(input.parryAt);
     this.controls.step(input, dt);
+    if (this.over) return this.events; // a Seal Card caught it
     this.moves.input(input, dt);
     this.stepAlly(dt, input.apprentice);
     if (!this.over) {
