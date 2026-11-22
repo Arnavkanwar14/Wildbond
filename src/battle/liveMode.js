@@ -10,6 +10,7 @@ import liveMoves from '../../data/live-moves.json';
 import liveControls from '../../data/live-controls.json';
 import beh from '../../data/behaviour.json';
 import { LiveFight } from './live.js';
+import { ZoneFx } from './liveFx.js';
 import { roster, rules, stage } from './data.js';
 import { creatureExtent } from '../art/creatures.js';
 
@@ -45,6 +46,9 @@ export class LiveMode {
     this.el.innerHTML = `<div class="lv-parry"></div><div class="lv-bars"><div class="lv-bar lv-ally"><b></b><div class="lv-hp"><i></i></div></div><div class="lv-bar lv-foe"><b></b><div class="lv-hp"><i></i></div></div></div><div class="lv-moves"></div><div class="lv-msg"></div>`;
     document.getElementById('ui').appendChild(this.el);
     this.log = [];
+    // Every zone shape on the ground; drawn once during the boot warm-up (main.js hides them after).
+    this.zoneFx = new ZoneFx(game.gfx.scene, game.field);
+    this.zoneFx.warm({ x: 0, z: 0 });
   }
 
   enter({ creature }) {
@@ -101,6 +105,7 @@ export class LiveMode {
     g.player.cam.autoFollow = this.autoFollow;
     g.grass.setClearing(0, 0, 0);
     this.vfx.ring.visible = false;
+    this.zoneFx.hide();
     this.el.hidden = true;
     this.active = false;
   }
@@ -184,7 +189,7 @@ export class LiveMode {
       this.sfx(e.result === 'win' ? 'win' : e.result === 'lose' ? 'lose' : 'flee');
       if (e.result === 'win') this.clip('foe', 'faint', true);
       if (e.result === 'lose') this.clip('ally', 'faint', true);
-      this.vfx.ring.visible = false;
+      this.zoneFx.hide();
       this.endIn = live.endHold;
     }
   }
@@ -235,22 +240,11 @@ export class LiveMode {
       who.anim.update(dt);
       who.built.secondary?.(F.time, speed);
     }
-    // The foe's ring: shrinks from `ringStart` x its radius to its radius at the impact, gold
-    // inside the parry window.
+    // Every live zone on the ground (liveFx.js). A foe zone on your creature: dim while it follows,
+    // bright once locked (time to step out), gold inside the parry window. Your creature's own: its type colour.
     const v = F.view();
-    const ring = this.vfx.ring;
-    if (v.ring && !F.over) {
-      this.vfx.ringT = -1;
-      const k = Math.max(0, v.ring.left / v.ring.of);
-      ring.visible = true;
-      ring.position.set(v.ring.x, g.field.heightAt(v.ring.x, v.ring.z) + live.anim.ringLift, v.ring.z);
-      // The band is drawn at ringBand of the mesh's half-size: at the impact its drawn edge IS the hit radius.
-      ring.scale.setScalar((v.ring.r * (1 + (live.ringStart - 1) * k)) / live.ringBand);
-      // Following the creature: dim. Locked: bright, time to walk out. Parry window: gold.
-      const inWindow = -v.ring.left >= live.parry.resonant[0];
-      this.vfx.ringColor.value.set(inWindow ? live.ringColors.window : v.ring.locked ? live.ringColors.closing : live.ringColors.tracking);
-      this.vfx.ringLevel.value = v.ring.locked ? live.ringLevel : live.ringLevel * live.trackingLevel;
-    } else if (this.vfx.ringT < 0) ring.visible = false;
+    if (!F.over) this.zoneFx.update(v.zones, (z) => z.owner !== 'foe' ? stage.typeColors[z.type] ?? live.ringColors.tracking
+      : z.parryable && -z.left >= live.parry.resonant[0] ? live.ringColors.window : z.locked ? live.ringColors.closing : live.ringColors.tracking);
     this.vfx.update(dt, dt);
     // The trodden clearing follows the fight's midpoint (one uniform: free).
     const mx = (F.ally.at.x + F.foe.at.x) / 2, mz = (F.ally.at.z + F.foe.at.z) / 2;

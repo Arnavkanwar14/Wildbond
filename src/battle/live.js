@@ -103,7 +103,7 @@ export class LiveFight {
   view() {
     const a = this.ally;
     const t = this.threat();
-    const zv = (z) => ({ id: z.id, owner: z.owner, shape: z.shape, x: z.x, z: z.z, r: z.r, dir: z.dir, angle: z.angle, length: z.length, width: z.width, locked: !!z.locked, left: z.impact - this.time, of: z.impact - z.start, parryable: !!z.parryable, targets: z.targets });
+    const zv = (z) => ({ id: z.id, owner: z.owner, type: z.move?.type ?? null, shape: z.shape, x: z.x, z: z.z, r: z.r, dir: z.dir, angle: z.angle, length: z.length, width: z.width, locked: !!z.locked, left: z.impact - this.time, of: z.impact - z.start, parryable: !!z.parryable, targets: z.targets });
     return {
       ally: { name: a.name, hp: a.hp, maxHp: a.maxHp }, foe: { name: this.foe.name, hp: this.foe.hp, maxHp: this.foe.maxHp },
       moves: a.kit.map((id, i) => { const mv = this.move(id); return { id, name: mv.name, type: mv.type, cool: a.cool[i], of: this.cooldown(mv), queued: this.queued === i, acting: a.act?.slot === i }; }),

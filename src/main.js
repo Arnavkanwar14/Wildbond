@@ -589,6 +589,7 @@ async function boot() {
   loop.start();
   await new Promise((resolve) => setTimeout(resolve, renderCfg.warm.settleMs));
   await step(renderCfg.warm.label, 'warm', warm);
+  live.zoneFx.hide();
   bootEl.classList.add('gone');
   setTimeout(() => bootEl.remove(), 900);
 

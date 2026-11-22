@@ -203,5 +203,15 @@
     "fromExtent": 0.35,
     "minShare": 0.6
   },
-  "trackingLevel": 0.45
+  "trackingLevel": 0.45,
+  "fx": {
+    "_comment": "Ground telegraphs (src/battle/liveFx.js): pool = zones drawn at once, segments per circle, ribbon width (m), the progress line is progressWidth x wider and progressLift m higher, the outline shows at outlineShare of the progress brightness, your creature's own zones at allyLevel of a foe zone.",
+    "pool": 6,
+    "segments": 48,
+    "width": 0.12,
+    "progressWidth": 1.4,
+    "progressLift": 0.01,
+    "outlineShare": 0.55,
+    "allyLevel": 0.6
+  }
 }
