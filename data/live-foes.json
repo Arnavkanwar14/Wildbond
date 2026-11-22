@@ -69,7 +69,7 @@
     "retreat": 1,
     "rest": [0.7, 1.2],
     "recover": 0.4,
-    "escape": { "below": 0.25, "chance": 0.5, "speed": 5, "seconds": 3 },
+    "escape": { "below": 0.25, "chance": 0.25, "speed": 5, "seconds": 4 },
     "attacks": {
       "bolt": { "_comment": "Aims at your creature until the lock, then launches at speed m/s (held back if needed so it cannot touch before lockBefore has passed) and flies overshoot m past the aim point. Not parryable: it is dodged by moving, it does not track.", "shape": "bolt", "r": 0.45, "speed": 9, "overshoot": 1.5, "telegraph": [0.95, 1.2], "mult": 0.85, "pick": "ranged", "from": [3, 11], "parryable": false },
       "dart": { "_comment": "Darts in and nips: a small ring on your creature.", "shape": "circle", "at": "ally", "r": 1.5, "telegraph": [0.8, 0.95], "mult": 0.7, "pick": "weak", "reach": 1.9, "parryable": true, "dart": true }
