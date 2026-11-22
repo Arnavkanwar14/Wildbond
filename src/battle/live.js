@@ -120,8 +120,12 @@ export class LiveFight {
     if (!a.act && this.queued !== null) { const q = this.queued; this.queued = null; this.order(q); }
     const act = a.act;
     if (!act) {
-      // Heel: beside the apprentice, on the foe's side of him.
-      const heel = toward(apprentice, f.at, A.heel);
+      // Heel: beside the apprentice, turned heelAngle off the line to the foe (straight ahead of him
+      // it stood behind his body on the camera's line).
+      const len = dist(apprentice, f.at) || 1;
+      const ux = (f.at.x - apprentice.x) / len, uz = (f.at.z - apprentice.z) / len;
+      const th = (A.heelAngle * Math.PI) / 180;
+      const heel = { x: apprentice.x + (ux * Math.cos(th) - uz * Math.sin(th)) * A.heel, z: apprentice.z + (ux * Math.sin(th) + uz * Math.cos(th)) * A.heel };
       a.at = toward(a.at, heel, A.heelSpeed * dt);
       return;
     }

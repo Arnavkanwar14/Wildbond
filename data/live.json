@@ -92,7 +92,8 @@
     "heelSpeed": 4.5,
     "heel": 1.4,
     "recover": 0.35,
-    "queue": true
+    "queue": true,
+    "heelAngle": -70
   },
   "foeAi": {
     "_comment": "Bramblehog, territorial: closes to a move's range, winds up for `telegraph` s with a ring on the ground at its target, lands, recovers, rests. A perfect parry staggers it. damage multiplies its hits: in real time the player acts more often than the foe, so its hits must count more.",
@@ -132,17 +133,31 @@
     "counterPower": 40
   },
   "hud": {
-    "keys": [
-      "Digit1",
-      "Digit2",
-      "Digit3",
-      "Digit4"
-    ],
     "start": "A wild {foe} wants a fight. 1-4 command {ally}, walk to pull it out of a ring, Space as the ring closes to parry.",
     "win": "{foe} backs off into the grass. You won.",
     "lose": "{ally} is worn out. The fight is over.",
     "fled": "You walked away from the fight.",
     "outOfRange": "{ally} runs in...",
     "cooling": "{move} is cooling down"
+  },
+  "endHold": 2.6,
+  "attackLead": 0.3,
+  "ringStart": 2.2,
+  "ringLevel": 1.6,
+  "ringColors": {
+    "closing": "#e0805e",
+    "window": "#ffe08a"
+  },
+  "_staging": "endHold: seconds the result shows before the world returns. attackLead: the attack clip starts this long before the impact. ringStart: the ring begins at this x its radius and closes to it at the impact; ringColors.window once the parry window is open.",
+  "spawnKey": "KeyB",
+  "grassClear": {
+    "radius": 11,
+    "height": 0.18
+  },
+  "camera": {
+    "_comment": "During a live fight the camera eases (rate per s) to yawOffset degrees off the line from the apprentice to the foe, unless the mouse turned it in the last `after` s.",
+    "yawOffset": 32,
+    "rate": 2.5,
+    "after": 2
   }
 }

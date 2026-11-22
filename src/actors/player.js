@@ -101,7 +101,8 @@ export class Player {
     if (dv.length() > maxStep) dv.setLength(maxStep);
     this.velocity.add(dv);
 
-    const jump = !this.frozen && !this.crouching && !this.swimming && this.input.pressed('jump');
+    // noJump: the live-fight trial uses Space to parry while he walks.
+    const jump = !this.frozen && !this.noJump && !this.crouching && !this.swimming && this.input.pressed('jump');
     this.body.move({ x: this.velocity.x, z: this.velocity.z }, dt, jump);
 
     const speed = Math.hypot(this.velocity.x, this.velocity.z);

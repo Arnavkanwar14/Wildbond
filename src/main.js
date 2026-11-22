@@ -42,6 +42,8 @@ import { Villagers, Dialogue } from './actors/npc.js';
 import npcCfg from '../data/npcs.json';
 import { Sfx } from './audio/sfx.js';
 import { BattleMode } from './battle/controller.js';
+import { LiveMode } from './battle/liveMode.js';
+import liveCfg from '../data/live.json';
 import { roster, progression, stage } from './battle/data.js';
 import { readSave, writeSave, clearSave } from './game/save.js';
 import { Prologue } from './ui/prologue.js';
@@ -383,7 +385,7 @@ async function boot() {
   // Touching a wild creature starts a battle right where you stand.
   wild.onEngage((event) => {
     if (modes.name !== 'explore' || game.flying || lineup.active || journal.active || !party.length) return;
-    modes.set('battle', event);
+    modes.set(liveTrial ? 'live' : 'battle', event);
   });
   modes.onChange((name, previous) => {
     if (name === 'battle') { screens.hideBanner(); errands.setCovered(true); }
@@ -403,6 +405,25 @@ async function boot() {
     creature.engaged = true;
     return modes.set('battle', { creature, ambush: opening === 'ambush', charged: opening === 'charged' });
   };
+  // The real-time command fight TRIAL (docs/BATTLE-SYSTEM-RESEARCH.md): only with ?live, where a
+  // touched wild creature starts a live fight instead of a turn-based battle, and B spawns one ahead.
+  const liveTrial = new URLSearchParams(location.search).has('live');
+  const live = new LiveMode(game);
+  game.live = live;
+  modes.register('live', {
+    enter: (payload) => live.enter(payload),
+    exit: () => live.exit(),
+    update: (dt) => live.update(dt),
+    render(alpha, frameDt) { player.render(alpha, frameDt, sky.isNight); },
+  });
+  game.debugLive = (speciesId = liveCfg.foe) => {
+    const f = player.facing;
+    const at = player.position.clone().add(new THREE.Vector3(Math.sin(f), 0, Math.cos(f)).multiplyScalar(liveCfg.spawnAhead));
+    const creature = wild.spawnAt(speciesId, liveCfg.foeLevel, at);
+    creature.engaged = true;
+    return modes.set('live', { creature });
+  };
+  if (liveTrial) window.addEventListener('keydown', (e) => { if (e.code === liveCfg.spawnKey && modes.name === 'explore' && party.length && !game.atTitle) game.debugLive(); });
 
   const loop = new Loop({
     update(dt) {
