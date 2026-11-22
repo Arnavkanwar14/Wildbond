@@ -1,4 +1,18 @@
 {
-  "_comment": "The apprentice's actions in the live fight (src/battle/live/controls.js). knockdown.seconds: how long a foe zone that lands on him keeps him down.",
-  "knockdown": { "seconds": 1 }
+  "_comment": "The apprentice's actions in the live fight (src/battle/live/controls.js). knockdown.seconds: how long a foe zone that lands on him keeps him down (no roll, seal, recall or command meanwhile). A section left out turns that action off. Test: node scripts/test-live-controls.mjs.",
+  "knockdown": { "seconds": 1 },
+  "_roll": "roll: a tap on `bindings.roll.action` (held under tapMax s; held longer it stays a sprint). For `invulnerable` s from the press zones do not knock him down; the staging moves him `distance` m along F.app.roll.dir over `seconds` s. Ready again `cooldown` s after the press. A roll is faster than live.json ally.walkFrom, so after a lock it also counts as a step: the creature leaps the same way.",
+  "roll": { "invulnerable": 0.4, "seconds": 0.45, "distance": 2.6, "cooldown": 0.9, "tapMax": 0.25 },
+  "_seal": "seal: a Seal Card throw, a real catch roll with formulas.js catchChance on the fight's own foe hp/maxHp, the species catchRate (species-stats.json) and `card` (battle.json seal.card is 1). One throw per `cooldown` s. A miss is shaken off and riles the foe: missFoeBuff (stat, by = steps of live.json buff.step, seconds); leave it out for none. Nothing is written to the save.",
+  "seal": { "card": 1, "cooldown": 2.5, "missFoeBuff": { "stat": "atk", "by": 1, "seconds": 4 } },
+  "_recall": "recall: the creature drops its move (F.cancel('recall')), comes to heel and guards: guard = a buff on F.ally.buffs (stat, by = steps of live.json buff.step, seconds). Ready again `cooldown` s later.",
+  "recall": { "guard": { "stat": "def", "by": 2, "seconds": 1.5 }, "cooldown": 4 },
+  "_bindings": "Proposal for the wiring (done later, through the existing remap): which controls.json action each uses, and gamepad buttons for move1-4. Free pad buttons today: Pad7 (RT) and Pad11 (R3). The D-pad (Pad12-15) is bound only to menuUp/Right/Down/Left, which are read by the turn battle wheel, the journal and the prologue - none of which runs during a live fight - so it is proposed for the four moves (up/right/down/left = 1/2/3/4). If the journal can open mid-fight it takes the D-pad while open.",
+  "bindings": {
+    "roll": { "action": "sprint", "how": "tap", "keys": ["ShiftLeft", "Pad10"] },
+    "seal": { "action": "seal", "how": "press", "keys": ["KeyQ", "Pad2"] },
+    "recall": { "action": "party", "how": "press", "keys": ["KeyR", "Pad4"] },
+    "parry": { "action": "jump", "how": "press", "keys": ["Space", "Pad0"] },
+    "pad": { "move1": "Pad12", "move2": "Pad15", "move3": "Pad13", "move4": "Pad14", "rollAlt": "Pad7" }
+  }
 }

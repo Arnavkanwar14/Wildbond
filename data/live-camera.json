@@ -1,3 +1,24 @@
 {
-  "_comment": "The live fight's framing camera (src/battle/live/framing.js). Empty: liveMode keeps its original framing (live.json camera)."
+  "_comment": "The live fight's framing camera (src/battle/live/framing.js). Each frame it tries yaw.samples yaws round the circle (plus the current one), projects the apprentice, both fighters and every foe zone as the follow camera would see them, and eases toward the cheapest. after: seconds since the mouse last turned the camera before framing takes over again (the mouse always wins). Terrain collision stays the follow camera's. Check: node scripts/check-framing.mjs.",
+  "after": 2,
+  "_yaw": "yaw: samples = candidate yaws on a ring anchored at behind-the-apprentice-facing-the-fight; deadband (rad): a non-urgent correction smaller than this is not made. aheadAlly: the point the camera prefers ahead of him is the foe, moved this share of the way toward your creature (0 = the foe, as today; following the creature makes the camera chase its runs).",
+  "yaw": { "samples": 48, "deadband": 0.3 },
+  "aheadAlly": 0.25,
+  "_view": "view: the camera's geometry, mirrors of render.json fov (vertical, degrees), the 1600 x 755 test viewport's aspect and camera.json shoulderHeight. liveMode may pass the live values in s.view (the window's aspect changes).",
+  "view": { "fov": 52, "aspect": 2.119, "shoulderHeight": 1.35 },
+  "_distance": "distance (m): base + perSpread x (spread - from), clamped to min..max (inside camera.json minDistance..maxDistance). spread = the furthest of your creature, the foe (plus its radius) and each foe zone (centre + zoneShare x its extent) from the apprentice.",
+  "distance": { "base": 4.4, "from": 6, "perSpread": 0.35, "min": 4.4, "max": 9, "zoneShare": 1 },
+  "_pitch": "pitch (rad): base + perDistance x (distance - distance.base), clamped. Looking down a little more as the camera pulls back keeps a creature behind the apprentice above his head on screen.",
+  "pitch": { "base": 0.18, "perDistance": 0.03, "min": 0.18, "max": 0.4 },
+  "_bodies": "bodies: what the score projects. Heights (m): your creature, the foe (scaled up for the fight like the turn arena), the apprentice; apprenticeRadius is his half-width; coverPad (m) widens him in the score only, so the camera keeps a margin rather than grazing the edge.",
+  "bodies": { "allyHeight": 0.5, "foeHeight": 1.0, "apprenticeHeight": 1.5, "apprenticeRadius": 0.25, "coverPad": 0.35 },
+  "_margin": "margin: share of the half-screen kept clear at each edge for the fighters' and zones' centres. Zones get more: a zone he has just walked out of sits near the bottom edge, and the follow camera's lookAhead and position smoothing (which framing does not see) tip it off the screen.",
+  "margin": { "fighters": 0.12, "zones": 0.4 },
+  "_weights": "weights of the score: offscreen / zoneOffscreen per NDC unit outside the margin; behindCamera = the 'outside' value of a point behind the camera; cover / foeCover per share of that body's box hidden by the (padded) apprentice; turn per radian away from the current yaw (hysteresis: it keeps the camera from flipping sides); ahead per radian away from 'behind the apprentice, facing the fight's middle'.",
+  "weights": { "offscreen": 20, "zoneOffscreen": 40, "behindCamera": 3, "cover": 8, "foeCover": 2, "turn": 1.0, "ahead": 1.5 },
+  "_rates": "rates (1/s) the camera eases toward the chosen yaw, pitch and distance; reduced = the 'reduced camera motion' setting. When the current yaw scores worse than the best by more than urgentGap (your creature about to go behind him, a fighter leaving the screen), yaw eases at urgentYaw instead. maxYaw (deg/s) caps the turn speed either way. Reduced has no urgent boost (urgentYaw = yaw) and a lower cap, so it turns less than today's rule on every measure.",
+  "urgentGap": 0.5,
+  "rates": { "normal": { "yaw": 2.5, "urgentYaw": 12, "maxYaw": 120, "pitch": 1.5, "distance": 1.5 }, "reduced": { "yaw": 1.0, "urgentYaw": 1.0, "maxYaw": 45, "pitch": 0.6, "distance": 0.6 } },
+  "_check": "check: scripts/check-framing.mjs only. today = liveMode.frame()'s rule (live.json camera) is read from live.json. startSpread (deg): the fight starts with the camera behind the apprentice facing the foe, turned up to this much either way. sideZones: every `every` s an inert foe strip (length, width) is thrown sideways from the foe, and a circle (r) on the apprentice, to test zones away from the creature. viewport: pixels. turnFrom (deg/s): yaw speed that counts as turning, for the reversals-per-minute (wobble) column. zoneReact (s): every live foe zone must be on screen once it is this old (a zone thrown off screen needs the camera to turn first); the strict share is printed too. foeHeight etc. come from bodies.",
+  "check": { "startSpread": 40, "turnFrom": 3, "zoneReact": 0.3, "viewport": [1600, 755], "sideZones": { "every": 5, "life": 1.2, "length": 7, "width": 1.6, "r": 1.6 } }
 }
