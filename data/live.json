@@ -5,8 +5,13 @@
   "foe": "bramblehog",
   "hpScale": {
     "_comment": "HP stretch per side: the foe lasts long enough to throw ~15 rings, the ally takes ~4 unanswered ones.",
-    "ally": 3.2,
-    "foe": 6.5
+    "ally": 6.8,
+    "foe": 6.5,
+    "foeVs": {
+      "_comment": "Trial normalisation: fire beats grass and Tuskit hits hard, so their fights ended in 22-29 s against Zephling 37 s; the foe lasts longer against them instead of hitting harder.",
+      "cinderlet": 1.5,
+      "tuskit": 1.4
+    }
   },
   "leash": 20,
   "spawnAhead": 9,
@@ -97,7 +102,7 @@
     "reachSlack": 0.6
   },
   "foeAi": {
-    "_comment": "Bramblehog, territorial: closes to a move's range, winds up for `telegraph` s with a ring on the ground at its target, lands, recovers, rests. A perfect parry staggers it. damage multiplies its hits: in real time the player acts more often than the foe, so its hits must count more.",
+    "_comment": "Bramblehog, territorial: closes to a move's range, winds up for `telegraph` s with a ring on the ground at its target, lands, recovers, rests. A perfect parry staggers it. damage multiplies its hits: in real time the player acts more often than the foe, so its hits must count more. The ring follows its target until lockBefore s before the impact. After a contact move (range under contactBelow) it steps back stepBack m.",
     "speed": 3.4,
     "telegraph": [
       1,
@@ -105,17 +110,22 @@
     ],
     "recover": 0.6,
     "rest": [
-      0.7,
-      1.5
+      0.5,
+      1
     ],
     "stagger": 1.6,
     "openRest": 1.2,
-    "damage": 5.4,
+    "damage": 9.5,
     "damageVs": {
-      "_comment": "Trial normalisation, not a type change: Bramblehog grass hits wind x1.7, so against Zephling it is turned down to judge the system, not the matchup.",
-      "zephling": 1.92
+      "_comment": "Per starter, so an unanswered hit takes ~25% of HP for each (Cinderlet has the least def, Tuskit the most; grass hits Zephling x1.7). Trial normalisation, not a type change.",
+      "cinderlet": 7.6,
+      "tuskit": 8.2,
+      "zephling": 3.4
     },
-    "supportWeight": 30
+    "supportWeight": 30,
+    "lockBefore": 0.5,
+    "stepBack": 1.6,
+    "contactBelow": 3
   },
   "parry": {
     "_comment": "Space as the ring closes. Seconds relative to the impact (negative = before). One press per wind-up: an early press locks it.",
@@ -135,7 +145,7 @@
     "counterPower": 40
   },
   "hud": {
-    "start": "A wild {foe} wants a fight. 1-4 command {ally}, walk to pull it out of a ring, Space as the ring closes to parry.",
+    "start": "A wild {foe} wants a fight. 1-4 command {ally}. A dim ring follows {ally}; when it locks bright, walk to pull {ally} out, or press Space as it turns gold.",
     "win": "{foe} backs off into the grass. You won.",
     "lose": "{ally} is worn out. The fight is over.",
     "fled": "You walked away from the fight.",
@@ -148,13 +158,15 @@
   "ringLevel": 1.6,
   "ringColors": {
     "closing": "#e0805e",
-    "window": "#ffe08a"
+    "window": "#ffe08a",
+    "tracking": "#c9b8a6"
   },
   "_staging": "endHold: seconds the result shows before the world returns. attackLead: the attack clip starts this long before the impact. ringStart: the ring begins at this x its radius and closes to it at the impact; ringColors.window once the parry window is open.",
   "spawnKey": "KeyB",
   "grassClear": {
     "radius": 11,
-    "height": 0.18
+    "height": 0.18,
+    "follow": 1.5
   },
   "camera": {
     "_comment": "During a live fight the camera eases (rate per s) to yawOffset degrees off the line from the apprentice to the foe, unless the mouse turned it in the last `after` s.",
@@ -180,5 +192,12 @@
     "walkPace": 1.4,
     "ringLift": 0.06,
     "critStrength": 1.4
-  }
+  },
+  "bodyRadius": 0.5,
+  "body": {
+    "_comment": "In game a body radius is creatureExtent x scale x fromExtent, never under bodyRadius x minShare.",
+    "fromExtent": 0.35,
+    "minShare": 0.6
+  },
+  "trackingLevel": 0.45
 }

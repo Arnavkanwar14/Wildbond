@@ -53,16 +53,20 @@ export class LiveMode {
     const base = Object.keys(live.kits).find((id) => line && roster.designs[id]?.line === line && roster.designs[id]?.stage === 1) ?? (live.kits[lead.speciesId] ? lead.speciesId : live.defaultAlly);
     this.creature = creature;
     this.endIn = null;
+    this.clear = null;
     this.log = [];
     this.anims = { ally: null, foe: null };
     const ally = roster.create(base, live.allyLevel);
+    // Small species read as a speck at 8 m: scaled up as the turn arena does (arena.json layout).
+    const SL = stage.layout;
+    const foeScale = Math.min(SL.maxScale, Math.max(1, SL.minHeight / Math.max(0.05, creatureExtent(creature.built))));
+    creature.group.scale.setScalar(foeScale);
     const foe = roster.create(creature.speciesId, live.foeLevel);
     const cp = g.companion.position;
-    this.fight = new LiveFight({ roster, rules, live, ally, foe, allyAt: { x: cp.x, z: cp.z }, foeAt: { x: creature.position.x, z: creature.position.z } });
+    this.fight = new LiveFight({ roster, rules, live, ally, foe, allyAt: { x: cp.x, z: cp.z }, foeAt: { x: creature.position.x, z: creature.position.z },
+      // Body radii from the meshes, so a big body reaches from further out and the two never overlap.
+      radii: { ally: this.radius(g.companion.built, 1), foe: this.radius(creature.built, foeScale) } });
     this.prev = { ally: { ...this.fight.ally.at }, foe: { ...this.fight.foe.at } };
-    // Small species read as a speck at 8 m: scaled up as the turn arena does (arena.json layout).
-    const L = stage.layout;
-    creature.group.scale.setScalar(Math.min(L.maxScale, Math.max(1, L.minHeight / Math.max(0.05, creatureExtent(creature.built)))));
     g.player.noJump = true;
     this.autoFollow = g.player.cam.autoFollow;
     g.player.cam.autoFollow = false;
@@ -95,6 +99,8 @@ export class LiveMode {
     this.el.hidden = true;
     this.active = false;
   }
+
+  radius(built, scale) { return Math.max(live.bodyRadius * live.body.minShare, creatureExtent(built) * (built.spec?.scale || 1) * scale * live.body.fromExtent); }
 
   msg(text) { this.el.querySelector('.lv-msg').textContent = text; }
 
@@ -149,6 +155,7 @@ export class LiveMode {
     else if (e.type === 'cooling') this.msg(fill(H.cooling, { move: e.name }));
     else if (e.type === 'windup' && e.side === 'ally') this.attack('ally', e.impactIn);
     else if (e.type === 'windup' && e.side === 'foe') { this.attack('foe', e.impactIn); this.msg(`${F.foe.name} readies ${e.name}!`); this.sfx('countTick'); }
+    else if (e.type === 'lock') this.sfx('countGo');
     else if (e.type === 'parry-press') this.sfx(e.early ? 'early' : 'tick');
     else if (e.type === 'hit') {
       const to = e.side === 'ally' ? 'foe' : 'ally';
@@ -233,11 +240,15 @@ export class LiveMode {
       ring.position.set(v.ring.x, g.field.heightAt(v.ring.x, v.ring.z) + live.anim.ringLift, v.ring.z);
       // The band is drawn at ringBand of the mesh's half-size: at the impact its drawn edge IS the hit radius.
       ring.scale.setScalar((v.ring.r * (1 + (live.ringStart - 1) * k)) / live.ringBand);
+      // Following the creature: dim. Locked: bright, time to walk out. Parry window: gold.
       const inWindow = -v.ring.left >= live.parry.resonant[0];
-      this.vfx.ringColor.value.set(inWindow ? live.ringColors.window : live.ringColors.closing);
-      this.vfx.ringLevel.value = live.ringLevel;
+      this.vfx.ringColor.value.set(inWindow ? live.ringColors.window : v.ring.locked ? live.ringColors.closing : live.ringColors.tracking);
+      this.vfx.ringLevel.value = v.ring.locked ? live.ringLevel : live.ringLevel * live.trackingLevel;
     } else if (this.vfx.ringT < 0) ring.visible = false;
     this.vfx.update(dt, dt);
+    // The trodden clearing follows the fight's midpoint (one uniform: free).
+    const mx = (F.ally.at.x + F.foe.at.x) / 2, mz = (F.ally.at.z + F.foe.at.z) / 2;
+    if (Math.hypot(mx - (this.clear?.x ?? 1e9), mz - (this.clear?.z ?? 1e9)) > live.grassClear.follow) { this.clear = { x: mx, z: mz }; g.grass.setClearing(mx, mz, live.grassClear.radius, live.grassClear.height); }
     // HUD.
     this.el.querySelector('.lv-ally i').style.width = `${(100 * v.ally.hp) / v.ally.maxHp}%`;
     this.el.querySelector('.lv-foe i').style.width = `${(100 * v.foe.hp) / v.foe.maxHp}%`;

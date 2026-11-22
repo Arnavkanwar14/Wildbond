@@ -26,7 +26,7 @@ export class LiveFight {
    * @param {object} o.foe a monster
    * @param {{x:number,z:number}} o.allyAt @param {{x:number,z:number}} o.foeAt
    */
-  constructor({ roster, rules, live, ally, foe, allyAt, foeAt, rng = Math.random }) {
+  constructor({ roster, rules, live, ally, foe, allyAt, foeAt, rng = Math.random, radii = {} }) {
     this.roster = roster;
     this.rules = rules;
     this.L = live;
@@ -39,9 +39,13 @@ export class LiveFight {
       return { m, name: roster.species(m.speciesId).name, type: roster.species(m.speciesId).type, at: { ...at }, hp, maxHp: hp, kit, cool: kit.map(() => 0), buffs: [], act: null };
     };
     this.ally = side(ally, allyAt, live.kits[ally.speciesId] ?? ally.moves, live.hpScale.ally);
-    this.foe = side(foe, foeAt, live.kits[foe.speciesId] ?? foe.moves, live.hpScale.foe);
+    this.foe = side(foe, foeAt, live.kits[foe.speciesId] ?? foe.moves, live.hpScale.foe * (live.hpScale.foeVs?.[ally.speciesId] ?? 1));
     this.queued = null;
-    this.foe.ai = { state: 'rest', until: live.foeAi.openRest };
+    this.foe.ai = { state: 'rest', until: live.foeAi.openRest, back: 0 };
+    // Body radii (m): ranges in live.json are centre to centre for two bodyRadius creatures, so a
+    // bigger body reaches (and is reached) from further out, and bodies never overlap.
+    this.ally.rad = radii.ally ?? live.bodyRadius;
+    this.foe.rad = radii.foe ?? live.bodyRadius;
     this.events = [];
   }
 
@@ -51,6 +55,17 @@ export class LiveFight {
 
   style(mv) { return this.L.styles[mv.power ? (mv.anim ?? 'lunge') : 'support']; }
 
+  /** A style's range between these two bodies' centres. */
+  reach(st) { return st.range + this.ally.rad + this.foe.rad - 2 * this.L.bodyRadius; }
+
+  /** Pushes the creature out of the foe's body (the foe is the heavier one). */
+  separate() {
+    const a = this.ally.at, f = this.foe.at, min = this.ally.rad + this.foe.rad, d = dist(a, f);
+    if (d >= min) return;
+    const ux = d > 1e-4 ? (a.x - f.x) / d : 1, uz = d > 1e-4 ? (a.z - f.z) / d : 0;
+    a.x = f.x + ux * min; a.z = f.z + uz * min;
+  }
+
   cooldown(mv) { return this.style(mv).cooldown + (mv.power || 0) * this.L.cooldownPerPower; }
 
   /** What the HUD shows: each move with its cooldown share. */
@@ -59,7 +74,7 @@ export class LiveFight {
     return {
       ally: { name: a.name, hp: a.hp, maxHp: a.maxHp }, foe: { name: this.foe.name, hp: this.foe.hp, maxHp: this.foe.maxHp },
       moves: a.kit.map((id, i) => { const mv = this.move(id); return { id, name: mv.name, type: mv.type, cool: a.cool[i], of: this.cooldown(mv), queued: this.queued === i, acting: a.act?.slot === i }; }),
-      ring: this.foe.ai.state === 'windup' ? { ...this.foe.ai.ring, left: this.foe.ai.impact - this.time, of: this.foe.ai.impact - this.foe.ai.start } : null,
+      ring: this.foe.ai.state === 'windup' ? { ...this.foe.ai.ring, locked: !!this.foe.ai.locked, left: this.foe.ai.impact - this.time, of: this.foe.ai.impact - this.foe.ai.start } : null,
     };
   }
 
@@ -98,6 +113,7 @@ export class LiveFight {
     if (input.parryAt !== null && input.parryAt !== undefined) this.press(input.parryAt);
     this.stepAlly(dt, input.apprentice);
     this.stepFoe(dt);
+    this.separate();
     if (dist(input.apprentice, this.centre) > this.L.leash) this.end('fled');
     return this.events;
   }
@@ -131,7 +147,7 @@ export class LiveFight {
     }
     const st = this.style(act.mv);
     if (act.phase === 'approach') {
-      if (dist(a.at, f.at) > st.range) { a.at = toward(a.at, f.at, A.runSpeed * dt); return; }
+      if (dist(a.at, f.at) > this.reach(st)) { a.at = toward(a.at, f.at, A.runSpeed * dt); return; }
       act.phase = 'windup';
       act.until = this.time + st.windup;
       this.emit({ type: 'windup', side: 'ally', id: act.mv.id, anim: act.mv.anim ?? null, impactIn: st.windup });
@@ -142,7 +158,7 @@ export class LiveFight {
         const e = act.mv.effect ?? {};
         if (e.stat) a.buffs.push({ stat: e.stat, by: e.by, until: this.time + this.L.buff.seconds });
         this.emit({ type: 'support', side: 'ally', id: act.mv.id, stat: e.stat ?? null });
-      } else if (dist(a.at, f.at) <= st.range + A.reachSlack) {
+      } else if (dist(a.at, f.at) <= this.reach(st) + A.reachSlack) {
         for (let h = 0; h < (act.mv.hits || 1) && f.hp > 0; h += 1) {
           const r = this.hit(a, f, act.mv);
           this.emit({ type: 'hit', side: 'ally', id: act.mv.id, ...r, hp: f.hp, maxHp: f.maxHp });
@@ -162,6 +178,8 @@ export class LiveFight {
     const ai = f.ai;
     if (this.over) return;
     if (ai.state === 'rest' || ai.state === 'stagger') {
+      // After a contact strike it steps back out of the creature's face.
+      if (ai.back > 0) { const d = dist(f.at, a.at) || 1; const s = Math.min(ai.back, F.speed * dt); f.at = { x: f.at.x + ((f.at.x - a.at.x) / d) * s, z: f.at.z + ((f.at.z - a.at.z) / d) * s }; ai.back -= s; }
       if (this.time >= ai.until) { ai.state = 'choose'; }
       else return;
     }
@@ -180,14 +198,21 @@ export class LiveFight {
     }
     const st = this.style(ai.mv);
     if (ai.state === 'approach') {
-      if (dist(f.at, a.at) > st.range) { f.at = toward(f.at, a.at, F.speed * dt); return; }
+      if (dist(f.at, a.at) > this.reach(st)) { f.at = toward(f.at, a.at, F.speed * dt); return; }
       ai.state = 'windup';
       ai.start = this.time;
       ai.impact = this.time + between(F.telegraph[0], F.telegraph[1], this.rng);
       ai.ring = { x: a.at.x, z: a.at.z, r: st.ring };
       ai.pressed = null;
+      ai.locked = false;
       this.emit({ type: 'windup', side: 'foe', id: ai.mv.id, name: ai.mv.name, anim: ai.mv.anim ?? null, ring: { ...ai.ring }, impactIn: ai.impact - this.time });
       return;
+    }
+    // The ring follows the creature until lockBefore s before the impact, then stays put: walking out
+    // has to happen after the lock, and a creature that merely wanders is still caught.
+    if (ai.state === 'windup' && !ai.locked) {
+      if (this.time >= ai.impact - F.lockBefore) { ai.locked = true; this.emit({ type: 'lock', side: 'foe', ring: { ...ai.ring } }); }
+      else { ai.ring.x = a.at.x; ai.ring.z = a.at.z; }
     }
     // Resolved once the late side of the parry windows has passed, so a press just after the ring
     // closes still counts; the ring and the strike are drawn at the impact itself.
@@ -211,6 +236,7 @@ export class LiveFight {
       }
       if (a.hp <= 0) { this.end('lose'); return; }
       if (f.hp <= 0) { this.end('win'); return; }
+      ai.back = this.style(ai.mv).range < F.contactBelow ? F.stepBack : 0;
       ai.state = grade === 'perfect' && inside ? 'stagger' : 'rest';
       ai.until = this.time + F.recover + (ai.state === 'stagger' ? F.stagger : between(F.rest[0], F.rest[1], this.rng));
       if (ai.state === 'stagger') this.emit({ type: 'stagger', side: 'foe', seconds: F.stagger });
