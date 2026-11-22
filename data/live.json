@@ -93,7 +93,8 @@
     "heel": 1.4,
     "recover": 0.35,
     "queue": true,
-    "heelAngle": -70
+    "heelAngle": -70,
+    "reachSlack": 0.6
   },
   "foeAi": {
     "_comment": "Bramblehog, territorial: closes to a move's range, winds up for `telegraph` s with a ring on the ground at its target, lands, recovers, rests. A perfect parry staggers it. damage multiplies its hits: in real time the player acts more often than the foe, so its hits must count more.",
@@ -109,11 +110,12 @@
     ],
     "stagger": 1.6,
     "openRest": 1.2,
-    "damage": 4.5,
+    "damage": 5.4,
     "damageVs": {
       "_comment": "Trial normalisation, not a type change: Bramblehog grass hits wind x1.7, so against Zephling it is turned down to judge the system, not the matchup.",
-      "zephling": 1.6
-    }
+      "zephling": 1.92
+    },
+    "supportWeight": 30
   },
   "parry": {
     "_comment": "Space as the ring closes. Seconds relative to the impact (negative = before). One press per wind-up: an early press locks it.",
@@ -159,5 +161,24 @@
     "yawOffset": 32,
     "rate": 2.5,
     "after": 2
+  },
+  "defaultAlly": "cinderlet",
+  "parryAction": "jump",
+  "ringBand": 0.86,
+  "anim": {
+    "_comment": "Staging: fx height above the feet, counter flash size, support burst count, speed (m/s) above which a fighter faces its motion, turn rate, run/walk thresholds and clip pacing, ring lift off the ground.",
+    "fxHeight": 0.45,
+    "counterFlash": 0.6,
+    "supportBurst": 18,
+    "faceMove": 0.3,
+    "turnRate": 10,
+    "runFrom": 3.2,
+    "runMin": 0.6,
+    "runPace": 5,
+    "walkFrom": 0.2,
+    "walkMin": 0.5,
+    "walkPace": 1.4,
+    "ringLift": 0.06,
+    "critStrength": 1.4
   }
 }

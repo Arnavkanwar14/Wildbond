@@ -142,7 +142,7 @@ export class LiveFight {
         const e = act.mv.effect ?? {};
         if (e.stat) a.buffs.push({ stat: e.stat, by: e.by, until: this.time + this.L.buff.seconds });
         this.emit({ type: 'support', side: 'ally', id: act.mv.id, stat: e.stat ?? null });
-      } else if (dist(a.at, f.at) <= st.range + 0.6) {
+      } else if (dist(a.at, f.at) <= st.range + A.reachSlack) {
         for (let h = 0; h < (act.mv.hits || 1) && f.hp > 0; h += 1) {
           const r = this.hit(a, f, act.mv);
           this.emit({ type: 'hit', side: 'ally', id: act.mv.id, ...r, hp: f.hp, maxHp: f.maxHp });
@@ -169,7 +169,7 @@ export class LiveFight {
       // Engine-like weighting: power x type x STAB, cooldowns respected.
       const ready = f.kit.map((id, i) => [id, i]).filter(([, i]) => f.cool[i] <= this.time);
       const pool = ready.length ? ready : f.kit.map((id, i) => [id, i]);
-      const w = pool.map(([id]) => { const mv = this.move(id); return (mv.power || 30) * this.roster.typeMultiplier(mv.type, a.type) * (mv.type === f.type ? this.rules.stab : 1); });
+      const w = pool.map(([id]) => { const mv = this.move(id); return (mv.power || F.supportWeight) * this.roster.typeMultiplier(mv.type, a.type) * (mv.type === f.type ? this.rules.stab : 1); });
       let roll = this.rng() * w.reduce((s, x) => s + x, 0);
       let k = w.findIndex((x) => (roll -= x) <= 0);
       if (k < 0) k = pool.length - 1;
@@ -189,7 +189,9 @@ export class LiveFight {
       this.emit({ type: 'windup', side: 'foe', id: ai.mv.id, name: ai.mv.name, anim: ai.mv.anim ?? null, ring: { ...ai.ring }, impactIn: ai.impact - this.time });
       return;
     }
-    if (ai.state === 'windup' && this.time >= ai.impact) {
+    // Resolved once the late side of the parry windows has passed, so a press just after the ring
+    // closes still counts; the ring and the strike are drawn at the impact itself.
+    if (ai.state === 'windup' && this.time >= ai.impact + Math.max(this.L.parry.perfect[1], this.L.parry.resonant[1])) {
       f.cool[ai.slot] = this.time + this.cooldown(ai.mv);
       const P = this.L.parry;
       const off = ai.pressed === null ? null : ai.pressed - ai.impact;

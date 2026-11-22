@@ -47,11 +47,15 @@ export class LiveMode {
   enter({ creature }) {
     const g = this.game;
     const lead = g.party[0];
+    // The stand-in is the lead's LINE at the trial level: an evolved or caught lead fights as its
+    // base form's kit (live.json kits), so the save's own creature is never touched.
+    const line = roster.designs[lead.speciesId]?.line;
+    const base = Object.keys(live.kits).find((id) => line && roster.designs[id]?.line === line && roster.designs[id]?.stage === 1) ?? (live.kits[lead.speciesId] ? lead.speciesId : live.defaultAlly);
     this.creature = creature;
     this.endIn = null;
     this.log = [];
     this.anims = { ally: null, foe: null };
-    const ally = roster.create(lead.speciesId, live.allyLevel);
+    const ally = roster.create(base, live.allyLevel);
     const foe = roster.create(creature.speciesId, live.foeLevel);
     const cp = g.companion.position;
     this.fight = new LiveFight({ roster, rules, live, ally, foe, allyAt: { x: cp.x, z: cp.z }, foeAt: { x: creature.position.x, z: creature.position.z } });
@@ -82,7 +86,8 @@ export class LiveMode {
     c.group.scale.setScalar(1);
     if (result === 'win') g.wild.remove(c);
     else { c.engaged = false; c.cooldown = beh.engageCooldown; c.aware = false; c.noticed = 0; c.set('wander'); }
-    g.companion.position.copy(g.companion.built.group.position);
+    // A held faint (or a half-blended hit) would stay on the companion's animator: rebuild it, as the turn battle's exit does.
+    g.companion.setSpecies(g.party[0].speciesId);
     g.player.noJump = false;
     g.player.cam.autoFollow = this.autoFollow;
     g.grass.setClearing(0, 0, 0);
@@ -108,7 +113,8 @@ export class LiveMode {
     const inp = g.input;
     let command = null;
     for (let i = 0; i < 4; i += 1) if (inp.pressed(`move${i + 1}`)) command = i;
-    const at = inp.pressedAt('resonate');
+    // Space (or pad A) only: Mouse0 is also bound to resonate, and a click to grab the mouse would burn the parry.
+    const at = inp.pressedAt(live.parryAction);
     // The press's own event time, on the fight's clock: frame rate never moves the parry window.
     const parryAt = at === null ? null : F.time + dt - Math.max(0, performance.now() - at) / 1000;
     const p = g.player.position;
@@ -149,15 +155,15 @@ export class LiveMode {
       const target = side(to).built.group.position;
       const from = side(e.side).built.group.position;
       const mv = roster.move(e.id);
-      this.vfx.signature(target.clone().add(new THREE.Vector3(0, 0.4, 0)), target, mv.type, from, e.crit ? 1.4 : 1);
+      this.vfx.signature(target.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), target, mv.type, from, e.crit ? live.anim.critStrength : 1);
       this.clip(to, 'hit');
       if (e.grade === 'perfect') { this.sfx('guardPerfect'); this.parryText('PERFECT PARRY'); }
       else if (e.grade === 'resonant') { this.sfx('guard'); this.parryText('Parried'); }
       else this.sfx(e.crit ? 'crit' : e.multiplier > 1 ? 'strong' : e.multiplier < 1 ? 'weak' : 'hit');
-    } else if (e.type === 'counter') { this.clip('foe', 'hit'); this.vfx.flashAt(this.creature.group.position.clone().add(new THREE.Vector3(0, 0.5, 0)), '#ffe08a', 0.6); }
+    } else if (e.type === 'counter') { this.clip('foe', 'hit'); this.vfx.flashAt(this.creature.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), live.ringColors.window, live.anim.counterFlash); }
     else if (e.type === 'dodged') { this.parryText('Out of reach'); this.sfx('whoosh'); }
     else if (e.type === 'miss') this.msg(`${F.ally.name} could not reach.`);
-    else if (e.type === 'support') { this.sfx('status'); this.vfx.burst(this.game.companion.built.group.position.clone().add(new THREE.Vector3(0, 0.5, 0)), 'neutral', 18); }
+    else if (e.type === 'support') { this.sfx('status'); this.vfx.burst(this.game.companion.built.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), 'neutral', live.anim.supportBurst); }
     else if (e.type === 'stagger') this.msg(`${F.foe.name} reels - strike now!`);
     else if (e.type === 'end') {
       const v = { foe: F.foe.name, ally: F.ally.name };
@@ -198,18 +204,19 @@ export class LiveMode {
       const grp = who.built.group;
       grp.position.set(s.at.x, g.field.heightAt(s.at.x, s.at.z), s.at.z);
       // Facing: the way it runs, else the other fighter.
-      const want = speed > 0.3 ? Math.atan2(s.at.x - (grp.userData.lx ?? s.at.x), s.at.z - (grp.userData.lz ?? s.at.z)) : Math.atan2(other.x - s.at.x, other.z - s.at.z);
+      const want = speed > live.anim.faceMove ? Math.atan2(s.at.x - (grp.userData.lx ?? s.at.x), s.at.z - (grp.userData.lz ?? s.at.z)) : Math.atan2(other.x - s.at.x, other.z - s.at.z);
       grp.userData.lx = s.at.x; grp.userData.lz = s.at.z;
       let d = ((want - grp.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
       if (d < -Math.PI) d += Math.PI * 2;
-      grp.rotation.y += d * Math.min(1, dt * 10);
+      grp.rotation.y += d * Math.min(1, dt * live.anim.turnRate);
       who.facing = grp.rotation.y;
       const a = this.anims[side];
       if (a) { a.at -= dt; if (a.at <= 0) { this.clip(side, a.clip); this.anims[side] = null; } }
       // set() waits for a one-shot (attack, hit) to finish before it changes the loop.
       if (!this.fight.over) {
-        if (speed > 3.2 && who.anim.has('run')) who.anim.set('run', { speed: Math.max(0.6, speed / 5) });
-        else if (speed > 0.2) who.anim.set('walk', { speed: Math.max(0.5, speed / 1.4) });
+        const A = live.anim;
+        if (speed > A.runFrom && who.anim.has('run')) who.anim.set('run', { speed: Math.max(A.runMin, speed / A.runPace) });
+        else if (speed > A.walkFrom) who.anim.set('walk', { speed: Math.max(A.walkMin, speed / A.walkPace) });
         else who.anim.set('idle');
       }
       who.anim.update(dt);
@@ -223,8 +230,9 @@ export class LiveMode {
       this.vfx.ringT = -1;
       const k = Math.max(0, v.ring.left / v.ring.of);
       ring.visible = true;
-      ring.position.set(v.ring.x, g.field.heightAt(v.ring.x, v.ring.z) + 0.06, v.ring.z);
-      ring.scale.setScalar(v.ring.r * (1 + (live.ringStart - 1) * k));
+      ring.position.set(v.ring.x, g.field.heightAt(v.ring.x, v.ring.z) + live.anim.ringLift, v.ring.z);
+      // The band is drawn at ringBand of the mesh's half-size: at the impact its drawn edge IS the hit radius.
+      ring.scale.setScalar((v.ring.r * (1 + (live.ringStart - 1) * k)) / live.ringBand);
       const inWindow = -v.ring.left >= live.parry.resonant[0];
       this.vfx.ringColor.value.set(inWindow ? live.ringColors.window : live.ringColors.closing);
       this.vfx.ringLevel.value = live.ringLevel;
