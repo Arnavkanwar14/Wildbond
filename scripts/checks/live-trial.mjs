@@ -67,7 +67,30 @@ export default async function (page) {
     const y0 = g.player.position.y; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space' })); setTimeout(() => window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space' })), 60);
     let rise = 0; for (let i = 0; i < 30; i += 1) { await wait(20); rise = Math.max(rise, g.player.position.y - y0); }
     await wait(400); return { log: [...new Set(g.live.log)], parryPressed: g.live.log.includes('parry-press'), commanded: g.live.log.includes('command'), rise: +rise.toFixed(2) }; })()`, 30000);
+  // Apprentice actions with real keys: a Shift TAP rolls (and moves him), Q throws a Seal Card, R recalls;
+  // the framing camera turns on its own while the mouse is still.
+  const acts = await page.eval(`(async () => { const g = window.wildbond; const F = g.live.fight; const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const key = async (code, hold = 60) => { window.dispatchEvent(new KeyboardEvent('keydown', { code })); await wait(hold); window.dispatchEvent(new KeyboardEvent('keyup', { code })); };
+    if (F.over) return { skipped: true };
+    const yaw0 = g.player.cam.yaw; const p0 = { x: g.player.position.x, z: g.player.position.z };
+    await key('ShiftLeft', 70); await wait(600);
+    const moved = Math.hypot(g.player.position.x - p0.x, g.player.position.z - p0.z);
+    await key('KeyQ'); await wait(300); await key('KeyR'); await wait(1500);
+    const log = g.live.log;
+    return { roll: log.includes('roll'), moved: +moved.toFixed(2), seal: log.includes('seal') || F.over === 'sealed', recall: log.includes('recall') || log.includes('refused'),
+      camTurned: +Math.abs(g.player.cam.yaw - yaw0).toFixed(3), hud: document.querySelectorAll('.lv-acts span').length }; })()`, 30000);
   await page.eval(`window.wildbond.modes.set('explore')`); await sleep(500);
+  // A fight finished with a Seal Card: the scripted player throws once the foe is low.
+  await page.eval(`(() => { const g = window.wildbond; const L = g.live;
+    L.autoCommand = (F) => { if (F.ally.act) return null; const i = F.view().moves.findIndex((m) => m.cool <= 0); return i >= 0 ? i : null; };
+    L.autoParry = (F) => { const z = F.threat(); return z && z.parryable && z.pressed === null && F.time >= z.impact - 0.05 ? F.time : null; };
+    L.autoSeal = (F) => { const c = F.view().controls; return F.foe.hp / F.foe.maxHp < 0.3 && c.seal.cool <= 0 && !c.down ? F.time : null; };
+    return g.debugLive(${FOE}); })()`);
+  await page.waitFor(`window.wildbond.modes.name === 'live'`, 20000);
+  await page.waitFor(`window.wildbond.live.fight.over`, 120000);
+  const sealFight = await page.eval(`(() => { const L = window.wildbond.live; return { result: L.fight.over, throws: L.log.filter((x) => x === 'seal').length }; })()`);
+  await page.waitFor(`window.wildbond.modes.name === 'explore'`, 15000);
+  await page.eval(`(() => { const L = window.wildbond.live; L.autoCommand = L.autoParry = L.autoSeal = null; })()`);
   const after = await page.eval('window.__programs()');
   const partHp = await page.eval(`window.wildbond.party.map((m) => [m.speciesId, m.level, m.hp])`);
 
@@ -78,7 +101,9 @@ export default async function (page) {
     programs: before.vertex === after.vertex && before.fragment === after.fragment,
     companionNotFainted: !companion.afterLoss.oneShot && companion.afterLoss.state !== 'faint' && companion.moved > 1,
     realKeys: keys.commanded && keys.parryPressed && keys.rise < 0.15,
+    actions: !!acts.skipped || (acts.roll && acts.moved > 1 && acts.seal && acts.recall && acts.hud === 4),
+    sealFightEnds: ['sealed', 'win', 'lose', 'escaped'].includes(sealFight.result) && sealFight.throws > 0,
   };
-  return { pass: Object.values(pass).every(Boolean), checks: pass, first, second, companion, keys, programs: { before, after }, party: partHp, shots,
+  return { pass: Object.values(pass).every(Boolean), checks: pass, first, second, companion, keys, acts, sealFight, programs: { before, after }, party: partHp, shots,
     errors: page.console.filter((l) => /error/i.test(l)).slice(0, 8) };
 }

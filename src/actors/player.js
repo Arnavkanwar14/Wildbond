@@ -100,6 +100,8 @@ export class Player {
     const maxStep = accel * dt;
     if (dv.length() > maxStep) dv.setLength(maxStep);
     this.velocity.add(dv);
+    // dash: the live fight's dodge roll drives him at a set velocity (m/s), ignoring input and acceleration.
+    if (this.dash) this.velocity.set(this.dash.x, 0, this.dash.z);
 
     // noJump: the live-fight trial uses Space to parry while he walks.
     const jump = !this.frozen && !this.noJump && !this.crouching && !this.swimming && this.input.pressed('jump');
@@ -140,6 +142,8 @@ export class Player {
 
   chooseAnimation(speed) {
     const a = look.animation;
+    // pose: a clip someone else holds him in (the live fight's roll and knockdown).
+    if (this.pose) { this.anim.set(this.pose.clip, this.pose.opts); return; }
     if (this.swimming) {
       // Paddling: the walk clip, slow, pitched forward (see waterEffects); treading water at rest.
       this.anim.set(speed > a.walkThreshold ? 'walk' : 'idle', { speed: SWIM.paddleRate });

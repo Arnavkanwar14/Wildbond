@@ -38,6 +38,7 @@ export class FollowCamera {
     this.yaw -= look.x;
     this.pitch = THREE.MathUtils.clamp(this.pitch + look.y, cfg.minPitch, cfg.maxPitch);
     if (look.wheel) {
+      this.lastLook = performance.now(); // a zoom is the player's choice too: the live fight's framing waits
       this.distance = THREE.MathUtils.clamp(this.distance + look.wheel * cfg.zoomStep, cfg.minDistance, cfg.maxDistance);
     }
   }

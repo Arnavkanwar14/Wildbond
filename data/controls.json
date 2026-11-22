@@ -89,16 +89,20 @@
       "Pad14"
     ],
     "move1": [
-      "Digit1"
+      "Digit1",
+      "Pad12"
     ],
     "move2": [
-      "Digit2"
+      "Digit2",
+      "Pad15"
     ],
     "move3": [
-      "Digit3"
+      "Digit3",
+      "Pad13"
     ],
     "move4": [
-      "Digit4"
+      "Digit4",
+      "Pad14"
     ],
     "basic": [
       "KeyT",
@@ -123,6 +127,9 @@
     "map": [
       "KeyM",
       "Pad6"
+    ],
+    "roll": [
+      "Pad7"
     ]
   },
   "mouse": {

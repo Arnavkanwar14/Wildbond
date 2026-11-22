@@ -162,6 +162,12 @@
     "knockdown": "You are knocked down!",
     "fizzle": "{ally}'s move breaks off.",
     "resonance": { "perfect": "RESONANT!", "good": "Resonant" },
+    "roll": "Rolled clear",
+    "sealThrow": "Seal Card!",
+    "sealMiss": "{foe} shook off the card ({chance}% chance).",
+    "recall": "{ally}, back to me!",
+    "refused": { "down": "You're down - get up first!", "cooling": "{action} is not ready yet." },
+    "actions": { "roll": "Roll", "seal": "Seal", "recall": "Recall", "surge": "Surge" },
     "win": "{foe} backs off into the grass. You won.",
     "lose": "{ally} is worn out. The fight is over.",
     "fled": "You walked away from the fight.",
@@ -180,6 +186,9 @@
     "tracking": "#c9b8a6"
   },
   "_staging": "endHold: seconds the result shows before the world returns. attackLead: the attack clip starts this long before the impact. ringStart: the ring begins at this x its radius and closes to it at the impact; ringColors.window once the parry window is open.",
+  "_apprentice": "The apprentice's clip while the live fight holds him: a dodge roll (a fast crouched run) and a knockdown (crouched). seal: breakDelay s from a missed throw to the card breaking; highlight = the catch chance at which the Seal key glows.",
+  "apprentice": { "roll": { "clip": "stalk", "opts": { "speed": 2.4 } }, "down": { "clip": "crouch" } },
+  "seal": { "breakDelay": 0.5, "highlight": 0.4 },
   "spawnKey": "KeyB",
   "_spawnCycle": "Each B press spawns the next of these (temperament picks the foe brain, live-foes.json archetypes): a brawler, a skirmisher, a bulwark.",
   "spawnCycle": [

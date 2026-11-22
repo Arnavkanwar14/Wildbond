@@ -8,6 +8,9 @@ import live from '../../data/live.json';
 import liveFoes from '../../data/live-foes.json';
 import liveMoves from '../../data/live-moves.json';
 import liveControls from '../../data/live-controls.json';
+import liveCamera from '../../data/live-camera.json';
+import camCfg from '../../data/camera.json';
+import { frame as framing } from './live/framing.js';
 import beh from '../../data/behaviour.json';
 import { LiveFight } from './live.js';
 import { ZoneFx } from './liveFx.js';
@@ -33,6 +36,8 @@ const CSS = `
 .lv-over{position:fixed;transform:translate(-50%,-100%);pointer-events:none;font:600 12px/1.2 system-ui,sans-serif;color:#f4efe2;text-shadow:0 1px 2px #000a;text-align:center;z-index:4}
 .lv-bond{width:220px;height:5px;margin-top:4px;border-radius:3px;background:#0008;overflow:hidden}.lv-bond i{display:block;height:100%;width:0;background:#e7c46a;transition:width .15s}
 .lv-bond.full{box-shadow:0 0 8px #ffe08a}.lv-bond.full i{background:#ffe08a}
+.lv-acts{display:flex;gap:10px;font-size:12px}.lv-acts span{padding:3px 7px;border-radius:5px;background:#141c1a99}.lv-acts span.cool{opacity:.45}.lv-acts span.ready{box-shadow:0 0 6px #ffe08a;color:#ffe08a}
+.lv-acts kbd{display:inline-block;min-width:14px;padding:0 3px;margin-right:4px;border-radius:3px;background:#f4efe2;color:#141c1a;text-shadow:none}
 .lv-over[hidden]{display:none}.lv-over .lv-hp{width:110px;height:6px;margin-top:3px}.lv-over .lv-hp i{background:#e0805e}
 `;
 
@@ -47,7 +52,7 @@ export class LiveMode {
     this.el = document.createElement('div');
     this.el.className = 'lv';
     this.el.hidden = true;
-    this.el.innerHTML = `<div class="lv-parry"></div><div class="lv-bars"><div class="lv-bar lv-ally"><b></b><div class="lv-hp"><i></i></div><div class="lv-bond"><i></i></div></div><div class="lv-bar lv-foe"><b></b><div class="lv-hp"><i></i></div></div></div><div class="lv-moves"></div><div class="lv-msg"></div>`;
+    this.el.innerHTML = `<div class="lv-parry"></div><div class="lv-bars"><div class="lv-bar lv-ally"><b></b><div class="lv-hp"><i></i></div><div class="lv-bond"><i></i></div></div><div class="lv-bar lv-foe"><b></b><div class="lv-hp"><i></i></div></div></div><div class="lv-moves"></div><div class="lv-acts"></div><div class="lv-msg"></div>`;
     document.getElementById('ui').appendChild(this.el);
     // The foe's HP over its head, and floating damage (battle.css .bt-float classes).
     this.over = document.createElement('div');
@@ -89,6 +94,11 @@ export class LiveMode {
     this.prev = { ally: { ...this.fight.ally.at }, foe: { ...this.fight.foe.at } };
     g.player.noJump = true;
     this.autoFollow = g.player.cam.autoFollow;
+    this.camSaved = { distance: g.player.cam.distance, pitch: g.player.cam.pitch };
+    this.sprintAt = null;
+    const key = (action) => ((g.input.bindings[action] ?? [])[0] ?? '').replace(/^Key|^Digit/, '').replace('ShiftLeft', 'Shift');
+    this.el.querySelector('.lv-acts').innerHTML = [['roll', 'sprint'], ['seal', 'seal'], ['recall', 'party'], ['surge', 'surge']]
+      .map(([k, b]) => `<span data-a="${k}"><kbd>${key(b)}</kbd>${H.actions[k]}<b></b></span>`).join('');
     g.player.cam.autoFollow = false;
     // Meadow grass is knee-high on a Lv 5 creature: trodden down round the fight, as the turn arena does.
     g.grass.setClearing(this.fight.centre.x, this.fight.centre.z, live.grassClear.radius, live.grassClear.height);
@@ -115,6 +125,8 @@ export class LiveMode {
     // A held faint (or a half-blended hit) would stay on the companion's animator: rebuild it, as the turn battle's exit does.
     g.companion.setSpecies(g.party[0].speciesId);
     g.player.noJump = false;
+    g.player.dash = null; g.player.pose = null; g.player.frozen = false;
+    if (this.camSaved) { g.player.cam.distance = this.camSaved.distance; g.player.cam.pitch = this.camSaved.pitch; }
     g.player.cam.autoFollow = this.autoFollow;
     g.grass.setClearing(0, 0, 0);
     this.vfx.ring.visible = false;
@@ -153,9 +165,28 @@ export class LiveMode {
     const parryAt = at === null ? null : F.time + dt - (Math.max(0, performance.now() - at) / 1000) * scale;
     const p = g.player.position;
     const surge = this.autoSurge?.(F) ?? (inp.pressed('surge') ? F.time : null);
-    const events = F.step(dt, { apprentice: this.autoApprentice?.(F) ?? { x: p.x, z: p.z }, command: this.autoCommand?.(F) ?? command, parryAt: this.autoParry?.(F) ?? parryAt, surge });
+    // Apprentice actions (live-controls.json): a TAP of sprint rolls (held, it stays a sprint), Pad7 rolls
+    // on press; Q throws a Seal Card, R recalls. Press times on the fight clock, as the parry.
+    const now = performance.now();
+    const onClock = (ms) => F.time + dt - (Math.max(0, now - ms) / 1000) * scale;
+    let roll = null;
+    if (inp.pressed('sprint')) this.sprintAt = inp.pressedAt('sprint');
+    if (inp.released('sprint')) { if (this.sprintAt !== null && now - this.sprintAt < liveControls.roll.tapMax * 1000) roll = F.time + dt; this.sprintAt = null; }
+    if (inp.pressed('roll')) roll = onClock(inp.pressedAt('roll'));
+    let rollDir = null;
+    if (roll !== null) { const ax = inp.moveAxis(); if (ax.x || ax.y) { const cam = g.player.cam; const w = cam.groundForward().multiplyScalar(ax.y).add(cam.groundRight().multiplyScalar(ax.x)); rollDir = { x: w.x, z: w.z }; } }
+    const seal = inp.pressed('seal') ? onClock(inp.pressedAt('seal')) : null;
+    const recall = inp.pressed('party');
+    const events = F.step(dt, { apprentice: this.autoApprentice?.(F) ?? { x: p.x, z: p.z }, command: this.autoCommand?.(F) ?? command, parryAt: this.autoParry?.(F) ?? parryAt, surge, roll: this.autoRoll?.(F) ?? roll, rollDir, seal: this.autoSeal?.(F) ?? seal, recall });
+    // The roll moves HIM (the core only says where); a knockdown holds him down.
+    const R = F.app.roll;
+    const rs = R ? (R.distance / (R.until - R.start)) * scale : 0;
+    g.player.dash = R ? { x: R.dir.x * rs, z: R.dir.z * rs } : null;
+    const down = F.app.downUntil > F.time;
+    g.player.frozen = down;
+    g.player.pose = R ? live.apprentice.roll : down ? live.apprentice.down : null;
     for (const e of events) this.present(e);
-    this.frame(dt);
+    this.frame(dt / scale);
     this.stage(dt);
   }
 
@@ -164,15 +195,17 @@ export class LiveMode {
    * line from the apprentice to the foe, so the two creatures and the ring are not all behind him.
    */
   frame(dt) {
-    const cam = this.game.player.cam;
-    const C = live.camera;
-    if (performance.now() - (cam.lastLook ?? 0) < C.after * 1000) return;
-    const p = this.game.player.position;
-    const f = this.fight.foe.at;
-    const want = Math.atan2(f.x - p.x, f.z - p.z) + Math.PI + (C.yawOffset * Math.PI) / 180;
-    let d = ((want - cam.yaw + Math.PI) % (Math.PI * 2)) - Math.PI;
-    if (d < -Math.PI) d += Math.PI * 2;
-    cam.yaw += d * (1 - Math.exp(-C.rate * dt));
+    const g = this.game;
+    const cam = g.player.cam;
+    const F = this.fight;
+    const p = g.player.position;
+    // framing.js scores yaws so your creature and the foe stay clear of him and every zone stays on
+    // screen; the mouse (or wheel) wins for live-camera.json `after` s.
+    const out = framing({ apprentice: { x: p.x, z: p.z }, ally: { ...F.ally.at, rad: F.ally.rad }, foe: { ...F.foe.at, rad: F.foe.rad }, zones: F.view().zones,
+      cam: { yaw: cam.yaw, pitch: cam.pitch, distance: cam.distance }, lookAgo: (performance.now() - (cam.lastLook ?? -Infinity)) / 1000, reduced: !!g.settings?.reducedMotion,
+      view: { fov: g.gfx.camera.fov, aspect: g.gfx.camera.aspect, shoulderHeight: camCfg.shoulderHeight } }, liveCamera, dt);
+    if (!out) return;
+    cam.yaw = out.yaw; cam.pitch = out.pitch; cam.distance = out.distance;
   }
 
   /** One fight event as sound, clip, effect and text. */
@@ -193,12 +226,22 @@ export class LiveMode {
     else if (e.type === 'flee') this.msg(fill(H.flee, v));
     else if (e.type === 'read') this.msg(fill(H.read, v));
     else if (e.type === 'resonance') { this.parryText(H.resonance[e.grade] ?? ''); this.sfx(e.grade === 'perfect' ? 'guardPerfect' : 'tick'); }
-    else if (e.type === 'bond' && e.full && e.why !== 'refund') { this.msg(fill(H.bondFull, v)); this.sfx('status'); }
+    else if (e.type === 'bond' && e.full && e.why !== 'refund') { this.msg(fill(H.bondFull, v)); this.sfx('bondFull'); }
     else if (e.type === 'surge') { this.msg(fill(H.surge, { ...v, move: e.name })); this.sfx('crit'); this.vfx.burst(this.game.companion.built.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), e.moveType, live.anim.supportBurst); }
     else if (e.type === 'surge-empty') this.msg(H.surgeEmpty);
     else if (e.type === 'chain') this.parryText(fill(H.chain, { n: e.n }));
     else if (e.type === 'knockdown') { this.msg(H.knockdown); this.sfx('hit'); }
     else if (e.type === 'fizzle') this.msg(fill(H.fizzle, v));
+    else if (e.type === 'roll') this.sfx('whoosh');
+    else if (e.type === 'evaded') this.parryText(H.roll);
+    else if (e.type === 'refused') this.msg(fill(H.refused[e.reason] ?? '', { action: H.actions[e.action] ?? e.action }));
+    else if (e.type === 'recall') { this.msg(fill(H.recall, v)); this.sfx('back'); }
+    else if (e.type === 'seal') {
+      this.sfx('throw');
+      this.vfx.burst(this.creature.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), 'origin', live.anim.supportBurst);
+      if (e.caught) this.sfx('sealed');
+      else { this.parryText(H.sealThrow); this.msg(fill(H.sealMiss, { ...v, chance: Math.round(100 * e.chance) })); setTimeout(() => this.sfx('break'), live.seal.breakDelay * 1000); }
+    }
     else if (e.type === 'parry-press') this.sfx(e.early ? 'early' : 'tick');
     else if (e.type === 'hit') {
       const to = e.side === 'ally' ? 'foe' : 'ally';
@@ -320,6 +363,14 @@ export class LiveMode {
     const oh = F.over ? null : this.screen(this.head('foe', live.feel.overHead));
     this.over.hidden = !oh;
     if (oh) { this.over.style.left = `${oh.x.toFixed(0)}px`; this.over.style.top = `${oh.y.toFixed(0)}px`; this.over.querySelector('i').style.width = `${(100 * v.foe.hp) / v.foe.maxHp}%`; }
+    const C = v.controls;
+    if (C) for (const el of this.el.querySelectorAll('.lv-acts span')) {
+      const a = el.dataset.a;
+      const c = a === 'surge' ? null : C[a];
+      const cool = a === 'surge' ? v.bond < v.bondMax : C.down || (c && c.cool > 0);
+      el.className = cool ? 'cool' : a === 'surge' || (a === 'seal' && c && c.chance >= live.seal.highlight) ? 'ready' : '';
+      el.querySelector('b').textContent = a === 'seal' && c ? ` ${Math.round(100 * c.chance)}%` : '';
+    }
     v.moves.forEach((m, i) => {
       const el = this.el.querySelector(`.lv-move[data-i="${i}"]`);
       el.className = `lv-move${m.cool > 0 ? ' cool' : ''}${m.acting ? ' act' : ''}${m.queued ? ' q' : ''}`;
