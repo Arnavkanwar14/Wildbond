@@ -1,5 +1,5 @@
 {
-  "_comment": "Landmarks (src/world/landmarks.js, HANDOFF E4). ruins: two standing columns span m apart facing deg, a seal ring hung under the lintel, `fallen` column pieces scattered scatter[0..1] m out. shrine: stepped dais [radius, top height] per step, pillars at pillarRadius, the broken seal sealHeight m above the dais top. braziers: every spacing m along `road`, offset m off the road edge, only inside `zone`; fire = a small hearth fire. brambles: thorned vines across the Bramble Gate road, facing deg sets the wall's direction. gustBridge: abutments lip m beyond each edge of the chasm, each on a stone pier reaching pierSink m below the lowest ground under it. shrine.skirtSink: the dais's bottom step reaches that far below the lowest ground round its rim. Forests keep hearthvale.clearings open around the ruins and the shrine. Test: scripts/checks/e4-landmarks.mjs (shrine at 17.4 shows >= 3 structures). waystones: one per zone outside Emberwick (Emberwick's own is an emberwick.json prop, id `emberwick`). Walking within attuneRadius m attunes one (flags.waystones); resting at any waystone offers travel to every attuned one (HANDOFF G3). Test: scripts/checks/g3-waystones.mjs.",
+  "_comment": "Landmarks (src/world/landmarks.js, HANDOFF E4). ruins: two standing columns span m apart facing deg, a seal ring hung under the lintel, `fallen` column pieces scattered scatter[0..1] m out. shrine: stepped dais [radius, top height] per step, pillars at pillarRadius, the broken seal sealHeight m above the dais top. braziers: every spacing m along `road`, offset m off the road edge, only inside `zone`; fire = a small hearth fire. brambles: thorned vines across the Bramble Gate road, facing deg sets the wall's direction. gustBridge: abutments lip m beyond each edge of the chasm, each on a stone pier reaching pierSink m below the lowest ground under it. shrine.skirtSink: the dais's bottom step reaches that far below the lowest ground round its rim. shrine.beacon (src/world/beacon.js, NEXT-LEVEL G2): a camera-facing, alpha-blended pillar of light rising from the broken seal, height m tall and width m wide (never thinner on screen than minAngle x distance), `bands` stacked bands with `gap` (share of a band) of soft dark between them; one band goes out per opened gate in `gates` (a dark band keeps `ghost` of its light), flicker = slow dimming by up to `amount`; core = bright centre share of the half width, halo = soft skirt; fade = share of the height faded at the base/top; near = dims to `floor` as the camera closes from `to` to `from` m; calm = the steady glow after flags.guardianCalmed; gain by sun elevation (night..day over `elevation` degrees); ease = band/calm blend rate per second. Test: scripts/checks/nl-sightline.mjs. Forests keep hearthvale.clearings open around the ruins and the shrine. Test: scripts/checks/e4-landmarks.mjs (shrine at 17.4 shows >= 3 structures). waystones: one per zone outside Emberwick (Emberwick's own is an emberwick.json prop, id `emberwick`). Walking within attuneRadius m attunes one (flags.waystones); resting at any waystone offers travel to every attuned one (HANDOFF G3). Test: scripts/checks/g3-waystones.mjs.",
   "seed": 808,
   "ruins": {
     "at": [
@@ -40,7 +40,25 @@
     "skirtSink": 0.3,
     "pillarHeight": 7.5,
     "sealHeight": 4.2,
-    "sealRadius": 2.6
+    "sealRadius": 2.6,
+    "beacon": {
+      "height": 60,
+      "width": 9,
+      "minAngle": 0.05,
+      "bands": 3,
+      "gates": ["brambles", "boulders", "gustbridge"],
+      "gap": 0.14,
+      "ghost": 0.12,
+      "core": 0.18,
+      "halo": { "power": 1.6, "amount": 0.6 },
+      "fade": { "base": 0.05, "top": 0.22 },
+      "near": { "from": 12, "to": 60, "floor": 0.15 },
+      "flicker": { "speed": 0.9, "amount": 0.45 },
+      "colors": { "base": "#ffab2e", "top": "#ffd77a" },
+      "calm": { "color": "#52e0cf", "level": 0.8 },
+      "gain": { "day": 1.8, "night": 0.8, "elevation": [-6, 8] },
+      "ease": 1.5
+    }
   },
   "braziers": {
     "road": "cliff-road",

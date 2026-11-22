@@ -5,6 +5,7 @@
 import * as THREE from 'three/webgpu';
 import { Kit, buildWaystone } from '../art/buildings.js';
 import { buildFire } from './fire.js';
+import { buildBeacon } from './beacon.js';
 import { mulberry32 } from './noise.js';
 import cfg from '../../data/landmarks.json';
 import village from '../../data/emberwick.json';
@@ -56,6 +57,7 @@ export function buildLandmarks(field, scene, physics, material) {
   const group = new THREE.Group();
   group.name = 'landmarks';
   const ground = (x, z) => field.heightAt(x, z);
+  let beacon = null;
 
   // Mossglen ruins: a broken colonnade. Two columns still stand with a seal ring between them.
   {
@@ -129,6 +131,10 @@ export function buildLandmarks(field, scene, physics, material) {
       shard.rotateX(Math.PI / 2 - 0.25).rotateY(0.6 + Math.PI * 1.7 + i * 0.12).translate(heart.x, heart.y - 0.4 - i * 0.35, heart.z);
       kit.push(shard, 'seal');
     }
+    // The pillar of light that marks the shrine from across the valley.
+    // It rises from the broken seal, clear of Vaelgrim and of a battle staged by the dais.
+    beacon = buildBeacon(S.beacon, heart);
+    group.add(beacon.mesh);
   }
 
   // Braziers up the cliff road, every `spacing` metres: an iron bowl on three legs with a fire.
@@ -276,5 +282,5 @@ export function buildLandmarks(field, scene, physics, material) {
   bMesh.name = 'brambles';
   group.add(bMesh);
   scene.add(group);
-  return { group, clearings: cfg.clearings, bramblesFacing: cfg.brambles.facing, brambles: { mesh: bMesh, colliders: brambles.colliders } };
+  return { group, beacon, clearings: cfg.clearings, bramblesFacing: cfg.brambles.facing, brambles: { mesh: bMesh, colliders: brambles.colliders } };
 }

@@ -23,6 +23,8 @@ export class Guardian {
     this.cards.hidden = true;
     ui.appendChild(this.cards);
     if (!this.calmed) this.sleep();
+    // The pillar of light over the shrine reads the gates and the guardian from the game's flags.
+    game.landmarks.beacon.watch(game);
   }
 
   get calmed() { return !!this.game.flags.guardianCalmed; }
