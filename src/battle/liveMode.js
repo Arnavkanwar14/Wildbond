@@ -11,6 +11,8 @@ import liveControls from '../../data/live-controls.json';
 import liveCamera from '../../data/live-camera.json';
 import camCfg from '../../data/camera.json';
 import { frame as framing } from './live/framing.js';
+import livePoses from '../../data/live-poses.json';
+import { makePoses, makeOut } from './live/poses.js';
 import beh from '../../data/behaviour.json';
 import { LiveFight } from './live.js';
 import { ZoneFx } from './liveFx.js';
@@ -92,6 +94,13 @@ export class LiveMode {
       // Body radii from the meshes, so a big body reaches from further out and the two never overlap.
       radii: { ally: this.radius(g.companion.built, 1), foe: this.radius(creature.built, foeScale) } });
     this.prev = { ally: { ...this.fight.ally.at }, foe: { ...this.fight.foe.at } };
+    // Body language (live-poses.json): wind-ups, lunges, recoils and flinches layered on the group.
+    this.poses = makePoses(livePoses); this.poseT = 0;
+    this.poseOut = { ally: makeOut(), foe: makeOut() };
+    this.baseScale = { ally: g.companion.built.group.scale.x, foe: foeScale };
+    this.face = { ally: g.companion.built.group.rotation.y, foe: creature.group.rotation.y };
+    const tall = (b, sc) => creatureExtent(b) * (b.spec?.scale || 1) * sc;
+    this.poses.size('ally', tall(g.companion.built, this.baseScale.ally)); this.poses.size('foe', tall(creature.built, foeScale));
     g.player.noJump = true;
     this.autoFollow = g.player.cam.autoFollow;
     this.camSaved = { distance: g.player.cam.distance, pitch: g.player.cam.pitch };
@@ -120,6 +129,8 @@ export class LiveMode {
     const c = this.creature;
     const result = this.fight.over ?? 'fled';
     c.group.scale.setScalar(1);
+    for (const grp of [c.group, g.companion.built.group]) { grp.rotation.x = 0; grp.rotation.z = 0; }
+    g.companion.built.group.scale.setScalar(this.baseScale?.ally ?? 1);
     if (result === 'win' || result === 'sealed') g.wild.remove(c);
     else { c.engaged = false; c.cooldown = beh.engageCooldown; c.aware = false; c.noticed = 0; c.set('wander'); }
     // A held faint (or a half-blended hit) would stay on the companion's animator: rebuild it, as the turn battle's exit does.
@@ -152,6 +163,7 @@ export class LiveMode {
     dt *= scale;
     if (this.endIn !== null) {
       this.endIn -= dt;
+      this.poseT += dt;
       this.stage(dt);
       if (this.endIn <= 0) g.modes.set('explore');
       return;
@@ -185,7 +197,8 @@ export class LiveMode {
     const down = F.app.downUntil > F.time;
     g.player.frozen = down;
     g.player.pose = R ? live.apprentice.roll : down ? live.apprentice.down : null;
-    for (const e of events) this.present(e);
+    this.poseT += dt;
+    for (const e of events) { this.poses.event('ally', e, this.poseT); this.poses.event('foe', e, this.poseT); this.present(e); }
     this.frame(dt / scale);
     this.stage(dt);
   }
@@ -325,14 +338,19 @@ export class LiveMode {
       const speed = Math.hypot(s.at.x - this.prev[side].x, s.at.z - this.prev[side].z) / Math.max(dt, 1e-4);
       this.prev[side] = { ...s.at };
       const grp = who.built.group;
-      grp.position.set(s.at.x, g.field.heightAt(s.at.x, s.at.z), s.at.z);
       // Facing: the way it runs, else the other fighter.
       const want = speed > live.anim.faceMove ? Math.atan2(s.at.x - (grp.userData.lx ?? s.at.x), s.at.z - (grp.userData.lz ?? s.at.z)) : Math.atan2(other.x - s.at.x, other.z - s.at.z);
       grp.userData.lx = s.at.x; grp.userData.lz = s.at.z;
-      let d = ((want - grp.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
+      let d = ((want - this.face[side] + Math.PI) % (Math.PI * 2)) - Math.PI;
       if (d < -Math.PI) d += Math.PI * 2;
-      grp.rotation.y += d * Math.min(1, dt * live.anim.turnRate);
-      who.facing = grp.rotation.y;
+      this.face[side] += d * Math.min(1, dt * live.anim.turnRate);
+      const f = this.face[side];
+      who.facing = f;
+      // The pose is an offset on top of where the core put it, so it never moves the fight itself.
+      const P = this.poses.sample(side, this.poseT, this.poseOut[side]);
+      grp.position.set(s.at.x + Math.sin(f) * P.fwd - Math.cos(f) * P.side, g.field.heightAt(s.at.x, s.at.z) + P.lift, s.at.z + Math.cos(f) * P.fwd + Math.sin(f) * P.side);
+      grp.rotation.order = 'YXZ'; grp.rotation.set(P.pitch, f + P.yaw, P.roll);
+      const b = this.baseScale[side]; grp.scale.set(b * P.stretch, b * P.squash, b * P.stretch);
       const a = this.anims[side];
       if (a) { a.at -= dt; if (a.at <= 0) { this.clip(side, a.clip); this.anims[side] = null; } }
       // set() waits for a one-shot (attack, hit) to finish before it changes the loop.
