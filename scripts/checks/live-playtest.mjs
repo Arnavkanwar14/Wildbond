@@ -20,7 +20,7 @@ export default async function (page) {
     const x = 150, z = 110; g.player.placeAt(new g.THREE.Vector3(x, g.field.heightAt(x, z), z), Math.PI); g.player.cam.initialised = false; })()`);
   await sleep(9000);   // let the hatch notice clear
   // The bot and the recorder run inside the page on real timers.
-  await page.eval(`(() => { const g = window.wildbond; const R = window.__rec = { frames: [], done: false, decisions: [], rings: [], foeHits: [], acts: {}, ownLand: null };
+  await page.eval(`(() => { const g = window.wildbond; const R = window.__rec = { raf: 0, rafT0: performance.now(), frames: [], done: false, decisions: [], rings: [], foeHits: [], acts: {}, ownLand: null }; const rafTick = () => { if (R.done) return; R.raf += 1; requestAnimationFrame(rafTick); }; requestAnimationFrame(rafTick);
     // Every foe outcome, with where the creature stood and how late the press was.
     const present = g.live.present.bind(g.live);
     g.live.present = (e) => { const F = g.live.fight; if (e.side === 'foe' && (e.type === 'hit' || e.type === 'dodged')) { const last = R.rings[R.rings.length - 1]; const ai = R.lastZone ?? {};
@@ -39,10 +39,10 @@ export default async function (page) {
       const F = L.fight, t = F.time; const z = F.threat(); if (z) R.lastZone = z;
       // What a player sees: the most urgent zone on the creature, whatever the foe brain or shape.
       const ai = z ? { state: 'windup', start: z.start, impact: z.impact, locked: z.locked, parryable: !!z.parryable, ring: { x: z.x, z: z.z, r: z.r } } : { state: 'none' };
-      if (F.over) { hold(null); R.done = true; R.result = F.over; R.seconds = F.time; return; }
+      if (F.over) { hold(null); R.done = true; R.result = F.over; R.seconds = F.time; R.renderFps = +(R.raf / ((performance.now() - R.rafT0) / 1000)).toFixed(1); R.log = [...g.live.log]; R.foeDps = +((F.foe.maxHp - F.foe.hp) / Math.max(1, F.time)).toFixed(2); const pp = g.player.position; R.endDist = { centre: +Math.hypot(pp.x - F.centre.x, pp.z - F.centre.z).toFixed(1), foe: +Math.hypot(pp.x - F.foe.at.x, pp.z - F.foe.at.z).toFixed(1), leash: F.L.leash }; return; }
       // React to a new ring after ~0.35 s: 45% walk out (step sideways 0.2-0.46 s after the ring LOCKS), 40% parry, 15% ignore.
       if (ai.state === 'windup' && ai.start !== seen && t > ai.start + 0.35) {
-        seen = ai.start; const r = rand(); plan = r < 0.45 ? { k: 'walk', until: ai.impact + 0.2, code: rand() < 0.5 ? 'KeyA' : 'KeyD', react: 0.2 + rand() * 0.26 } : r < 0.85 ? { k: 'parry', at: ai.impact - 0.05 + (rand() - 0.5) * 0.18 } : { k: 'ignore' };
+        seen = ai.start; const r = rand(); plan = r < 0.45 ? { k: 'walk', until: ai.impact + 0.2, code: (() => { /* a person steps back toward the fight, not away: the side whose camera-right points at the centre, 75% of the time */ const pp = g.player.position, cr = g.player.cam.groundRight(); const toward = (F.centre.x - pp.x) * cr.x + (F.centre.z - pp.z) * cr.z > 0 ? 'KeyD' : 'KeyA'; return rand() < 0.75 ? toward : toward === 'KeyD' ? 'KeyA' : 'KeyD'; })(), react: 0.2 + rand() * 0.26 } : r < 0.85 ? { k: 'parry', at: ai.impact - 0.05 + (rand() - 0.5) * 0.18 } : { k: 'ignore' };
         if (plan.k === 'parry' && !ai.parryable) plan = { k: 'roll', react: 0.2 + rand() * 0.26, code: rand() < 0.5 ? 'KeyA' : 'KeyD' };
         R.decisions.push({ t: +t.toFixed(2), what: plan.k });
         R.rings.push({ answer: plan.k, phase: F.ally.act?.phase ?? 'heel', ring: { ...ai.ring }, start: +ai.start.toFixed(2), impact: +ai.impact.toFixed(2), seenAt: +t.toFixed(2) });
@@ -98,6 +98,7 @@ export default async function (page) {
     foeStates: Object.fromEntries(['rest', 'stagger', 'approach', 'windup', 'choose'].map((s) => [s, share((f) => f.foeState === s)])),
     byShape: R.foeHits.reduce((o, h) => { const k = (h.shape ?? '?') + (h.parryable ? '' : '!'); o[k] ??= { hit: 0, dodged: 0, parried: 0 }; if (h.type === 'dodged') o[k].dodged += 1; else if (h.grade === 'perfect' || h.grade === 'resonant') o[k].parried += 1; else o[k].hit += 1; return o; }, {}),
     acts: R.acts,
+    renderFps: R.renderFps, breakOffs: (R.log ?? []).filter((x) => x === 'break-off').length, fizzles: (R.log ?? []).filter((x) => x === 'fizzle').length, foeDps: R.foeDps, endDist: R.endDist,
     decisions: R.decisions.length, decisionKinds: R.decisions.reduce((o, d) => ((o[d.what] = (o[d.what] || 0) + 1), o), {}),
   };
   return { summary, log: [...new Set(window_safe(await page.eval('window.wildbond.live.log')))], hpTrack: fr.filter((_, i) => i % 20 === 0).map((f) => [f.t, ...f.hp]), shots: shots.length, firstShots: shots.slice(0, 3) };

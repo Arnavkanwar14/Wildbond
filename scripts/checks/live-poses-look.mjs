@@ -33,7 +33,7 @@ export default async function (page) {
       // Can you SEE your creature? off = outside the frame or behind the camera; hid = its centre inside the apprentice's screen box and farther.
       const P = (o, up) => o.clone().setY(o.y + up).project(g.gfx.camera);
       const c = P(g.companion.built.group.position, 0.25), a0 = P(g.player.position, 0.1), a1 = P(g.player.position, 1.5);
-      row.vis = c.z > 1 || Math.abs(c.x) > 1 || Math.abs(c.y) > 1 ? 'off' : (c.z > a0.z && Math.abs(c.x - a0.x) < 0.07 && c.y > a0.y - 0.02 && c.y < a1.y) ? 'hid' : (() => { const f = P(L.creature.group.position, 0.3); return c.z > f.z && Math.abs(c.x - f.x) < 0.06 && Math.abs(c.y - f.y) < 0.15 ? 'foe' : 'ok'; })();
+      row.vis = c.z > 1 || Math.abs(c.x) > 1 || Math.abs(c.y) > 1 ? 'off' : (c.z > a0.z && Math.abs(c.x - a0.x) < 0.07 && c.y > a0.y - 0.02 && c.y < a1.y) ? 'hid' : (() => { /* behind the foe: farther than it and its centre inside the foe's own on-screen half-width (from the core's body radius along camera right), so a far, small foe is judged at its real size */ const fp = L.creature.group.position, f = P(fp, 0.3), r = F.foe.rad; const cr = g.player.cam.groundRight(); const e = fp.clone().add(new g.THREE.Vector3(cr.x * r, 0, cr.z * r)); const hw = Math.abs(P(e, 0.3).x - f.x); return c.z > f.z && Math.abs(c.x - f.x) < 0.7 * hw && Math.abs(c.y - f.y) < 3 * hw ? 'foe' : 'ok'; })();
       S.rows.push(row); }, 50); })()`);
   const shots = [];
   for (const m of ['lunge', 'windup', 'impact']) {

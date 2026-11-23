@@ -2,7 +2,7 @@
 // yours, the apprentice walks, the companion and the wild creature are the fighters. The rules are
 // src/battle/live.js; tuning and text are data/live.json. Opt-in with ?live (see main.js); the
 // turn-based battle stays the game's fight. Fights stand-in creatures: nothing is written to the
-// party, the save, XP or bond.
+// party, XP or bond; the save gets only flags.liveTipsSeen (the first-fight coach, src/ui/liveHelp.js).
 import * as THREE from 'three/webgpu';
 import live from '../../data/live.json';
 import liveFoes from '../../data/live-foes.json';
@@ -199,7 +199,8 @@ export class LiveMode {
     const events = F.step(dt, { apprentice: this.autoApprentice?.(F) ?? { x: p.x, z: p.z }, command: this.autoCommand?.(F) ?? command, parryAt: this.autoParry?.(F) ?? parryAt, surge, roll: this.autoRoll?.(F) ?? roll, rollDir, seal: this.autoSeal?.(F) ?? seal, recall });
     // The roll moves HIM (the core only says where); a knockdown holds him down.
     const R = F.app.roll;
-    const rs = R ? (R.distance / (R.until - R.start)) * scale : 0;
+    // A speed, not a step: player.update already runs on the slowed dt during a hit-stop.
+    const rs = R ? R.distance / (R.until - R.start) : 0;
     g.player.dash = R ? { x: R.dir.x * rs, z: R.dir.z * rs } : null;
     const down = F.app.downUntil > F.time;
     g.player.frozen = down;
