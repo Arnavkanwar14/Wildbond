@@ -12,7 +12,11 @@
 // without Bond plays exactly as before). At or above it, it rolls once per locked zone and, react s
 // after the lock, picks the heading (of `directions`) whose leap lands clear of every locked zone on
 // it, nearest the apprentice. With no will data at all it barks at nothing and always holds.
-import { contains } from './zones.js';
+// Patterns (several zones thrown as one attack, foes.js): the creature barks once, for the lead
+// zone, and always before a signature attack (will.bark.signatures); its hold roll is one per
+// pattern, and it moves when ANY locked zone would catch it, to a heading clear of all of them
+// (and, for an archetype's attacks, not through the foe; the basic brain keeps its original pick).
+import { caught as caughtBy, fairHeadings } from './foes.js';
 
 /** A zone's ground area in m2 at the throw (a strip uses its current length). */
 function area(z) {
@@ -29,23 +33,15 @@ export function makeWill(F) {
   const rolled = {}; // zone id -> did the creature decide to move for it
   const base = () => F.L.foeAi.damageVs?.[F.ally.m.speciesId] ?? F.L.foeAi.damage;
 
-  // The pad the core tests this zone with (a number, or 'body' = the creature's radius).
-  const padOf = (z) => (z.pad === 'body' ? F.ally.rad : z.pad ?? 0);
   /** Would the creature at p be caught by zone z (its own pad + extra)? A bolt is tested along the rest of its path. */
-  const caught = (z, p, extra = 0) => {
-    const pad = padOf(z) + extra;
-    if (z.shape === 'bolt' && z.speed) {
-      const left = z.launched ? Math.hypot(z.vx, z.vz) * Math.max(0, z.impact - F.time) : (z.range ?? 0);
-      return contains({ shape: 'strip', x: z.x, z: z.z, dir: z.dir, length: left + z.r, width: 2 * z.r }, p, pad) || contains(z, p, pad);
-    }
-    return contains(z, p, pad);
-  };
+  const caught = (z, p, extra = 0) => caughtBy(F, z, p, extra);
 
   return {
     onZone(z) {
       if (!B || !z.targets?.includes('ally')) return;
+      if (z.group !== undefined && !z.lead) return; // one bark per pattern
       const mult = z.mult ?? z.scale / base();
-      if (mult < B.mult && area(z) < B.area) return;
+      if (!(B.signatures && z.signature) && mult < B.mult && area(z) < B.area) return;
       const at = Math.max(z.start, Math.min(z.start + B.delay, z.lockAt - B.beforeLock));
       const prev = z.onStep;
       let barked = false;
@@ -60,20 +56,18 @@ export function makeWill(F) {
       const t = F.threat();
       if (!t || !t.locked) return null;
       const a = F.ally;
-      if (!caught(t, a.at)) return null; // already clear: hold
-      if (rolled[t.id] === undefined) {
-        const k = Math.min(1, (F.bond - H.bond) / Math.max(1e-6, F.bondMax - H.bond));
-        rolled[t.id] = F.rng() < H.chance + (H.chanceMax - H.chance) * k;
-      }
-      if (!rolled[t.id] || F.time < t.lockAt + H.react) return null;
       const locked = F.zones.filter((z) => z.owner === 'foe' && z.locked && !z.done && z.targets.includes('ally'));
+      if (!locked.some((z) => caught(z, a.at))) return null; // already clear: hold
+      const key = t.group !== undefined ? 'g' + t.group : t.id;
+      if (rolled[key] === undefined) {
+        const k = Math.min(1, (F.bond - H.bond) / Math.max(1e-6, F.bondMax - H.bond));
+        rolled[key] = F.rng() < H.chance + (H.chanceMax - H.chance) * k;
+      }
+      if (!rolled[key] || F.time < t.lockAt + H.react) return null;
       const L = F.L.ally.leapDistance;
       let best = null, bestD = Infinity;
-      for (let i = 0; i < H.directions; i += 1) {
-        const th = (2 * Math.PI * i) / H.directions;
-        const dir = { x: Math.sin(th), z: Math.cos(th) };
+      for (const dir of fairHeadings(F, locked, { margin: H.margin, n: H.directions, body: locked.some((z) => z.group !== undefined) })) {
         const land = { x: a.at.x + dir.x * L, z: a.at.z + dir.z * L };
-        if (locked.some((z) => caught(z, land, H.margin))) continue;
         const d = Math.hypot(land.x - F.app.at.x, land.z - F.app.at.z);
         if (d < bestD) { best = dir; bestD = d; }
       }
