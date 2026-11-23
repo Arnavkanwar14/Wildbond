@@ -4,7 +4,10 @@
 // Input fields it reads (all optional, absent = not pressed this step):
 //   input.roll     fight time of a dodge-roll press   -> invulnerable for roll.invulnerable s, F.app.roll for the staging
 //   input.rollDir  optional {x,z}: the way the stick points (else the way he last moved, else away from the foe)
-//   input.seal     fight time of a Seal Card throw    -> a catch roll (formulas.js catchChance), F.end('sealed') on a catch
+//   input.seal     fight time of a Seal Card throw    -> a catch roll (formulas.js catchChance, times the HP gate
+//                  below), F.end('sealed') on a catch. Above seal.below of its HP the foe is too strong:
+//                  the card cannot catch (no roll), the 'seal' event says tooStrong, and it still costs
+//                  the cooldown and riles the foe like any miss.
 //   input.recall   true when Recall was pressed       -> the creature drops its move, comes to heel and guards
 // The core never moves the apprentice: a roll only says where he goes (F.app.roll = { start, until,
 // dir, distance }); the player controller in game, or a bot in the sim, moves him. The core already
@@ -40,13 +43,23 @@ export function makeControls(F) {
     F.emit({ type: 'roll', dir, seconds: R.seconds, distance: R.distance, invulnerable: R.invulnerable });
   }
 
+  /** The HP gate: 0 at or above seal.below of the foe's HP, rising to 1 over seal.ramp below it (1 without a gate). */
+  const gate = (S) => {
+    if (S.below === undefined) return 1;
+    const share = F.foe.hp / F.foe.maxHp;
+    if (share >= S.below) return 0;
+    return S.ramp > 0 ? Math.min(1, (S.below - share) / S.ramp) : 1;
+  };
+  const chanceNow = (S) => gate(S) * catchChance({ maxHp: F.foe.maxHp, hp: F.foe.hp, catchRate: F.roster.species(F.foe.m.speciesId).catchRate, card: S.card }, F.rules);
+
   function seal(at) {
     const S = C.seal;
     if (!S || refuse('seal')) return;
     ready.seal = at + S.cooldown;
-    const chance = catchChance({ maxHp: F.foe.maxHp, hp: F.foe.hp, catchRate: F.roster.species(F.foe.m.speciesId).catchRate, card: S.card }, F.rules);
-    const caught = F.rng() < chance;
-    F.emit({ type: 'seal', chance, caught, foe: F.foe.name });
+    const chance = chanceNow(S);
+    const tooStrong = chance <= 0;
+    const caught = !tooStrong && F.rng() < chance;
+    F.emit({ type: 'seal', chance, caught, foe: F.foe.name, ...(tooStrong ? { tooStrong: true, below: S.below } : {}) });
     if (caught) { F.end('sealed'); return; }
     // Shaken off: the foe is riled for a moment (data; none if missFoeBuff is absent).
     const B = S.missFoeBuff;
@@ -82,7 +95,7 @@ export function makeControls(F) {
       const S = C.seal;
       return {
         roll: C.roll ? { cool: left('roll'), of: C.roll.cooldown, rolling: !!F.app.roll } : null,
-        seal: S ? { cool: left('seal'), of: S.cooldown, chance: catchChance({ maxHp: F.foe.maxHp, hp: F.foe.hp, catchRate: F.roster.species(F.foe.m.speciesId).catchRate, card: S.card }, F.rules) } : null,
+        seal: S ? { cool: left('seal'), of: S.cooldown, chance: chanceNow(S), tooStrong: gate(S) <= 0, below: S.below ?? null } : null,
         recall: C.recall ? { cool: left('recall'), of: C.recall.cooldown } : null,
         down: down(),
       };

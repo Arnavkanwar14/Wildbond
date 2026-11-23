@@ -48,7 +48,14 @@ export class LiveFight {
       return { m, name: roster.species(m.speciesId).name, type: roster.species(m.speciesId).type, at: { ...at }, hp, maxHp: hp, kit, cool: kit.map(() => 0), buffs: [], act: null };
     };
     this.ally = side(ally, allyAt, live.kits[ally.speciesId] ?? ally.moves, live.hpScale.ally);
-    this.foe = side(foe, foeAt, live.kits[foe.speciesId] ?? foe.moves, live.hpScale.foe * (live.hpScale.foeVs?.[ally.speciesId] ?? 1));
+    // Type matchups are softened by live.json typeNorm (k): the foe's HP is x m^k, where m is how your
+    // creature's own type hits the foe's, and each foe hit on your creature is x m^-k (hit()). Damage
+    // then follows m^(1-k) both ways: 0 = the full type chart, 1 = every matchup plays alike.
+    this.typeK = live.typeNorm ?? 0;
+    const kHp = this.roster.typeMultiplier(roster.species(ally.speciesId).type, roster.species(foe.speciesId).type) ** this.typeK;
+    this.foe = side(foe, foeAt, live.kits[foe.speciesId] ?? foe.moves, live.hpScale.foe * (live.hpScale.foeVs?.[ally.speciesId] ?? 1) * (live.hpScale.species?.[foe.speciesId] ?? 1) * kHp);
+    // Per foe species (live.json foeAi.damageSpecies): its hits on your creature, on top of the brain's damage.
+    this.foeDamage = live.foeAi.damageSpecies?.[foe.speciesId] ?? 1;
     this.foe.temperament = temperament;
     this.queued = null;
     this.foe.ai = { state: 'rest', until: live.foeAi.openRest, back: 0 };
@@ -105,9 +112,18 @@ export class LiveFight {
   view() {
     const a = this.ally;
     const t = this.threat();
-    const zv = (z) => ({ id: z.id, owner: z.owner, type: z.move?.type ?? null, shape: z.shape, x: z.x, z: z.z, r: z.r, dir: z.dir, angle: z.angle, length: z.length, width: z.width, locked: !!z.locked, left: z.impact - this.time, of: z.impact - z.start, parryable: !!z.parryable, targets: z.targets, surge: !!z.surge });
+    // land: s until one of your zones is expected to land (a dash's or a bolt's moment follows its
+    // contact; `left` is only their timeout), null without a Resonance window. aimAt: a foe zone's aim
+    // point (fans, bolts), for the aim lane.
+    const zv = (z) => ({ id: z.id, owner: z.owner, type: z.move?.type ?? null, shape: z.shape, x: z.x, z: z.z, r: z.r, dir: z.dir, angle: z.angle, length: z.length, width: z.width, locked: !!z.locked, left: z.impact - this.time, of: z.impact - z.start, land: z.window && !z.window.done ? z.window.at - this.time : null, parryable: !!z.parryable, targets: z.targets, surge: !!z.surge, aimAt: z.aimAt });
+    // The open Resonance window of your creature's move: `left` s to its landing (negative = it just
+    // landed and a press still adds a bonus), closes in `until` s; zone null = not thrown yet.
+    const res = this.windows.filter((w) => w.resonance && !w.done).sort((p, q) => p.at - q.at)[0];
+    const at = (p) => ({ x: p.x, z: p.z });
     return {
       ally: { name: a.name, hp: a.hp, maxHp: a.maxHp }, foe: { name: this.foe.name, hp: this.foe.hp, maxHp: this.foe.maxHp },
+      pos: { ally: at(a.at), foe: at(this.foe.at), apprentice: at(this.app.at), allyRad: a.rad, foeRad: this.foe.rad },
+      land: res ? { left: res.at - this.time, until: res.until - this.time, zone: res.zone } : null,
       moves: a.kit.map((id, i) => { const mv = this.move(id); return { id, name: mv.name, type: mv.type, cool: a.cool[i], of: this.cooldown(mv), queued: this.queued === i, acting: a.act?.slot === i }; }),
       ring: t ? { x: t.x, z: t.z, r: t.r, locked: !!t.locked, left: t.impact - this.time, of: t.impact - t.start } : null,
       zones: this.zones.filter((z) => !z.done).map(zv),
@@ -129,6 +145,7 @@ export class LiveFight {
     const crit = this.rng() < this.rules.crit.chance;
     let amount = rollDamage({ level: from.m.level, power, atk: a.atk * this.statMult(from, 'atk'), def: d.def * this.statMult(to, 'def'), multiplier, crit }, this.rules, this.rng);
     if (mv.type === from.type) amount *= this.rules.stab;
+    if (from === this.foe && to === this.ally) amount *= this.foeDamage * (this.typeK ? multiplier ** -this.typeK : 1); // typeNorm, damageSpecies (constructor)
     amount = Math.max(take > 0 ? 1 : 0, Math.round(amount * take));
     to.hp = Math.max(0, to.hp - amount);
     return { amount, multiplier, crit };
@@ -338,7 +355,9 @@ export class LiveFight {
     const R = this.L.parry.resonant;
     const parries = best && at - best.zone.impact >= R[0] && at - best.zone.impact <= R[1];
     for (const w of parries ? [] : this.windows) {
-      if (w.done || at - w.at < (w.earliest ?? E)) continue;
+      // A window with `from` takes any press after that fight time (moves.js: the first press after a
+      // windup starts is THE Resonance press); otherwise presses earlier than `earliest` are not its.
+      if (w.done || (w.from !== undefined ? at < w.from : at - w.at < (w.earliest ?? E))) continue;
       const off = Math.abs(at - w.at);
       if (off < bestOff) { best = { window: w }; bestOff = off; }
     }

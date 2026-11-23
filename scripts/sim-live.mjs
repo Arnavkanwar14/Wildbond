@@ -101,6 +101,9 @@ const PROFILES = {
 };
 PROFILES.human0 = { ...PROFILES.human, noRes: true };
 PROFILES.average0 = { ...PROFILES.average, noRes: true };
+// BOTDEF='{"hx": {"base": "human", "parry": 0.35}}' adds bots made from a profile with some fields swapped
+// (an ablation: which field makes 'average' weaker than 'human'?); name them in BOTS.
+for (const [name, d] of Object.entries(JSON.parse(process.env.BOTDEF ?? '{}'))) { const { base, ...rest } = d; PROFILES[name] = { ...PROFILES[base], ...rest }; }
 const CHEESE = ['mash', 'strafe', 'walkaway', 'rollspam', 'parryspam', 'sealspam'];
 const ALL_BOTS = ['none', 'walkaway', 'mash', 'strafe', 'rollspam', 'parryspam', 'sealspam', 'human', 'human0', 'average', 'average0', 'expert'];
 const BOTS = (process.env.BOTS ?? ALL_BOTS.join(',')).split(',');
@@ -141,7 +144,9 @@ function makeBot(kind, rng, DT) {
     if (away && z.shape !== 'strip' && z.shape !== 'bolt') { c.push(away); const r = Math.SQRT1_2; c.push({ x: (away.x - away.z) * r, z: (away.z + away.x) * r }, { x: (away.x + away.z) * r, z: (away.z - away.x) * r }); }
     c.push(...side);
     const L = live.ally.leapDistance;
-    const clear = c.filter((d) => !caught(F, z, { x: a.x + d.x * L, z: a.z + d.z * L }));
+    // Every foe zone on the creature landing with this one (a signature pattern locks several together).
+    const near = F.zones.filter((q) => q.owner === 'foe' && !q.done && q.targets.includes('ally') && Math.abs(q.impact - z.impact) < 0.4);
+    const clear = c.filter((d) => !near.some((q) => caught(F, q, { x: a.x + d.x * L, z: a.z + d.z * L })));
     const pool = clear.length ? clear : c;
     // Among the headings that clear it, the one that keeps him nearest home.
     return pool.reduce((b, d) => (dist({ x: app.x + d.x * 1.5, z: app.z + d.z * 1.5 }, home) < dist({ x: app.x + b.x * 1.5, z: app.z + b.z * 1.5 }, home) ? d : b));
@@ -295,20 +300,20 @@ function fight(starter, brain, kind, seed, fps) {
   const foe = roster.create(foeFor(brain), live.foeLevel);
   const F = new LiveFight({ roster, rules, live, ...mods, ally, foe, temperament: brain === 'basic' ? null : brain, allyAt: { x: 1.4, z: 0 }, foeAt: { x: live.spawnAhead, z: 0 }, apprenticeAt: { x: 0, z: 0 }, rng });
   const bot = makeBot(kind, mulberry(seed * 31 + 1), DT);
-  const s = { rings: 0, dodged: 0, parries: 0, perfect: 0, hitAmounts: [], byAttack: {}, res: { perfect: 0, good: 0, off: 0 }, surges: 0, throws: 0, catches: 0, lowThrows: 0, lowCatches: 0, rolls: 0, recalls: 0, knock: 0, leaps: 0 };
+  const s = { patterns: 0, rings: 0, dodged: 0, parries: 0, perfect: 0, hitAmounts: [], byAttack: {}, res: { perfect: 0, good: 0, off: 0 }, surges: 0, throws: 0, catches: 0, lowThrows: 0, lowCatches: 0, rolls: 0, recalls: 0, knock: 0, leaps: 0 };
   const attackOf = {};
+  const outcome = new Map(); // foe zone on the creature -> dodged | hit | parried | perfect (rings are counted per ZONE)
   let events = [];
   while (!F.over && F.time < MAX_T) {
     const inp = bot.frame(F, events);
     const share = F.foe.hp / F.foe.maxHp;
     events = F.step(DT, inp);
     for (const e of events) {
-      if (e.type === 'windup' && e.side === 'foe') { s.rings += 1; for (const z of F.zones) if (z.owner === 'foe' && attackOf[z.id] === undefined) attackOf[z.id] = z.attack ?? 'basic'; }
-      else if (e.type === 'dodged' && e.side === 'foe') s.dodged += 1;
+      if (e.type === 'windup' && e.side === 'foe') { s.patterns += 1; for (const z of F.zones) if (z.owner === 'foe' && attackOf[z.id] === undefined) attackOf[z.id] = z.attack ?? 'basic'; }
+      else if (e.type === 'dodged' && e.side === 'foe') { if (!outcome.has(e.zone)) outcome.set(e.zone, 'dodged'); }
       else if (e.type === 'hit' && e.side === 'foe') {
         if (!e.grade) { s.hitAmounts.push(e.amount / e.maxHp); const k = attackOf[e.zone] ?? 'basic'; (s.byAttack[k] ??= []).push(e.amount / e.maxHp); }
-        if (e.grade === 'perfect' || e.grade === 'resonant') s.parries += 1;
-        if (e.grade === 'perfect') s.perfect += 1;
+        if (!outcome.has(e.zone)) outcome.set(e.zone, e.grade === 'perfect' ? 'perfect' : e.grade === 'resonant' ? 'parried' : 'hit');
       } else if (e.type === 'resonance') s.res[e.grade] += 1;
       else if (e.type === 'surge') s.surges += 1;
       else if (e.type === 'seal') { s.throws += 1; s.catches += e.caught ? 1 : 0; if (share < 0.25) { s.lowThrows += 1; s.lowCatches += e.caught ? 1 : 0; } }
@@ -318,19 +323,20 @@ function fight(starter, brain, kind, seed, fps) {
       else if (e.type === 'leap') s.leaps += 1;
     }
   }
+  for (const o of outcome.values()) { s.rings += 1; if (o === 'dodged') s.dodged += 1; if (o === 'parried' || o === 'perfect') s.parries += 1; if (o === 'perfect') s.perfect += 1; }
   const d = bot.stats.decisions;
   return { result: F.over ?? 'timeout', time: F.time, gaps: d.slice(1).map((t, i) => t - d[i]), ...s };
 }
 
 /** One table row: FIGHTS fights of a starter x brain x bot at a frame rate, summed. */
 function row({ fps, brain, starter, kind }) {
-  const out = { n: FIGHTS, results: {}, times: [], gaps: [], rings: 0, dodged: 0, parries: 0, perfect: 0, hit: [], byAttack: {}, res: { perfect: 0, good: 0, off: 0 }, surges: 0, throws: 0, catches: 0, lowThrows: 0, lowCatches: 0, rolls: 0, recalls: 0, knock: 0, leaps: 0 };
+  const out = { n: FIGHTS, results: {}, times: [], gaps: [], patterns: 0, rings: 0, dodged: 0, parries: 0, perfect: 0, hit: [], byAttack: {}, res: { perfect: 0, good: 0, off: 0 }, surges: 0, throws: 0, catches: 0, lowThrows: 0, lowCatches: 0, rolls: 0, recalls: 0, knock: 0, leaps: 0 };
   for (let i = 0; i < FIGHTS; i += 1) {
     const r = fight(starter, brain, kind, SEED * 1000 + i, fps);
     out.results[r.result] = (out.results[r.result] ?? 0) + 1;
     out.times.push(r.time);
     for (const g of r.gaps) out.gaps.push(g);
-    for (const k of ['rings', 'dodged', 'parries', 'perfect', 'surges', 'throws', 'catches', 'lowThrows', 'lowCatches', 'rolls', 'recalls', 'knock', 'leaps']) out[k] += r[k];
+    for (const k of ['patterns', 'rings', 'dodged', 'parries', 'perfect', 'surges', 'throws', 'catches', 'lowThrows', 'lowCatches', 'rolls', 'recalls', 'knock', 'leaps']) out[k] += r[k];
     for (const g of ['perfect', 'good', 'off']) out.res[g] += r.res[g];
     for (const a of r.hitAmounts) out.hit.push(a);
     for (const [k, a] of Object.entries(r.byAttack)) (out.byAttack[k] ??= []).push(...a);
@@ -362,6 +368,7 @@ if (!isMainThread) {
   const pct = (x) => `${Math.round(100 * x)}%`;
   console.log(`Live fight sim: Lv ${live.allyLevel} starter vs Lv ${live.foeLevel} ${FOE === 'cycle' ? 'spawnCycle species per brain' : FOE}, ${FIGHTS} fights per row, seed ${SEED}, input lag ${INPUT_LAG} s + frame + acceleration`);
   console.log(`foes.js ${md5('../src/battle/live/foes.js')}  live-foes.json ${md5('../data/live-foes.json')}  live.json ${md5('../data/live.json')}  live-moves.json ${md5('../data/live-moves.json')}  live-controls.json ${md5('../data/live-controls.json')}${Object.keys(OVERRIDE).length ? `  OVERRIDE ${JSON.stringify(OVERRIDE)}` : ''}`);
+  console.log('zones = foe zones on your creature (a signature pattern throws several), dodged / parried per zone.');
   console.log('win = won + sealed. esc = the foe got away (not a win). res = Resonance presses per fight (perfect/good/off). seal = throws per fight, catch rate per throw (thrown under 25% foe HP).');
   const win = (r) => ((r.results.win ?? 0) + (r.results.sealed ?? 0)) / r.n;
   for (const fps of FPS_LIST) {
@@ -370,7 +377,7 @@ if (!isMainThread) {
       const ft = roster.species(foeFor(brain)).type;
       const tm = (s) => { const st = roster.species(s).type; return `${s} ${st}: foe's ${ft} hits x${roster.typeMultiplier(ft, st)}, its ${st} hits x${roster.typeMultiplier(st, ft)}`; };
       console.log(`\n-- brain ${brain} (foe ${foeFor(brain)}, ${ft}) -- ${STARTERS.map(tm).join(' | ')}`);
-      console.log('starter    bot        win  sealed lose fled  esc  tout  med s  gap   rings dodged parried(perf)  res/f p/g/off   surge/f  seal/f catch(<25%)  roll/f knock/f');
+      console.log('starter    bot        win  sealed lose fled  esc  tout  med s  gap   zones dodged parried(perf)  res/f p/g/off   surge/f  seal/f catch(<25%)  roll/f knock/f');
       for (const starter of STARTERS) for (const kind of BOTS) {
         const r = res[`${fps}/${brain}/${starter}/${kind}`];
         const q = (k) => (r.results[k] ?? 0) / r.n;

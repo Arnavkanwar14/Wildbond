@@ -19,8 +19,10 @@
 //   rear-cast   a circle under the foe that follows it, locks, and lands after a delay
 //   support     the buff, plus 'aura' / 'aura-end' events for the staging
 // On top of them (never on 'basic'):
-//   Resonance   each landing opens a press window; Space near it grades perfect / good and makes the
-//               hit stronger (before the landing: the zone's scale; after it: a bonus hit)
+//   Resonance   each move opens ONE press window as its windup starts, centred on its landing; the
+//               first Space after that is the press (later ones are ignored): near the landing it grades
+//               perfect / good and makes the hit stronger (before the landing: the zone's scale; after
+//               it: a bonus hit)
 //   Bond        resonant hits (and landing at all) fill F.bond
 //   Surge       input.surge with a full gauge spends it on the type's signature move
 //   Chains      a command pressed soon after a landing hits harder
@@ -100,23 +102,53 @@ export function makeMoves(F) {
     if (F.foe.hp <= 0) F.end('win');
   };
 
-  /** Opens the Resonance window of zone z, around fight time `at` (the expected landing). */
-  const resonate = (act, z, at) => {
+  /** Makes a zone that has not landed yet stronger by a press graded `grade`. */
+  const strengthen = (z, grade) => { z.scale *= R.scale[grade]; z.resonance = grade; };
+
+  /**
+   * Opens the act's ONE Resonance window as its windup starts, around fight time `at` (the expected
+   * landing; it moves to the real one once the move's first zone is thrown). The FIRST Space press
+   * after the windup starts is the press (core: window `from`), graded by its offset from the landing
+   * as expected at that moment; the window then closes and later presses are not given to it, so
+   * Space spammed through a windup grades 'off'. A press before the first zone is thrown (a lunge's or
+   * a bolt's windup) is kept and applied when it is thrown. A spin's press makes every tick stronger
+   * (pressed before the first landing) or adds a bonus to the first tick (after it).
+   */
+  const openResonance = (act, at) => {
     const w = F.window({
-      at, earliest: R.earliest, until: at + R.late, resonance: true, zone: z.id,
+      at, from: F.time, until: at + R.late, resonance: true, zone: null,
       onPress(off) {
         const grade = gradeOf(off);
-        F.emit({ type: 'resonance', side: 'ally', id: z.move.id, zone: z.id, grade, offset: +off.toFixed(3), before: !z.done });
+        const z = act.resZone;
+        F.emit({ type: 'resonance', side: 'ally', id: (z?.move ?? act.mv).id, zone: z?.id ?? null, grade, offset: +off.toFixed(3), before: !z || !z.done });
         if (grade === 'off') return;
-        if (!z.done) { z.scale *= R.scale[grade]; z.resonance = grade; return; }
+        if (!z) { act.resGrade = grade; return; }
+        if (!z.done) { act.resGrade = grade; for (const q of act.resZones) if (!q.done) strengthen(q, grade); return; }
         if (!z.landed) return; // it missed: nothing to make stronger
         bonusHit(z, grade);
         addBond(act, C.bond.fill[grade], grade);
       },
     });
-    z.window = w;
+    act.res = w;
+    act.resZones = [];
     act.windows.push(w);
     return w;
+  };
+
+  /** Ties a thrown zone to the act's Resonance window; the act's first zone takes the window, expected at `at`. */
+  const bindResonance = (act, z, at) => {
+    const w = act.res;
+    if (!w) return;
+    act.resZones.push(z);
+    // Pressed before this zone was thrown (in the windup, or before an earlier spin tick landed).
+    if (act.resGrade && !act.resZone?.done) strengthen(z, act.resGrade);
+    if (act.resZone) return;
+    act.resZone = z;
+    w.zone = z.id;
+    if (w.done) return;
+    w.at = at;
+    w.until = at + R.late;
+    z.window = w;
   };
 
   /** Throws one of your zones: owner ally at the foe, padded by bodies, scaled by the act (Surge, chain). */
@@ -137,7 +169,7 @@ export function makeMoves(F) {
         if (!inside) return;
         S.lastLand = F.time;
         if (!act.landed) { act.landed = true; addBond(act, C.bond.fill.landed, 'landed'); }
-        if (z.resonance) addBond(act, C.bond.fill[z.resonance], z.resonance);
+        if (z.resonance && z === act.resZone) addBond(act, C.bond.fill[z.resonance], z.resonance); // once per move, not per spin tick
         spec.onResolve?.({ inside });
       },
       onStep(zz, dt) {
@@ -147,7 +179,7 @@ export function makeMoves(F) {
       },
     });
     if (held) act.held.push(z);
-    if (windowAt !== null) resonate(act, z, windowAt);
+    if (windowAt !== null) bindResonance(act, z, windowAt);
     return z;
   };
 
@@ -186,7 +218,9 @@ export function makeMoves(F) {
         if (dist(a.at, f.at) > reach(P, st)) { a.at = toward(a.at, f.at, A.runSpeed * dt); return; }
         act.phase = 'windup';
         act.until = F.time + st.windup;
+        if (act.mv.power && R) openResonance(act, F.time + st.windup);
         const impactIn = K.begin?.(act, P, st) ?? st.windup;
+        if (act.res && !act.resZone && !act.res.done) { act.res.at = F.time + impactIn; act.res.until = act.res.at + R.late; }
         F.emit({ type: 'windup', side: 'ally', id: act.mv.id, anim: act.mv.anim ?? null, style: kind, impactIn, surge: !!act.surge, chain: act.chain ?? 0 });
       }
       if (act.phase === 'windup' && F.time >= act.until) {
@@ -356,6 +390,7 @@ export function makeMoves(F) {
     if (!act || alive(act)) return;
     S.current = null;
     for (const z of act.held) fizzle(z);
+    if (act.res && !act.resZone) act.res.done = true; // broken off before anything was thrown
     if (act.surge && !act.fired && C.surge?.refundOnCancel) {
       F.bond = F.bondMax;
       F.emit({ type: 'bond', side: 'ally', bond: F.bond, bondMax: F.bondMax, by: F.bondMax, why: 'refund', full: true });

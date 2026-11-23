@@ -263,6 +263,7 @@ export class LiveMode {
       this.sfx('throw');
       this.vfx.burst(this.creature.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), 'origin', live.anim.supportBurst);
       if (e.caught) this.sfx('sealed');
+      else if (e.tooStrong) { this.parryText(H.sealThrow); this.msg(fill(H.sealStrong, { ...v, below: Math.round(100 * e.below) })); setTimeout(() => this.sfx('break'), live.seal.breakDelay * 1000); }
       else { this.parryText(H.sealThrow); this.msg(fill(H.sealMiss, { ...v, chance: Math.round(100 * e.chance) })); setTimeout(() => this.sfx('break'), live.seal.breakDelay * 1000); }
     }
     else if (e.type === 'parry-press') this.sfx(e.early ? 'early' : 'tick');

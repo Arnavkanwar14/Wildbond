@@ -56,18 +56,18 @@
     }
   },
   "resonance": {
-    "_comment": "Space as your own hit lands (the moment the zone resolves; a bolt or dash lands on contact, so its moment follows the contact). perfect / good: press offsets in s from the landing (negative = before). A press before the landing raises the hit by `scale`; a press after it adds a bonus hit worth scale - 1 of it. earliest: presses before this offset are not given to the window at all (left for a parry); the window closes `late` s after the landing. A press inside the window but outside `good` is used up with no bonus.",
+    "_comment": "Space as your own hit lands (the moment the zone resolves; a bolt or dash lands on contact, so its moment follows the contact). perfect / good: press offsets in s from the landing (negative = before). A press before the landing raises the hit by `scale`; a press after it adds a bonus hit worth scale - 1 of it. ONE press per move: the window opens as the windup starts and the first Space after that is the press (a press that would land a parry stays the parry's), so Space spammed through a windup grades 'off'; the window closes `late` s after the landing. A press outside `good` is used up with no bonus.",
     "perfect": [-0.06, 0.06],
     "good": [-0.14, 0.12],
-    "earliest": -0.35,
     "late": 0.14,
-    "scale": { "perfect": 1.3, "good": 1.12 },
-    "_tuned": "2026-11-23 (scripts/sim-live.mjs, 30 fps): earliest -0.2 -> -0.35 so a press spammed every 0.15 s lands 'off' on windows that open before the windup ends; scale 1.5/1.25 -> 1.3/1.12 because Resonance presses alone added +14-16 win points (target <= +12) and a Space-spam bot won 14-31%."
+    "scale": { "perfect": 1.2, "good": 1.08 },
+    "_tuned": "2026-11-23 (scripts/sim-live.mjs, 30 fps): scale 1.5/1.25 -> 1.3/1.12 -> (round 2) 1.2/1.08: with one press per move a spin's press now strengthens every tick. Earlier: 1.5/1.25 -> 1.3/1.12 because Resonance presses alone added +14-16 win points (target <= +12) and a Space-spam bot won 14-31%. `earliest` (-0.35) is gone: since round 2 the first press after the windup starts takes the window."
   },
   "bond": {
     "_comment": "Bond gauge fill (F.bondMax = 1): per resonant hit by grade, and `landed` once per move that lands at all. Surge moves fill nothing.",
-    "fill": { "perfect": 0.2, "good": 0.07, "landed": 0.03 },
-    "_tuned": "2026-11-23: perfect 0.25 -> 0.2, good 0.12 -> 0.07. A full gauge also wakes the creature's own will (live-foes.json will.hold, Bond >= 0.6), so a Space-spam bot that never Surges kept a full gauge and its creature leapt out of 35-45% of zones by itself."
+    "fill": { "perfect": 0.12, "good": 0.05, "landed": 0.03 },
+    "_tuned": "2026-11-23: perfect 0.25 -> 0.2 -> 0.12, good 0.12 -> 0.07 -> 0.05 (round 2: almost all of Resonance's worth was Bond - with no fill from presses it added only +2-5 win points, with 0.2/0.07 +13-18 - because a fuller gauge brings Surges and the will's own leaps).",
+    "_tunedRound1": "2026-11-23: perfect 0.25 -> 0.2, good 0.12 -> 0.07. A full gauge also wakes the creature's own will (live-foes.json will.hold, Bond >= 0.6), so a Space-spam bot that never Surges kept a full gauge and its creature leapt out of 35-45% of zones by itself."
   },
   "surge": {
     "_comment": "Surge (E) with a full gauge spends it on your creature's signature move by TYPE: `move` (an existing move id), `style` (which behaviour and live.json timings it uses), `scale` (damage multiplier; 1 on a 120-power move is about three plain 40-power hits), `size` (multiplies the zone's radius, length and width). It waits for a move already winding up to finish and replaces one still running in. refundOnCancel: a surge broken off before it fires (a leap, a knockdown) gives the gauge back.",

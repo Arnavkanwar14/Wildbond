@@ -159,6 +159,48 @@ const slamFight = (seed, pressAt) => {
   check('resonance: lunge window follows the actual contact', !!z?.window && landT !== null && Math.abs(z.window.at - landT) < 1e-9, `window at ${z?.window?.at?.toFixed(3)}, contact ${landT?.toFixed(3)}`);
 }
 
+// ---- 4b. one press per move: the first Space after the windup starts takes the window ----
+{
+  // Space every 0.15 s from just after the windup starts (both ends of the spam's phase): the first press
+  // is far from the landing, so it grades 'off', and every later press (through the landing) is ignored.
+  for (const [style, id] of Object.entries(STYLE_MOVES)) {
+    for (const phase of [0.01, 0.149]) {
+      const F = make({ kit: [id, 'tackle', 'ember', 'kindle'] });
+      let start = null, next = null;
+      const r = run(F, {
+        seconds: 4, input: once(0),
+        each: (F2, inp) => {
+          if (start === null) return;
+          if (F2.time + DT >= next) { inp.parryAt = F2.time + DT; next += 0.15; }
+        },
+        stop: (F2, ev) => { const w = ev.find((e) => e.type === 'windup' && e.side === 'ally'); if (w && start === null) { start = w.t; next = start + phase; } return false; },
+      });
+      const res = r.log.filter((e) => e.type === 'resonance');
+      check(`resonance spam (${style}, phase ${phase}): one press graded, and it is 'off'; no bonus hit`, start !== null && res.length === 1 && res[0].grade === 'off' && !r.log.some((e) => e.type === 'hit' && e.bonus) && allyZones(r).every((z) => !z.resonance), `${res.length} graded (${res.map((e) => `${e.grade} ${e.offset}`).join(', ')})`);
+    }
+  }
+  // A good press before a spin's first tick lands makes every tick stronger, and fills Bond once.
+  // With interval 0.05 the press (0.1 s before the first tick) comes in the windup, before any tick is
+  // thrown: it is kept and applied as they are thrown.
+  for (const [label, interval, preThrow] of [['after its ticks are thrown', MOVES.styles.spin.interval, false], ['in its windup, before any tick is thrown', 0.05, true]]) {
+    const moves = structuredClone(MOVES);
+    moves.styles.spin.interval = interval;
+    const F = make({ kit: ['flame-lash', 'tackle', 'ember', 'kindle'], moves });
+    let land = null, fireAt = null, pressed = false;
+    const r = run(F, {
+      seconds: 4, input: once(0),
+      each: (F2, inp) => { if (land !== null && !pressed && F2.time + DT >= land - 0.1) { pressed = true; inp.parryAt = F2.time + DT; } },
+      stop: (F2, ev) => { const w = ev.find((e) => e.type === 'windup' && e.side === 'ally'); if (w) { land = w.t + w.impactIn; fireAt = w.t + LIVE.styles.spin.windup; } return false; },
+    });
+    const ev = r.log.find((e) => e.type === 'resonance');
+    const ticks = allyZones(r);
+    const bonds = r.log.filter((e) => e.type === 'bond' && e.why === 'good').length;
+    const want = MOVES.styles.spin.tickScale * MOVES.resonance.scale.good;
+    check(`resonance: a good press on a spin ${label} strengthens every tick and fills Bond once`, ev?.grade === 'good' && (ev.zone === null) === preThrow && (ev.t < fireAt) === preThrow && ticks.length > 1 && ticks.every((z) => z.resonance === 'good' && Math.abs(z.scale - want) < 1e-9) && bonds === 1,
+      `grade ${ev?.grade} at ${ev?.t} (fire ${fireAt?.toFixed(3)}), ticks ${ticks.map((z) => z.scale.toFixed(3)).join('/')}, bond fills ${bonds}`);
+  }
+}
+
 // ---- 5. one press never grades both a foe parry and a resonance ----
 // (A press that would land a parry is always the parry's - live.js press() - so the foe lands 0.4 s after
 // your creature: a press at your landing is then outside the parry window and goes to Resonance.)

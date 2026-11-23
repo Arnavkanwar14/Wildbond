@@ -103,7 +103,8 @@ function play({ temperament, starter = 'cinderlet', player = 'fighter', seed = 1
   const P = makePlayer(player, mulberry(seed * 31 + 1));
   const R = { F, P, kind: player, events: [], zones: new Map(), lock: new Map(), resolvedAt: new Map(), nan: false, leash: 0, mixedLocks: 0, fair: [], ghostBad: 0, ghostSteps: 0, laneThrough: [], stillRest: 0, stillRun: 0, roomOut: 0, roomMax: 0 };
   const orig = F.telegraph.bind(F);
-  F.telegraph = (spec) => { const z = orig(spec); R.zones.set(z.id, z); return z; };
+  // The zone's area as it was thrown: will.js decides a bark then (a lane's length changes as it aims).
+  F.telegraph = (spec) => { const z = orig(spec); R.zones.set(z.id, z); z.throwArea = zoneArea(z); return z; };
   const fairDone = new Set();
   const room = foesData[foesData.archetypes[temperament]]?.room;
   let nextBolt = allyBolts;
@@ -165,6 +166,7 @@ function play({ temperament, starter = 'cinderlet', player = 'fighter', seed = 1
   return R;
 }
 
+function zoneArea(z) { return z.shape === 'circle' || z.shape === 'bolt' ? Math.PI * z.r * z.r : z.shape === 'cone' ? 0.5 * z.r * z.r * z.angle : z.length * z.width; }
 const foeZonesOnAlly = (R) => [...R.zones.values()].filter((z) => z.owner === 'foe' && z.targets.includes('ally'));
 const count = (R, type) => R.events.filter((e) => e.type === type).length;
 /** The data an archetype zone came from: its attack (archetype or species) and its part. */
@@ -308,7 +310,7 @@ for (const sp of SPECIES) {
   for (const [k, b] of Object.entries(byPattern)) console.log(`  ${k.padEnd(8)} ${String(b.n).padStart(6)}  ${String(b.min).padStart(4)}  ${String(Math.round((100 * b.side) / b.n)).padStart(4)}%  ${b.parts}`);
   check('fairness: at every lock some leap heading clears every live zone on the creature', fd.length > 1000 && fd.every((x) => x.clear > 0), `${fd.length} locks in ${allRuns.length} fights, ${fd.filter((x) => !x.clear).length} without`);
   check('fairness: every part of an attack locks on the same step', fd.every((x) => x.sameStep));
-  check('patterns have at most 3 zones (live.json fx.pool draws 6)', SPECIES.every((sp) => Object.values(foesData.species[sp].attacks).every((a) => (a.parts ?? [a]).length <= 3)));
+  check('patterns have at most 3 zones (live-fx.json pool draws 8)', SPECIES.every((sp) => Object.values(foesData.species[sp].attacks).every((a) => (a.parts ?? [a]).length <= 3)));
   for (const p of ['fan', 'line', 'lane']) check(`fairness: a sideways leap clears the ${p} (readable answer) >= 90% of the time`, byPattern[p] && byPattern[p].side / byPattern[p].n >= 0.9, byPattern[p] ? `${Math.round((100 * byPattern[p].side) / byPattern[p].n)}%` : 'none');
   const R = allRuns.filter((r) => r.P.O.answered + r.P.O.none > 0);
   const none = R.reduce((s, r) => s + r.P.O.none, 0), ans = R.reduce((s, r) => s + r.P.O.answered, 0), down = R.reduce((s, r) => s + r.P.O.down, 0);
@@ -473,7 +475,7 @@ for (const sp of SPECIES) {
     const barks = new Map(r.events.filter((e) => e.type === 'bark').map((e) => [e.zone, e.t]));
     for (const z of foeZonesOnAlly(r)) {
       if (z.group !== undefined && !z.lead) { if (barks.has(z.id)) follow += 1; continue; }
-      const area = z.shape === 'circle' || z.shape === 'bolt' ? Math.PI * z.r * z.r : z.shape === 'cone' ? 0.5 * z.r * z.r * z.angle : z.length * z.width;
+      const area = z.throwArea;
       const isBig = (W.bark.signatures && z.signature) || z.mult >= W.bark.mult || area >= W.bark.area;
       // Only zones that lived past the bark time count.
       if (!r.resolvedAt.has(z.id) || r.resolvedAt.get(z.id) < z.start + W.bark.delay) continue;

@@ -83,8 +83,8 @@
     },
     "attacks": {
       "jab": { "_comment": "A quick ring on your creature that follows it until the lock.", "shape": "circle", "at": "ally", "r": 1.6, "telegraph": [0.85, 1.0], "mult": 0.6, "pick": "weak", "reach": 2.0, "parryable": true, "tell": "crouch" },
-      "smash": { "_comment": "The heavy finisher.", "shape": "circle", "at": "ally", "r": 2.1, "telegraph": [1.1, 1.35], "mult": 1.5, "pick": "strong", "reach": 2.2, "parryable": true, "tell": "rear" },
-      "charge": { "_comment": "A lane from the foe through your creature and overshoot m past it; aims until the lock, then the foe runs down it (ghost: through your creature's body) so it passes where your creature stood at the impact, at dashSpeed m/s or faster if the lock lead is short. Not parryable: you step out of its lane. Catches the apprentice too.", "shape": "strip", "width": 1.6, "overshoot": 2.5, "telegraph": [1.1, 1.3], "mult": 1.3, "pick": "strong", "from": [3.5, 10], "parryable": false, "apprentice": true, "dashSpeed": 14, "tell": "dash" }
+      "smash": { "_comment": "The heavy finisher.", "shape": "circle", "at": "ally", "r": 2.1, "telegraph": [1.1, 1.35], "mult": 1.2, "pick": "strong", "reach": 2.2, "parryable": true, "tell": "rear" },
+      "charge": { "_comment": "A lane from the foe through your creature and overshoot m past it; aims until the lock, then the foe runs down it (ghost: through your creature's body) so it passes where your creature stood at the impact, at dashSpeed m/s or faster if the lock lead is short. Not parryable: you step out of its lane. Catches the apprentice too.", "shape": "strip", "width": 1.6, "overshoot": 2.5, "telegraph": [1.1, 1.3], "mult": 1.1, "pick": "strong", "from": [3.5, 10], "parryable": false, "apprentice": true, "dashSpeed": 14, "tell": "dash" }
     },
     "strings": [
       { "attacks": ["jab", "smash"], "weight": 3 },
@@ -111,10 +111,10 @@
     "retreat": 1,
     "rest": [0.7, 1.2],
     "recover": 0.4,
-    "escape": { "below": 0.25, "chance": 0.25, "speed": 5, "seconds": 4 },
+    "escape": { "below": 0.25, "chance": 0.1, "speed": 5, "seconds": 4 },
     "attacks": {
-      "bolt": { "_comment": "Aims at your creature until the lock, then launches at speed m/s (held back if needed so it cannot touch before lockBefore has passed) and flies overshoot m past the aim point. Not parryable: it is dodged by moving, it does not track.", "shape": "bolt", "r": 0.45, "speed": 9, "overshoot": 1.5, "telegraph": [0.95, 1.2], "mult": 0.85, "pick": "ranged", "from": [3, 11], "parryable": false, "tell": "aim" },
-      "dart": { "_comment": "Darts in and nips: a small ring on your creature.", "shape": "circle", "at": "ally", "r": 1.5, "telegraph": [0.8, 0.95], "mult": 0.7, "pick": "weak", "reach": 1.9, "parryable": true, "dart": true, "tell": "crouch" }
+      "bolt": { "_comment": "Aims at your creature until the lock, then launches at speed m/s (held back if needed so it cannot touch before lockBefore has passed) and flies overshoot m past the aim point. Not parryable: it is dodged by moving, it does not track.", "shape": "bolt", "r": 0.45, "speed": 9, "overshoot": 1.5, "telegraph": [0.95, 1.2], "mult": 0.95, "pick": "ranged", "from": [3, 11], "parryable": false, "tell": "aim" },
+      "dart": { "_comment": "Darts in and nips: a small ring on your creature.", "shape": "circle", "at": "ally", "r": 1.5, "telegraph": [0.8, 0.95], "mult": 0.8, "pick": "weak", "reach": 1.9, "parryable": true, "dart": true, "tell": "crouch" }
     },
     "strings": [
       { "attacks": ["bolt"], "weight": 4 },
@@ -154,7 +154,7 @@
     "approachSlack": 2
   },
   "species": {
-    "_comment": "Each wild species' signature: attacks merged into whatever archetype its temperament plays (marked signature: longer telegraphs, a bark, the common.signature payoff), and strings added to that archetype's choices with their own weight. pick 'own' = the species' strongest kit move of its own type (type and power), else its strongest. An attack with `parts` is a PATTERN: every part is thrown, follows and locks together, then lands `delay` s after the first (mult = the part's share of the attack's mult). Part keys: shape (circle cone strip bolt); at 'ally' (your creature) or 'self' (the foe) for circles; along / across = offset m from that anchor along the line from the foe to your creature / to its side (for a bolt, across offsets its aim point beside your creature: a fan); turn = degrees added to the aim (cones, strips); a strip with centred + length sits across that point, else it is a lane from the foe through your creature + overshoot; swing { deg, waves } swings a cone from side to side, settling on your creature at the lock. pattern is a label for the staging; arc: true adds arcFrom (the foe's spot) to its zones, for a lobbed shot. At most 3 parts (live.json fx.pool draws 6 zones at once).",
+    "_comment": "Each wild species' signature: attacks merged into whatever archetype its temperament plays (marked signature: longer telegraphs, a bark, the common.signature payoff), and strings added to that archetype's choices with their own weight. pick 'own' = the species' strongest kit move of its own type (type and power), else its strongest. An attack with `parts` is a PATTERN: every part is thrown, follows and locks together, then lands `delay` s after the first (mult = the part's share of the attack's mult). Part keys: shape (circle cone strip bolt); at 'ally' (your creature) or 'self' (the foe) for circles; along / across = offset m from that anchor along the line from the foe to your creature / to its side (for a bolt, across offsets its aim point beside your creature: a fan); turn = degrees added to the aim (cones, strips); a strip with centred + length sits across that point, else it is a lane from the foe through your creature + overshoot; swing { deg, waves } swings a cone from side to side, settling on your creature at the lock. pattern is a label for the staging; arc: true adds arcFrom (the foe's spot) to its zones, for a lobbed shot. At most 3 parts (data/live-fx.json pool draws 8 zones at once: a pattern of 3 foe zones plus your creature's own).",
     "bramblehog": {
       "_comment": "Thorn Ripple: curls up, then three rings of thorns burst out of the ground around it, one after another. Step BACK out of the widest.",
       "attacks": {
@@ -264,6 +264,7 @@
   "will": {
     "_comment": "Your creature's own will (will.js). bark: before a BIG foe attack (its mult >= mult, its area >= area m2, or any signature attack when `signatures`) the creature barks once, `delay` s after the attack appears, never later than beforeLock s before it locks. hold: once a foe attack has locked on it and the apprentice is not stepping, with Bond >= bond it rolls a chance once per attack (chance at that bond, rising to chanceMax at a full gauge) and, react s after the lock, leaps out by itself toward whichever of `directions` evenly spaced headings lands clear of every locked zone by margin m (not through the foe), nearest the apprentice.",
     "bark": { "mult": 1.25, "area": 15, "delay": 0.2, "beforeLock": 0.15, "signatures": true },
-    "hold": { "bond": 0.6, "chance": 0.25, "chanceMax": 0.6, "react": 0.2, "directions": 12, "margin": 0.15 }
+    "hold": { "bond": 0.6, "chance": 0.15, "chanceMax": 0.35, "react": 0.2, "directions": 12, "margin": 0.15 },
+    "_tuned": "Round 2 (2026-11-23, scripts/sim-live.mjs at 30 fps): hold chance 0.25 -> 0.15, chanceMax 0.6 -> 0.35 - a full Bond gauge made the creature leap out of zones by itself so often that a Space-spam bot won 21-30% against the skirmisher and Resonance (through Bond) was worth +13-18 win points. Also brawler smash 1.5 -> 1.2 and charge 1.3 -> 1.1 (an unanswered smash took 61-79% of HP, the territorial human won 41-64%), skirmisher bolt 0.85 -> 0.95 and dart 0.7 -> 0.8 (its hits took 15-17%, target 18-30%), skirmisher escape chance 0.25 -> 0.1 (the foe got away from the expert in 7-9% of fights)."
   }
 }
