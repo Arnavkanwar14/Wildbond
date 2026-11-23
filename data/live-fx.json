@@ -1,0 +1,72 @@
+{
+  "_comment": "Ground telegraphs of the live fight (src/battle/liveFx.js). Every zone is painted with the battle shockwave ring's shader (no new GPU program): brightness is set per vertex, so fills, lines, dashes and pulses are geometry. pool = zones drawn at once (a pattern of 3 foe zones plus your creature's own); quads = capacity of the zone's main mesh and its accent mesh (lock pulse, Surge rim). lift = m above the ground.",
+  "pool": 8,
+  "quads": { "body": 1600, "accent": 900 },
+  "lift": 0.06,
+  "grid": {
+    "_comment": "Fill mesh: spokes per full circle (a cone gets its share, at least minSpokes), rows every `step` m along the fill's axis but no more than maxRows, stripCols columns across a lane.",
+    "spokes": 56,
+    "minSpokes": 10,
+    "step": 0.45,
+    "maxRows": 16,
+    "stripCols": 5
+  },
+  "fill": {
+    "_comment": "Brightness 0-1 inside a zone. The fill grows from the origin (a circle's centre, a cone's apex, a lane's start at the foe) to the edge at impact: `base` ahead of the front, filledFrom -> filledTo behind it as the impact nears, and a bright front line `front` of half-width frontWidth m at the fill's edge. A circle whose centre is within nestedWithin m of a smaller circle's (a ripple) fills only the ring outside it, from the inner edge out.",
+    "base": 0.07,
+    "filledFrom": 0.16,
+    "filledTo": 0.26,
+    "front": 0.8,
+    "frontWidth": 0.16,
+    "nestedWithin": 0.3
+  },
+  "outline": {
+    "_comment": "The edge line: profile = [offset across the edge in units of width (negative = inside), brightness]; the inner rows are a soft glow toward the fill. While a foe zone still follows (before the lock) the line is trackingWidth x as wide. At a corner the line widens up to miterMax x to keep its width.",
+    "width": 0.16,
+    "trackingWidth": 0.6,
+    "miterMax": 2,
+    "profile": [[-2.6, 0], [-0.55, 0.32], [-0.3, 1], [0.3, 1], [0.55, 0]]
+  },
+  "levels": {
+    "_comment": "Overall brightness (the ring shader's level) by state: a foe zone, x tracking before its lock, x window inside the parry window; your creature's own zones; x surge for a Surge zone.",
+    "foe": 1.7,
+    "tracking": 0.5,
+    "window": 1.25,
+    "ally": 0.85,
+    "surge": 1.6
+  },
+  "unparryable": {
+    "_comment": "A foe zone that cannot be parried (step out or roll): its own colours, a dashed edge marching along it (dash/gap m, crawl m per s of wind-up) and teeth on each dash pointing in (length, width m).",
+    "tracking": "#c2524a",
+    "locked": "#f2452e",
+    "dash": 0.5,
+    "gap": 0.32,
+    "crawl": 0.9,
+    "tooth": { "length": 0.34, "width": 0.1, "profile": [[-0.5, 0], [-0.2, 0.85], [0.2, 0.85], [0.5, 0]] }
+  },
+  "lock": {
+    "_comment": "The lock (foe zones): a second outline rushes in from `from` x the size to the true edge over `time` s and fades, in `colour`; the zone flashes `flash` x brighter as it lands. profile as outline.profile, in units of outline.width.",
+    "time": 0.32,
+    "from": 1.45,
+    "flash": 1.4,
+    "colour": "#fff1c8",
+    "profile": [[-0.9, 0], [-0.35, 1], [0.35, 1], [0.9, 0]]
+  },
+  "surge": {
+    "_comment": "A Surge zone: an outer rim `gap` m outside the edge in `colour` (profile in units of outline.width), the edge line widthScale x wider.",
+    "colour": "#fff0b0",
+    "gap": 0.22,
+    "widthScale": 1.5,
+    "profile": [[-0.5, 0], [-0.2, 0.9], [0.2, 0.9], [0.5, 0]]
+  },
+  "bolt": {
+    "_comment": "A travelling bolt: `count` chevrons ahead of it along its heading, the first `gap` m past its edge, `spacing` m apart, each `size` m long per arm, brightness fading by `fade` per chevron. With an aim point in the view (aimAt), a lane of side lines to it at laneLevel. profile = the chevron and lane line, as outline.profile.",
+    "count": 3,
+    "gap": 0.25,
+    "spacing": 0.42,
+    "size": 0.34,
+    "fade": 0.28,
+    "laneLevel": 0.4,
+    "profile": [[-0.55, 0.32], [-0.3, 1], [0.3, 1], [0.55, 0]]
+  }
+}
