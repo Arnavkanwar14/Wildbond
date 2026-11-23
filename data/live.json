@@ -165,6 +165,8 @@
     "chain": "Chain x{n}",
     "knockdown": "You are knocked down!",
     "fizzle": "{ally}'s move breaks off.",
+    "whiff": "Missed you all!",
+    "exposed": "{foe} is wide open - hit it now!",
     "resonance": { "perfect": "RESONANT!", "good": "Resonant" },
     "roll": "Rolled clear",
     "sealThrow": "Seal Card!",

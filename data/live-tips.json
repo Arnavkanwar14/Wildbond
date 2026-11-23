@@ -1,0 +1,21 @@
+{
+  "_comment": "First-fight coaching for the live fight (?live), src/ui/liveHelp.js. One short line at a time, in the order listed below when several wait (the defensive ones first; a tip already read hands over early to one listed before it), each shown ONCE per save the first time `when` happens (flags.liveTipsSeen, apart from the turn battle's flags.tipsSeen). A tip counts as seen only after it has been on screen readSeconds in total; one cut short (fight over, or an attack about to land) goes back into the queue, unseen. Nothing shows - and a tip on screen hides - while a foe zone on your creature or the apprentice is within quietBefore s of its impact (the live.json foeAi.lockBefore moment: the player must answer it), plus fade s for the card to go; a new tip also needs startClear s before the next impact. seconds: how long a tip stays; gap: pause between two tips. sealBelow: the foe's HP share that triggers the Seal tip. when: zone:parryable / zone:unparryable = the first foe zone of that kind on your creature or the apprentice; parry:none / parry:early = a parryable zone hit your creature with no press / a press outside the window; ally:strike = your creature winds up an attacking move; bond:full = Bond fills; foe:low = foe HP under sealBelow; knockdown = the apprentice is knocked down. skipIf: things the player did this fight that show they already know (parried = a resonant/perfect parry, escaped = your creature leapt out of a foe zone, resonated, surged, sealThrown, rolled) - the tip is dropped for this fight, NOT marked seen. {action} = that action's first keyboard key from the live bindings (data/controls.json plus the player's remap); keys maps the names used here to actions ({parry} is live.json parryAction, given at construction). {ally} / {foe} = the fighters' names. Test: node scripts/test-live-help.mjs. Look: scripts/checks/live-help-look.mjs.",
+  "seconds": 4.5,
+  "readSeconds": 1.6,
+  "gap": 0.7,
+  "quietBefore": 0.6,
+  "fade": 0.15,
+  "startClear": 1.3,
+  "sealBelow": 0.3,
+  "keys": { "roll": "sprint", "recall": "party" },
+  "tips": [
+    {"id": "parry", "when": "zone:parryable", "skipIf": ["parried"], "term": "Parry", "text": "Press {parry} as the ring on {ally} turns gold to parry."},
+    {"id": "stepOut", "when": "zone:unparryable", "skipIf": ["escaped", "rolled"], "term": "Step out", "text": "Cannot be parried: walk out once it locks, or tap {roll}."},
+    {"id": "parryMissed", "when": "parry:none", "skipIf": ["parried"], "term": "Missed parry", "text": "No press, so {ally} took it all. Press {parry} on gold."},
+    {"id": "parryEarly", "when": "parry:early", "skipIf": ["parried"], "term": "Too early", "text": "Wait for the ring to turn gold, then press {parry}."},
+    {"id": "knockdown", "when": "knockdown", "term": "Knocked down", "text": "You were in its path. Step clear or tap {roll} through."},
+    {"id": "surge", "when": "bond:full", "skipIf": ["surged"], "term": "Surge", "text": "Bond is full: press {surge} to Surge."},
+    {"id": "seal", "when": "foe:low", "skipIf": ["sealThrown"], "term": "Seal Card", "text": "{foe} is weak: press {seal} to throw a Seal Card."},
+    {"id": "resonance", "when": "ally:strike", "skipIf": ["resonated"], "term": "Resonance", "text": "Press {parry} as {ally}'s move lands for a stronger hit."}
+  ]
+}

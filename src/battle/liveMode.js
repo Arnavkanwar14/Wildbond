@@ -13,6 +13,8 @@ import camCfg from '../../data/camera.json';
 import { frame as framing } from './live/framing.js';
 import livePoses from '../../data/live-poses.json';
 import { makePoses, makeOut } from './live/poses.js';
+import { LiveHelp } from '../ui/liveHelp.js';
+import liveTips from '../../data/live-tips.json';
 import beh from '../../data/behaviour.json';
 import { LiveFight } from './live.js';
 import { ZoneFx } from './liveFx.js';
@@ -67,6 +69,8 @@ export class LiveMode {
     // Every zone shape on the ground; drawn once during the boot warm-up (main.js hides them after).
     this.zoneFx = new ZoneFx(game.gfx.scene, game.field);
     this.zoneFx.warm({ x: 0, z: 0 });
+    // First-fight coaching: one tip at a time, never in the last moment before a hit (live-tips.json).
+    this.help = new LiveHelp(game, document.getElementById('ui'), liveTips, live);
   }
 
   enter({ creature }) {
@@ -142,6 +146,7 @@ export class LiveMode {
     g.grass.setClearing(0, 0, 0);
     this.vfx.ring.visible = false;
     this.zoneFx.hide();
+    this.help.exit();
     this.over.hidden = true;
     this.el.hidden = true;
     this.active = false;
@@ -156,10 +161,12 @@ export class LiveMode {
   update(dt) {
     const g = this.game;
     const F = this.fight;
-    g.player.update(dt);
-    // Hit-stop: the fight and its staging run slow for a moment after a hit; the player does not.
+    const realDt = dt;
+    // Hit-stop: the whole fight runs slow for a moment after a hit, the apprentice too - the core reads
+    // his speed from how far he moved per fight second, so a full-speed step in a slowed fight read as a leap.
     const scale = this.stop > 0 ? live.feel.stopScale : 1;
     this.stop = Math.max(0, this.stop - dt);
+    g.player.update(dt * scale);
     dt *= scale;
     if (this.endIn !== null) {
       this.endIn -= dt;
@@ -199,6 +206,9 @@ export class LiveMode {
     g.player.pose = R ? live.apprentice.roll : down ? live.apprentice.down : null;
     this.poseT += dt;
     for (const e of events) { this.poses.event('ally', e, this.poseT); this.poses.event('foe', e, this.poseT); this.present(e); }
+    const hv = F.view();
+    for (const e of events) this.help.event(e, hv);
+    this.help.update(realDt, hv);
     this.frame(dt / scale);
     this.stage(dt);
   }
@@ -274,6 +284,9 @@ export class LiveMode {
     else if (e.type === 'miss') this.msg(`${F.ally.name} could not reach.`);
     else if (e.type === 'support') { this.sfx('status'); this.vfx.burst(this.game.companion.built.group.position.clone().add(new THREE.Vector3(0, live.anim.fxHeight, 0)), 'neutral', live.anim.supportBurst); }
     else if (e.type === 'stagger') this.msg(`${F.foe.name} reels - strike now!`);
+    else if (e.type === 'whiff') { this.parryText(H.whiff); this.sfx('weak'); }
+    else if (e.type === 'exposed') this.msg(fill(H.exposed, v));
+    else if (e.type === 'dash' || e.type === 'hop') this.sfx('whoosh');
     else if (e.type === 'end') {
       this.msg(fill(H[e.result] ?? H.fled, v));
       this.sfx(e.result === 'win' || e.result === 'sealed' ? 'win' : e.result === 'lose' ? 'lose' : 'flee');

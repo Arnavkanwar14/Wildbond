@@ -30,6 +30,10 @@ export default async function (page) {
       const z = F.threat(); if (z && !S.marks.windup && z.impact - F.time > 0.4) S.marks.windup = F.time;
       if (z && !S.marks.impact && z.impact - F.time < 0.06) S.marks.impact = F.time;
       if (F.ally.act && !S.marks.lunge) S.marks.lunge = F.time;
+      // Can you SEE your creature? off = outside the frame or behind the camera; hid = its centre inside the apprentice's screen box and farther.
+      const P = (o, up) => o.clone().setY(o.y + up).project(g.gfx.camera);
+      const c = P(g.companion.built.group.position, 0.25), a0 = P(g.player.position, 0.1), a1 = P(g.player.position, 1.5);
+      row.vis = c.z > 1 || Math.abs(c.x) > 1 || Math.abs(c.y) > 1 ? 'off' : (c.z > a0.z && Math.abs(c.x - a0.x) < 0.07 && c.y > a0.y - 0.02 && c.y < a1.y) ? 'hid' : (() => { const f = P(L.creature.group.position, 0.3); return c.z > f.z && Math.abs(c.x - f.x) < 0.06 && Math.abs(c.y - f.y) < 0.15 ? 'foe' : 'ok'; })();
       S.rows.push(row); }, 50); })()`);
   const shots = [];
   for (const m of ['lunge', 'windup', 'impact']) {
@@ -42,14 +46,15 @@ export default async function (page) {
     const R = S.rows; const max = (side, k) => Math.max(...R.map((r) => Math.abs(r[side][k] - (k === 'squash' ? 1 : 0))));
     const moving = (side) => R.filter((r) => Math.abs(r[side].pitch) > 0.02 || Math.abs(r[side].roll) > 0.02 || Math.abs(r[side].squash - 1) > 0.02 || r[side].off > 0.03).length / Math.max(1, R.length);
     const c = g.companion.built.group;
-    return { frames: R.length, result: g.live.fight.over, ally: { moving: +moving('ally').toFixed(2), pitch: max('ally', 'pitch'), roll: max('ally', 'roll'), squash: max('ally', 'squash'), off: max('ally', 'off') },
+    const vis = (k) => +(R.filter((r) => r.vis === k).length / Math.max(1, R.length)).toFixed(3);
+    return { frames: R.length, seen: { off: vis('off'), hid: vis('hid'), behindFoe: vis('foe') }, tips: g.live.help.shown ?? null, result: g.live.fight.over, ally: { moving: +moving('ally').toFixed(2), pitch: max('ally', 'pitch'), roll: max('ally', 'roll'), squash: max('ally', 'squash'), off: max('ally', 'off') },
       foe: { moving: +moving('foe').toFixed(2), pitch: max('foe', 'pitch'), roll: max('foe', 'roll'), squash: max('foe', 'squash'), off: max('foe', 'off') },
       afterExit: { mode: g.modes.name, rx: c.rotation.x, rz: c.rotation.z, scale: c.scale.x },
       programs: (() => { const p = g.gfx.renderer._pipelines?.programs; return p ? { v: p.vertex.size, f: p.fragment.size } : null; })() }; })()`);
   await page.waitFor(`window.wildbond.modes.name === 'explore'`, 15000).catch(() => {});
   const after = await page.eval(`(() => { const c = window.wildbond.companion.built.group; return { mode: window.wildbond.modes.name, rx: c.rotation.x, rz: c.rotation.z, scale: c.scale.x }; })()`);
   const sane = (s) => s.pitch <= 0.71 && s.roll <= 0.41 && s.squash < 0.35 && s.off < 1.2;
-  const pass = res.ally.moving > 0.05 && res.foe.moving > 0.05 && sane(res.ally) && sane(res.foe) && after.rx === 0 && after.rz === 0
+  const pass = res.seen.behindFoe < 0.1 && res.ally.moving > 0.05 && res.foe.moving > 0.05 && sane(res.ally) && sane(res.foe) && after.rx === 0 && after.rz === 0
     && JSON.stringify(res.programs) === JSON.stringify(programs0);
   return { pass, programs0, ...res, after, shots };
 }

@@ -99,6 +99,8 @@ export function frame(s, cfg, dt) {
     for (const t of threats) c += W.zoneOffscreen * outside(cam.project({ x: t.c.x, y: 0, z: t.c.z }), cfg.margin.zones, W.behindCamera);
     if (ally.depth > me.depth) c += W.cover * overlap(ally, me);
     if (foe.depth > me.depth) c += W.foeCover * overlap(foe, me);
+    // Your creature on the far side of the (scaled-up) foe, on one line with the camera: it vanishes behind it.
+    if (ally.depth > foe.depth) c += (W.allyBehindFoe ?? 0) * overlap(ally, foe);
     c += W.turn * Math.abs(yawDiff(yaw, s.cam.yaw)) + W.ahead * Math.abs(yawDiff(yaw, behind));
     return c;
   };
