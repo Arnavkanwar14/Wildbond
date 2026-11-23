@@ -182,7 +182,9 @@ export class LiveFight {
       this.stepZones(dt);
     }
     this.separate();
-    if (dist(input.apprentice, this.centre) > this.L.leash) this.end('fled');
+    // Walking away: past the leash from where the fight began AND clear of the foe (live.json fleeFromFoe), so a
+    // player who drifts along with a kiting foe is still in the fight.
+    if (dist(input.apprentice, this.centre) > this.L.leash && dist(input.apprentice, this.foe.at) > this.L.fleeFromFoe) this.end('fled');
     return this.events;
   }
 

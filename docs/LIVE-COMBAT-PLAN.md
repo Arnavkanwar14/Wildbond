@@ -199,3 +199,26 @@ Rough size: Phase 0 ~2-3 h; Phase 1 three agents at once, each about a long sess
 **Files I own (agents read, never edit):** `live.js`, `liveMode.js`, `live/zones.js`, `live/util.js`, `data/live.json`, `scripts/sim-live.mjs`, `scripts/checks/*`.
 
 **Sim:** `TEMPERAMENT=territorial FOE=bramblehog node scripts/sim-live.mjs` plays a temperament's brain. Its bots answer `F.threat()` for any shape (step sideways after the lock, or parry).
+
+## Status (2026-11-23)
+
+**Done and committed**
+- Phase 0 core.
+- Zone drawing (liveFx).
+- Feel pass: damage numbers, overhead HP, hit-stop.
+- Foe brains: brawler, skirmisher and bulwark by temperament, plus will (bark, own leap).
+- Move behaviours with Resonance, Bond, Surge and chains.
+- Apprentice controls: Shift-tap roll, Q Seal Card, R recall, knockdown.
+- Framing camera.
+
+**Verified on the GPU** (`live-trial.mjs` per archetype, `live-framing-probe.mjs`)
+- Each archetype: a scripted win, a loss when left alone, real keys, roll/seal/recall, and a fight ended by a Seal Card catch.
+- Programs stay at 73/93.
+- Framing: a forced bad yaw recovers in 1.3 s; your creature is never behind him over 6 s.
+
+**Wave 2, in progress (parallel Node-only agents; the main session owns liveMode/live.js/main.js and every GPU check)**
+- **Balance:** a frame-rate-aware `sim-live.mjs` with full-kit and cheese bots, and targets per starter × brain.
+- **Foe variety:** a signature attack per species, multi-zone patterns with the "always an answer" invariant, `tell` on every foe windup, and `ghost` during a charge.
+- **Poses:** `src/battle/live/poses.js`, body-language curves for tells, styles and reactions, applied to each creature's group by the staging.
+
+**Then:** wire poses into the staging, final balance at 30 fps, and real-key play-tests per archetype (`live-playtest.mjs` FOE/TEMPERAMENT). After that, Arnav judges the result at `?live`.

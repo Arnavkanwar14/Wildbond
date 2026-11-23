@@ -14,6 +14,8 @@
     }
   },
   "leash": 20,
+  "_fleeFromFoe": "Walking away ends the fight once he is past leash m from where it began AND more than fleeFromFoe m from the foe (a kiting foe drags the fight; staying with it is not fleeing).",
+  "fleeFromFoe": 12,
   "spawnAhead": 9,
   "kits": {
     "_comment": "Trial kits from existing move ids: a quick hit, a ranged or breath move, a heavy hit, a support. moves.json and the learnsets are untouched.",
