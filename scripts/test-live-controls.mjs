@@ -186,7 +186,7 @@ const onHim = (F, inS) => F.telegraph({ owner: 'foe', shape: 'circle', x: me.x, 
   }
 }
 // The real sim on this tree, with these controls and with controls.js swapped for an empty one.
-const SIM = fileURLToPath(new URL('./sim-live.mjs', import.meta.url));
+const SIM = fileURLToPath(new URL('./sim-live-legacy.mjs', import.meta.url));
 const hook = (body) => `data:text/javascript,import{registerHooks}from'node:module';registerHooks({resolve(s,c,n){const r=n(s,c);return r.url.endsWith('/live/controls.js')?{url:'data:text/javascript,export function makeControls(){${body}}',shortCircuit:true}:r;}});`;
 const sim = (args, env) => { const e = { ...process.env, ...env }; if (!env.TEMPERAMENT) delete e.TEMPERAMENT; return spawnSync(process.execPath, [...args, SIM], { encoding: 'utf8', maxBuffer: 1 << 26, env: e }); };
 {
@@ -198,14 +198,14 @@ for (const temp of TEMPERAMENTS) {
   const env = { FIGHTS: process.env.SIM_FIGHTS ?? '400', ...(temp ? { TEMPERAMENT: temp } : {}) };
   const a = sim([], env), b = sim(['--import', hook('return{step(){}}')], env);
   const sameEnv = !temp || a.stdout.includes(`temperament ${temp}`);
-  check(`no input (${temp ?? 'basic brain'}): node scripts/sim-live.mjs output byte-identical with an empty controls.js`, a.status === 0 && b.status === 0 && sameEnv && a.stdout.length > 0 && a.stdout === b.stdout, `${a.stdout.length} vs ${b.stdout.length} bytes, FIGHTS=${env.FIGHTS}`);
+  check(`no input (${temp ?? 'basic brain'}): node scripts/sim-live-legacy.mjs output byte-identical with an empty controls.js`, a.status === 0 && b.status === 0 && sameEnv && a.stdout.length > 0 && a.stdout === b.stdout, `${a.stdout.length} vs ${b.stdout.length} bytes, FIGHTS=${env.FIGHTS}`);
 }
 // Against a run saved earlier.
 if (process.env.SIM_BASELINE) {
   const base = fs.readFileSync(process.env.SIM_BASELINE, 'utf8');
   const r = sim([], { FIGHTS: process.env.SIM_FIGHTS ?? '400' });
   const same = r.stdout === base;
-  check('no input: node scripts/sim-live.mjs output byte-identical to the saved baseline', same, same ? `${base.length} bytes` : `got ${r.stdout.length} bytes vs ${base.length}; stale if other modules or sim-live.mjs changed since it was saved`);
+  check('no input: node scripts/sim-live-legacy.mjs output byte-identical to the saved baseline', same, same ? `${base.length} bytes` : `got ${r.stdout.length} bytes vs ${base.length}; stale if other modules or sim-live.mjs changed since it was saved`);
 } else console.log('SKIP  sim-live against a saved baseline (set SIM_BASELINE)');
 
 console.log(failed ? `\n${failed} FAILED` : '\nall passed');

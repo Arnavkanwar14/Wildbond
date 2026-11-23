@@ -6,10 +6,11 @@
   "hpScale": {
     "_comment": "HP stretch per side: the foe lasts long enough to throw ~15 rings, the ally takes ~4 unanswered ones.",
     "ally": 6.8,
-    "foe": 6.5,
+    "foe": 8.5,
+    "_foeTuned": "2026-11-23 (scripts/sim-live.mjs at 30 fps, bots that use the whole kit): foe 6.5 -> 8.5. With Resonance, Surge and Seal Cards the human bot won 87-97% in 21-24 s; now 62-87% in 27-36 s. foeVs.cinderlet 1.5 -> 1.35: Cinderlet sat 10-15 points under the other two starters.",
     "foeVs": {
       "_comment": "Trial normalisation: fire beats grass and Tuskit hits hard, so their fights ended in 22-29 s against Zephling 37 s; the foe lasts longer against them instead of hitting harder.",
-      "cinderlet": 1.5,
+      "cinderlet": 1.35,
       "tuskit": 1.4
     }
   },
@@ -124,7 +125,8 @@
     "damage": 12,
     "damageVs": {
       "_comment": "Per starter, so an unanswered hit takes ~25% of HP for each (Cinderlet has the least def, Tuskit the most; grass hits Zephling x1.7). Trial normalisation, not a type change.",
-      "cinderlet": 7.9,
+      "_tuned": "2026-11-23: cinderlet 7.9 -> 7.2, because an unanswered brawler hit took 31-33% of its HP (target 18-30%). These numbers carry the GRASS matchup (Bramblehog): against a wind or earth foe Zephling's 3.5 makes it nearly untouchable (9-11% a hit), and a wind foe hits Cinderlet/Tuskit for 34-37%.",
+      "cinderlet": 7.2,
       "tuskit": 8.5,
       "zephling": 3.5
     },
