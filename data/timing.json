@@ -2,5 +2,7 @@
   "_comment": "Simulation clock. Starting values: 60 Hz sim; a 0.25 s frame-gap clamp stops a tab switch from simulating minutes at once.",
   "simHz": 60,
   "maxStepsPerFrame": 5,
-  "maxFrameGap": 0.25
+  "maxFrameGap": 0.25,
+  "_interpSnap": "src/actors/smooth.js (UPGRADE-PLAN R1): actors moved in sim steps are drawn between their last two step poses. A jump longer than interpSnap m in one step (teleport, battle return, respawn) snaps instead of sliding.",
+  "interpSnap": 1.5
 }

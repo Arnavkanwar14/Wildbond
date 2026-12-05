@@ -1,6 +1,6 @@
 # Upgrade plan: outside libraries + skill-playbook audit (2026-12-05)
 
-**Status 2026-12-05:** steps 1 (fix pass) and 2 (pause in fights) are built and verified - see CLAUDE.md. Steps 3-6 are open.
+**Status 2026-12-05:** steps 1 (fix pass), 2 (pause in fights) and 3 (actor interpolation) are built and verified - see CLAUDE.md. Steps 4-6 are open (4 and 5 need Arnav's OK for new dependencies).
 
 Arnav asked to check nine GitHub projects (Jolt Physics, Terrain3D, Effekseer, Recast navigation,
 FastNoise2, meshoptimizer, ozz-animation, Material Maker, voxel tools) for use in Wildbond, take

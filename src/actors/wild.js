@@ -14,6 +14,7 @@ import beh from '../../data/behaviour.json';
 import { takeCreature, releaseCreature, hasDesign } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 import { mulberry32 } from '../world/noise.js';
+import { Smooth } from './smooth.js';
 
 const SIGHT = beh.sight;
 const MEMORY = beh.memory;
@@ -42,6 +43,7 @@ export class WildCreature {
     this.level = level;
     this.built = takeCreature(designId);
     this.group = this.built.group;
+    this.smooth = new Smooth(this.group);   // drawn between step poses (smooth.js)
     this.anim = new Animator(this.group, this.built.clips, 0.22);
     this.anim.set('idle');
     scene.add(this.group);
@@ -343,6 +345,7 @@ export class WildCreature {
     else this.anim.set('idle');
     this.anim.update(dt);
     this.built.secondary(this.time, this.speed);
+    this.smooth.stepped();
   }
 
   faceToward(point, amount) {
@@ -429,6 +432,9 @@ export class WildSpawner {
     }
     return null;
   }
+
+  /** Once per drawn frame (explore): each creature between its last two step poses. */
+  render(alpha) { for (const c of this.creatures) c.smooth.draw(alpha); }
 
   update(dt, player) {
     for (const c of this.creatures) c.update(dt, player);

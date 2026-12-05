@@ -2,6 +2,7 @@
 // up to keep pace, sits still when you stop, and teleports back if it is ever left far behind
 // (after a fast-travel, or when it cannot follow across water).
 import { blocked } from './obstacle.js';
+import { Smooth } from './smooth.js';
 import { waterAt, floatY } from '../world/depth.js';
 import WATER from '../../data/water.json';
 import * as THREE from 'three/webgpu';
@@ -120,5 +121,11 @@ export class Companion {
     else this.anim.set('idle');
     this.anim.update(dt);
     this.built.secondary(this.time, this.speed);
+    // Drawn between step poses (smooth.js); a rebuilt body gets a fresh tracker.
+    if (this.smooth?.obj !== this.built.group) this.smooth = new Smooth(this.built.group);
+    this.smooth.stepped();
   }
+
+  /** Once per drawn frame (explore). */
+  render(alpha) { if (this.built) this.smooth?.draw(alpha); }
 }

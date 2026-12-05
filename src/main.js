@@ -46,6 +46,7 @@ import { LiveMode } from './battle/liveMode.js';
 import liveCfg from '../data/live.json';
 import { roster, progression, stage } from './battle/data.js';
 import { readSave, writeSave, clearSave, slotStatus } from './game/save.js';
+import { smoothClock } from './actors/smooth.js';
 import { Prologue } from './ui/prologue.js';
 import { Journal } from './ui/journal.js';
 import { fill } from './ui/icons.js';
@@ -359,6 +360,8 @@ async function boot() {
     },
     render(alpha, frameDt) {
       if (!game.flying) player.render(alpha, frameDt, sky.isNight);
+      companion.render(alpha);
+      wild.render(alpha);
       lineup.update(frameDt, gfx.camera);
       const text = restNear ? fill(story.rest.prompt, { place: story.rest.places[restNear.kind] })
         : talkNear ? fill(npcCfg.prompt, { name: talkNear.spec.name })
@@ -455,6 +458,7 @@ async function boot() {
 
   const loop = new Loop({
     update(dt) {
+      smoothClock.step += 1;   // which sim step actors' render interpolation belongs to (smooth.js)
       input.pollGamepad();
       if (input.pressed('debug')) debug.toggle();
       modes.update(dt);
@@ -554,6 +558,7 @@ async function boot() {
   };
   game.loop = loop;
   game.debug = debug;
+  game.smoothClock = smoothClock;
   window.wildbond = game;
 
   // The GPU device was lost (renderer.js): save if it is a safe moment, stop the loop and say so,
