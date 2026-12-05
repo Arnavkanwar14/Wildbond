@@ -18,7 +18,7 @@ const CLIP = FOLLOW.clips;
 export class Companion {
   constructor({ scene, field, player, speciesId, physics = null }) {
     this.physics = physics;
-    this.nav = null;   // Recast paths, set by main.js with ?nav (src/world/nav.js)
+    this.nav = null;   // Recast paths, set by main.js when the nav mesh arrives (src/world/nav.js)
     this.navMemo = {};
     this.scene = scene;
     this.field = field;
@@ -100,7 +100,7 @@ export class Companion {
         let step = Math.min(dist, this.speed * dt);
         let heading = Math.atan2(to.x, to.z);
         if (this.nav) {
-          // ?nav prototype: follow a path round houses instead of sliding along their walls.
+          // Nav mesh: follow a path round houses instead of sliding along their walls.
           const aim = this.nav.steer(this.navMemo, this.position, target, dt);
           if (aim !== target) { heading = Math.atan2(aim.x - this.position.x, aim.z - this.position.z); step = Math.min(this.navMemo.left - this.navMemo.gap, this.speed * dt); }
         }

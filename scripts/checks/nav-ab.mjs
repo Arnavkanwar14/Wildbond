@@ -1,4 +1,4 @@
-// UPGRADE-PLAN step 4: does the Recast nav mesh (?nav, src/world/nav.js) make creatures better at
+// UPGRADE-PLAN step 4: does the Recast nav mesh (src/world/nav.js) make creatures better at
 // getting round things? A/B inside one session (nav on = the built mesh, off = the same creature with
 // nav null, steering straight as before):
 //  1. Charge round a house: an aggressive creature beside a house's long wall, the apprentice just
@@ -7,12 +7,12 @@
 //     Arrived = within 1.5 m of its slot.
 //  3. Path coverage: random walkable pairs 15-60 m apart in each zone, share with a path.
 //  4. Cost: build ms, ms per path query; shader programs unchanged.
-//   node scripts/browser.mjs scripts/checks/nav-ab.mjs "http://localhost:5180/?notitle&nav"
+//   node scripts/browser.mjs scripts/checks/nav-ab.mjs 
 export default async function (page) {
   await page.waitFor('window.wildbond && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 300000);
   await page.waitFor('window.wildbond.nav', 60000).catch(() => {});
   return page.eval(`(async () => { const g = window.wildbond; if (g.prologue.active) g.prologue.choose(2);
-    if (!g.nav) return { pass: false, error: 'no nav (open with ?nav)' };
+    if (!g.nav) return { pass: false, error: 'no nav (opened with ?nonav?)' };
     const prog = () => { const p = g.gfx.renderer._pipelines.programs; return { vertex: p.vertex.size, fragment: p.fragment.size }; };
     await new Promise((r) => setTimeout(r, 1500));
     const before = prog();

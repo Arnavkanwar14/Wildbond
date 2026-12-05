@@ -1,9 +1,9 @@
-// Recast navigation mesh (UPGRADE-PLAN step 4, prototype behind ?nav). Creatures steer straight at
+// Recast navigation mesh (UPGRADE-PLAN step 4; on by default, ?nonav turns it off). Creatures steer straight at
 // their goal and turn away when a wall blocks them; around a long house that means sliding along it
 // until the stuck guard gives up. With a nav mesh a goal-seeking creature steers at the next corner
 // of a real path instead. Built once at boot from the terrain heights plus every static box/cylinder
 // collider (houses, rocks, pillars, gate walls), so it never has to be kept in sync by hand.
-// Not rebuilt when a gate opens - a prototype limit (paths through an opened gate fall back to
+// Not rebuilt when a gate opens - a known limit (paths through an opened gate fall back to
 // steering straight).
 import RAPIER from '@dimforge/rapier3d-compat';
 import { init, NavMeshQuery, importNavMesh } from 'recast-navigation';

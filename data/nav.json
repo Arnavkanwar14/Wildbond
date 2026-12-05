@@ -1,5 +1,5 @@
 {
-  "_comment": "Recast navigation prototype (UPGRADE-PLAN step 4, src/world/nav.js), on only with ?nav. Built once at boot from the terrain (sampled every terrainStep m, deep water left out) plus every static box/cylinder collider. Sizes in metres; recast's cell counts are derived in nav.js. agentRadius is the clearance kept from walls; climb is the tallest step a creature takes. repath: seconds between path queries per creature, or sooner when the goal moves more than repathMove m. corner: a path corner closer than this is passed. halfExtents: how far (m) a query looks for the mesh around a point.",
+  "_comment": "Recast navigation (UPGRADE-PLAN step 4, src/world/nav.js), on by default; ?nonav turns it off. Built once at boot from the terrain (sampled every terrainStep m, deep water left out) plus every static box/cylinder collider. Sizes in metres; recast's cell counts are derived in nav.js. agentRadius is the clearance kept from walls; climb is the tallest step a creature takes. repath: seconds between path queries per creature, or sooner when the goal moves more than repathMove m. corner: a path corner closer than this is passed. halfExtents: how far (m) a query looks for the mesh around a point.",
   "terrainStep": 2,
   "cell": 0.4,
   "cellHeight": 0.2,

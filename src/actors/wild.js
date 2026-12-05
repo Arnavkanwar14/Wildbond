@@ -36,7 +36,7 @@ export class WildCreature {
   constructor({ scene, field, physics = null, nav = null, speciesId, designId, temperament, level, position, home }) {
     this.field = field;
     this.physics = physics;
-    this.nav = nav;              // Recast paths (?nav prototype, src/world/nav.js); null = steer straight
+    this.nav = nav;              // Recast paths (src/world/nav.js); null = steer straight (?nonav, or before the mesh arrives)
     this.navMemo = {};
     this.speciesId = speciesId;      // who it is in the game's roster
     this.designId = designId;        // which built design renders it (a placeholder until the real one exists)
@@ -383,7 +383,7 @@ export class WildCreature {
 export class WildSpawner {
   constructor({ scene, field, sky, physics = null }) {
     this.physics = physics;
-    this.nav = null;   // set by main.js with ?nav
+    this.nav = null;   // set by main.js when the nav mesh arrives
     this.scene = scene;
     this.field = field;
     this.sky = sky;

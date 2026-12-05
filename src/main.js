@@ -133,10 +133,10 @@ async function boot() {
   const lineup = new Lineup({ scene: gfx.scene, field, fly, ui: document.getElementById('ui') });
   const companion = new Companion({ scene: gfx.scene, field, player, physics, speciesId: party[0]?.speciesId ?? null });
   const wild = new WildSpawner({ scene: gfx.scene, field, sky, physics });
-  // UPGRADE-PLAN step 4 prototype: Recast paths for wild creatures and the companion, only with ?nav
-  // (loaded on demand, so the default game never fetches the recast wasm). Built in a worker while
+  // UPGRADE-PLAN step 4: Recast paths for wild creatures and the companion (default since Arnav kept it
+  // 2026-12-05; ?nonav turns it off for A/B). Built in a worker while
   // the boot carries on; until it arrives everything steers straight, as without it.
-  if (new URLSearchParams(location.search).has('nav')) {
+  if (!new URLSearchParams(location.search).has('nonav')) {
     const navStart = performance.now();
     import('./world/nav.js').then((m) => m.buildNav(field, physics)).then((nav) => {
       if (!nav) return;
