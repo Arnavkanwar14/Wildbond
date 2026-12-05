@@ -8,7 +8,7 @@ const TAG = process.env.WILDBOND_TAG || 'now';
 export default async function (page) {
   await page.waitFor('window.wildbond && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 300000);
   // A check's own import is a separate module instance: it must load the models itself.
-  const res = await page.eval(`(async () => { const m = await import('/src/art/creatures.js'); await m.preloadModels();
+  const res = await page.eval(`(async () => { const m = await import('/src/art/creatures.js'); await m.preloadModels(window.wildbond.gfx.renderer);
     const out = {}; const ms = {};
     for (const id of m.PLAYABLE_IDS) {
       const t0 = performance.now(); const c = m.buildCreature(id); ms[id] = Math.round(performance.now() - t0);

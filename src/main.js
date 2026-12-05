@@ -90,7 +90,7 @@ async function boot() {
   });
   worker.postMessage(hearthvale);
   const gfx = await step('Preparing the renderer', 'renderer', () => createRenderer(document.getElementById('view')));
-  await step('Waking the creatures', 'models', async () => (await import('./art/creatures.js')).preloadModels());
+  await step('Waking the creatures', 'models', async () => (await import('./art/creatures.js')).preloadModels(gfx.renderer));
   const { grids, surfaces: bytes } = await step('Shaping Hearthvale', 'generate', () => generated);
   const field = await step('Shaping Hearthvale', 'heightfield', () => buildHeightfield(hearthvale, grids));
   const surfaces = await step('Painting the ground', 'surfaces', () => buildSurfaces(bytes));

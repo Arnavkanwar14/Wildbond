@@ -18,6 +18,8 @@ import {
 } from './creatureKit.js';
 import { mulberry32 } from '../world/noise.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { modelMaterial, withoutSculpt } from './creatureKit.js';
 import { addOutlines } from '../render/stylized.js';
 import motion from '../../data/motion.json';
@@ -705,9 +707,15 @@ export function releaseCreature(c) {
 // eyes, face, accents and clips stay procedural.
 const models = new Map();
 
-/** Loads every species' authored model. Call once at boot, before any creature is built. */
-export async function preloadModels() {
-  const loader = new GLTFLoader();
+/**
+ * Loads every species' authored model. Call once at boot, before any creature is built.
+ * Forged models are packed by gltfpack (meshopt geometry, KTX2/Basis textures - UPGRADE-PLAN step 5;
+ * tools/pack-models.sh) and need the renderer, to pick a GPU texture format the KTX2 transcoder
+ * (public/basis/) can target. Without one, KTX2 models fail to load and keep their procedural body.
+ */
+export async function preloadModels(renderer) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  if (renderer) loader.setKTX2Loader(new KTX2Loader().setTranscoderPath('/basis/').detectSupport(renderer));
   await Promise.all(Object.entries(ALL).filter(([, s]) => s.model || s.forged).map(async ([id, s]) => {
     // A body not baked yet keeps its procedural one instead of stopping the boot.
     // Forged bodies (FORGE-PLAN stage 2): mesh-forge models bound to the game skeleton at their own joint

@@ -16,7 +16,7 @@ export default async function (page) {
     for (const n of g.villagers.list) n.built.group.visible = false;
     document.querySelectorAll('#ui > *').forEach((e) => { e.style.visibility = 'hidden'; });
     const { takeCreature, creatureExtent, preloadModels } = await import('/src/art/creatures.js');
-    await preloadModels();   // this import can be its own module instance; give it the models too
+    await preloadModels(g.gfx.renderer);   // this import can be its own module instance; give it the models too
     const V = g.THREE.Vector3; const x = 36, z = 176;
     const c = takeCreature('${ID}'); window.__c = c;
     c.group.position.set(x, g.field.heightAt(x, z), z); c.group.rotation.y = 0; c.secondary(0, 0); g.gfx.scene.add(c.group);
