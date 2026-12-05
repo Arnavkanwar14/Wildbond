@@ -14,7 +14,8 @@
 // makes him immune to zones while F.app.iUntil > F.time and knocks him down otherwise.
 // Nothing here writes to the save: a catch is only the 'seal' event and the fight's end.
 // With no roll / seal / recall input, step() draws no random number, emits nothing and changes
-// nothing, so a fight without these inputs plays exactly as before.
+// nothing, so a fight without these inputs plays exactly as before. A press inside the last
+// roll.buffer / seal.buffer s of its cooldown is kept and fires when the cooldown ends.
 import { catchChance } from '../formulas.js';
 
 export function makeControls(F) {
@@ -25,16 +26,24 @@ export function makeControls(F) {
 
   const unit = (x, z) => { const l = Math.hypot(x, z); return l > 1e-6 ? { x: x / l, z: z / l } : null; };
   const down = () => F.app.downUntil > F.time;
+  // Input buffer (playbook input-systems): a roll or seal pressed at most C[action].buffer s before
+  // its cooldown ends is kept and fires the step it is ready, instead of being dropped.
+  const queued = { roll: null, seal: null };   // { until, dir } of a buffered press
   // A refused press says why, so the HUD can show it.
-  const refuse = (action) => {
+  const refuse = (action, dir) => {
     if (down()) { F.emit({ type: 'refused', action, reason: 'down' }); return true; }
-    if (ready[action] > F.time) { F.emit({ type: 'refused', action, reason: 'cooling', left: ready[action] - F.time }); return true; }
+    if (ready[action] > F.time) {
+      const left = ready[action] - F.time;
+      if (action in queued && left <= (C[action]?.buffer ?? 0)) { queued[action] = { until: ready[action] + 1e-6, dir }; return true; }
+      F.emit({ type: 'refused', action, reason: 'cooling', left });
+      return true;
+    }
     return false;
   };
 
   function roll(at, given) {
     const R = C.roll;
-    if (!R || refuse('roll')) return;
+    if (!R || refuse('roll', given)) return;
     const away = unit(F.app.at.x - F.foe.at.x, F.app.at.z - F.foe.at.z) ?? { x: 0, z: -1 };
     const dir = (given && unit(given.x, given.z)) ?? lastDir ?? away;
     F.app.iUntil = Math.max(F.app.iUntil, at + R.invulnerable);
@@ -84,6 +93,14 @@ export function makeControls(F) {
       // A roll ends on time, or the step after a zone knocks him down (it can land after the
       // invulnerable part but before the roll itself is over).
       if (F.app.roll && (F.app.roll.until <= F.time || down())) F.app.roll = null;
+      // Buffered presses whose cooldown has ended fire now (a knockdown meanwhile drops them).
+      for (const k of ['roll', 'seal']) {
+        const q = queued[k];
+        if (!q || ready[k] > F.time) continue;
+        queued[k] = null;
+        if (down() || F.over) continue;
+        if (k === 'roll') roll(F.time, q.dir); else seal(F.time);
+      }
       if (input.roll !== null && input.roll !== undefined) roll(input.roll, input.rollDir);
       if (input.seal !== null && input.seal !== undefined && !F.over) seal(input.seal);
       if (input.recall && !F.over) recall();

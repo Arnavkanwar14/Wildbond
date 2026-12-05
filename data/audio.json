@@ -1,5 +1,13 @@
 {
   "_comment": "The soundscape (src/audio/soundscape.js, HANDOFF F2); everything synthesised. ambience.beds: looping filtered noise, gains driven by the world (wind wobbles, river fades out by riverReach m from the water, rain follows weather). birds/crickets: one-shots every gap[0..1] s. music: root MIDI note, scale = E minor pentatonic semitones (matches the battle chimes), per mood a tempo, 4-beat chord loop (semitones above root), melody note chance per beat, pad and pluck envelopes; battle adds bass and drums; crossfade s. steps: one per stride m, colour by ground surface. calls: formant cries, pitch divided by creature size. Test: scripts/checks/f2-sound.mjs (explore not silent; battle spectrum brighter; steps ~= strides).",
+  "mix": {
+    "_comment": "The bus graph (src/audio/sfx.js): sfx.json master trim x master slider -> limiter -> speakers. Under master sit the effects, music and ambience buses; each settings slider moves ONLY its own bus, master once. Sliders stay 0..1 in saved settings and map to gain = slider^sliderCurve (2 = 40*log10(slider) dB: 0.8 -> -3.9 dB, 0.5 -> -12, 0.1 -> -40), 0 = silent. limiter: peak catcher (threshold/knee dB, ratio, attack/release s); makeupTrimDb cancels the browser compressor's automatic make-up gain (~0.6 x |threshold|), then a waveshaper is the hard ceiling: linear below clipKnee (amplitude), easing into ceilingDb above it. Measured: a +20 dBFS overload left the compressor alone at +2.2 dBFS. duck: the music dips by the listed dB under those sfx voices (dialogue blips, big hits): attack/release s, held `hold` s after the last trigger, on its own gain node so it never touches the music slider. jitter: sfx voices play at pitch x (1 +- amount) except those in skip (chimes stay in key, blips jitter themselves, ticks keep time). Creature cries play on the effects bus, footsteps and birds on ambience. Test: scripts/checks/audio-buses.mjs.",
+    "sliderCurve": 2,
+    "limiter": { "threshold": -3, "knee": 0, "ratio": 20, "attack": 0.001, "release": 0.12, "makeupTrimDb": -1.7, "ceilingDb": -1, "clipKnee": 0.7 },
+    "duck": { "attack": 0.03, "release": 0.35, "hold": 0.12,
+      "voices": { "blipWarm": -4, "blipDry": -4, "blipBright": -4, "hit": -3, "crit": -6, "strong": -4, "break": -6, "faint": -4 } },
+    "jitter": { "amount": 0.04, "skip": ["blipWarm", "blipDry", "blipBright", "countTick", "countGo", "tick", "chimeResonant", "chimePerfect", "shake", "xp", "level", "win", "lose", "bondFull"] }
+  },
   "ambience": {
     "volume": 0.5,
     "battleHush": 0.35,

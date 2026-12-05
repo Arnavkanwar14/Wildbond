@@ -106,6 +106,7 @@ export class Player {
     // noJump: the live-fight trial uses Space to parry while he walks.
     const jump = !this.frozen && !this.noJump && !this.crouching && !this.swimming && this.input.pressed('jump');
     this.body.move({ x: this.velocity.x, z: this.velocity.z }, dt, jump);
+    if (this.body.landed) { this.land(this.body.landed); this.body.landed = 0; }
 
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
     if (speed > 0.15) {
@@ -118,6 +119,23 @@ export class Player {
     this.chooseAnimation(speed);
     this.secondaryMotion(dt, speed);
     this.waterEffects(dt, speed);
+  }
+
+  /**
+   * A hard landing (playbook game-feel: every action gets feedback): a dust puff scaled by the fall
+   * speed, a footstep (onLand, set by main.js) and a short squash drawn in render(). Tuning:
+   * physics.json character.land.
+   */
+  land(speed) {
+    const L = move.land;
+    if (!L || speed < L.fromSpeed || this.depth > WADE.from) return;
+    const k = Math.min(1, (speed - L.fromSpeed) / Math.max(1e-3, L.fullSpeed - L.fromSpeed));
+    if (this.vfx) this.vfx.burst(new THREE.Vector3(this.curr.x, this.curr.y + 0.05, this.curr.z), 'dust', Math.round(L.dust + (L.dustMax - L.dust) * k));
+    this.squash = L.squash * (0.5 + 0.5 * k);
+    this.squashFor = L.squashTime;
+    this.squashLeft = L.squashTime;
+    this.landings = (this.landings ?? 0) + 1;
+    this.onLand?.(speed);
   }
 
   /** Splashes and ripple rings round his legs while he wades or swims. */
@@ -191,6 +209,11 @@ export class Player {
     this.rig.group.position.copy(p);
     this.rig.group.rotation.y = this.facing;
     this.rig.group.rotation.x = this.pitch;
+    // Landing squash: down then back up, keeping volume (wider while shorter).
+    this.baseScale ??= this.rig.group.scale.x;
+    let sq = 0;
+    if (this.squashLeft > 0) { this.squashLeft = Math.max(0, this.squashLeft - frameDt); sq = this.squash * Math.sin(Math.PI * (this.squashLeft / this.squashFor)); }
+    this.rig.group.scale.set(this.baseScale * (1 + sq * 0.5), this.baseScale * (1 - sq), this.baseScale * (1 + sq * 0.5));
     this.anim.update(frameDt);
     this.rig.setBond(this.bondLevel, night);
     if (!this.cameraLocked) this.cam.update(frameDt, p, this.velocity);

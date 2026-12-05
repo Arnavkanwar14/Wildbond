@@ -3,6 +3,7 @@
 // journal's Battle glossary. Keys are read from the live input bindings, so a remap shows here.
 import cfg from '../../data/tips.json';
 import { esc } from './icons.js';
+import controls from '../../data/controls.json';
 
 const NAMES = { Space: 'Space', Escape: 'Esc', Enter: 'Enter', Backspace: 'Backspace', Tab: 'Tab', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Mouse0: 'Click', Mouse2: 'Right click' };
 
@@ -10,16 +11,21 @@ const NAMES = { Space: 'Space', Escape: 'Esc', Enter: 'Enter', Backspace: 'Backs
 export function keyName(code) {
   if (!code) return '?';
   if (NAMES[code]) return NAMES[code];
+  if (controls.gamepad.names[code]) return controls.gamepad.names[code];
   if (code.startsWith('Key')) return code.slice(3);
   if (code.startsWith('Digit')) return code.slice(5);
   if (code.startsWith('Arrow')) return code.slice(5);
   return code;
 }
 
-/** The key shown for an action: its first keyboard binding (a pad button only if nothing else). */
+/**
+ * The key shown for an action: its first gamepad button when the pad was used last (playbook
+ * input-systems: prompts follow the last device), else its first keyboard key; whatever it has otherwise.
+ */
 export function keyFor(input, action) {
   const codes = input?.bindings?.[action] ?? [];
-  return keyName(codes.find((c) => !c.startsWith('Pad') && !c.startsWith('Mouse')) ?? codes[0]);
+  const pad = input?.lastDevice === 'gamepad' && codes.find((c) => c.startsWith('Pad'));
+  return keyName(pad || (codes.find((c) => !c.startsWith('Pad') && !c.startsWith('Mouse')) ?? codes[0]));
 }
 
 /** Fills {action} placeholders with <kbd> keys. */

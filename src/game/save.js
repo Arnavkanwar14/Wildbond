@@ -15,20 +15,48 @@ try {
   if (old) localStorage.removeItem('wildbond.save');
 } catch { /* storage blocked */ }
 
-const valid = (d) => d && d.version === VERSION && Array.isArray(d.party);
+// Older saves are brought up to VERSION one step at a time (save-systems playbook: keep every step
+// forever - deleting one strands every save of that version). MIGRATIONS[v] turns a version-v save
+// into a version-(v+1) one. None yet: version 1 is the first shipped schema.
+const MIGRATIONS = {};
 
-function read(n) {
+/**
+ * Reads one stored string: { save, status }. status 'ok', 'empty' (nothing stored), 'damaged'
+ * (unreadable or not a Wildbond save) or 'newer' (written by a later build - refused, never
+ * half-loaded). A save without a version is version 1.
+ */
+function parse(raw) {
+  if (!raw) return { save: null, status: 'empty' };
+  let d;
+  try { d = JSON.parse(raw); } catch { return { save: null, status: 'damaged' }; }
+  if (!d || typeof d !== 'object') return { save: null, status: 'damaged' };
+  let v = Number(d.version ?? 1);
+  if (!Number.isInteger(v) || v < 1) return { save: null, status: 'damaged' };
+  if (v > VERSION) return { save: null, status: 'newer' };
   try {
-    const raw = localStorage.getItem(key(n));
-    const data = raw && JSON.parse(raw);
-    return valid(data) ? data : null;
-  } catch {
-    return null;   // storage blocked or the save is unreadable
-  }
+    while (v < VERSION) { d = MIGRATIONS[v](d); v += 1; d.version = v; }
+  } catch { return { save: null, status: 'damaged' }; }
+  const ok = Array.isArray(d.party) && typeof d.savedAt === 'string';
+  return ok ? { save: d, status: 'ok' } : { save: null, status: 'damaged' };
 }
 
-/** Every slot's save (or null), in slot order. */
-export function listSaves() { return SLOTS.map((n) => ({ slot: n, save: read(n) })); }
+const getRaw = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+
+/** Slot n: its save and status; a damaged primary falls back to the backup copy ('restored'). */
+function inspect(n) {
+  const main = parse(getRaw(key(n)));
+  if (main.status !== 'damaged') return main;
+  const bak = parse(getRaw(key(n) + '.bak'));
+  return bak.save ? { save: bak.save, status: 'restored' } : main;
+}
+
+const read = (n) => inspect(n).save;
+
+/** Every slot in order: { slot, save (or null), status } - a damaged or newer slot is NOT empty. */
+export function listSaves() { return SLOTS.map((n) => ({ slot: n, ...inspect(n) })); }
+
+/** A slot's status (see listSaves). */
+export function slotStatus(n = activeSlot()) { return inspect(n).status; }
 
 /** The slot in play: the last one chosen, else the most recently saved, else 1. */
 export function activeSlot() {
@@ -63,15 +91,20 @@ export function writeSave(game) {
       zone: game.field.zoneAt(p.x, p.z)?.name ?? null,
     },
   };
+  const k = key(activeSlot());
   try {
-    localStorage.setItem(key(activeSlot()), JSON.stringify(data));
+    // Keep the last good save as .bak (a damaged primary falls back to it). A primary we cannot read
+    // (damaged, or from a newer build) is set aside as .broken instead of being overwritten.
+    const prev = localStorage.getItem(k);
+    if (prev) localStorage.setItem(parse(prev).status === 'ok' ? k + '.bak' : k + '.broken', prev);
+    localStorage.setItem(k, JSON.stringify(data));
     return true;
   } catch {
-    return false;
+    return false;   // storage full or blocked: game.save() tells the player
   }
 }
 
-export function deleteSave(n) { try { localStorage.removeItem(key(n)); } catch { /* storage blocked */ } }
+export function deleteSave(n) { try { for (const k of [key(n), key(n) + '.bak', key(n) + '.broken']) localStorage.removeItem(k); } catch { /* storage blocked */ } }
 
 /** Clears the active slot (a new game in it). */
 export function clearSave() { deleteSave(activeSlot()); }
@@ -90,15 +123,16 @@ export function exportSave(n) {
   return name;
 }
 
-/** Asks for a .json file and stores it in slot n; resolves true if it was a Wildbond save, false if not, null if cancelled. */
+/** Asks for a .json file and stores it in slot n; resolves true if it was a Wildbond save, 'newer' if a later build wrote it, false if not, null if cancelled. */
 export function importSave(n) {
   return new Promise((resolve) => {
     const input = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
     input.addEventListener('change', async () => {
       try {
-        const data = JSON.parse(await input.files[0].text());
-        if (!valid(data)) { resolve(false); return; }
-        localStorage.setItem(key(n), JSON.stringify(data));
+        const { save, status } = parse(await input.files[0].text());
+        if (!save) { resolve(status === 'newer' ? 'newer' : false); return; }
+        deleteSave(n);
+        localStorage.setItem(key(n), JSON.stringify(save));
         resolve(true);
       } catch {
         resolve(false);

@@ -16,8 +16,14 @@ import { Animator } from '../anim/animator.js';
 import { mulberry32 } from '../world/noise.js';
 
 const SIGHT = beh.sight;
+const MEMORY = beh.memory;
+const STUCK = beh.stuck;
+const SEP = beh.separation;
+const CLIP = beh.clips;
 const HALF_CONE = THREE.MathUtils.degToRad(SIGHT.coneDeg / 2);
 const tmp = new THREE.Vector3();
+const eye = { x: 0, y: 0, z: 0 };
+const ray = { x: 0, y: 0, z: 0 };
 
 function angleDelta(from, to) {
   let d = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
@@ -69,22 +75,107 @@ export class WildCreature {
     this.state = state;
     this.stateTime = 0;
     this.target = null;
+    this.progress = null;
   }
 
-  /** Can it perceive the player right now? Sight in the cone, or hearing close by. */
+  /**
+   * Can it perceive the player right now? Sight in the cone with a clear line from its eyes,
+   * or hearing close by (weaker through a wall). Cheap tests first: only a player inside the
+   * cone and range, or within hearing, costs a ray. `seen` = perceived (either sense).
+   */
   senses(player) {
     tmp.subVectors(player.position, this.position);
     tmp.y = 0;
     const dist = tmp.length();
     const crouched = player.crouching;
-    const running = Math.hypot(player.velocity.x, player.velocity.z) > 5;
+    const running = Math.hypot(player.velocity.x, player.velocity.z) > SIGHT.runSpeedFrom;
     const range = SIGHT.range * (crouched ? SIGHT.crouchFactor : 1);
-    const hearing = SIGHT.hearing * (running ? SIGHT.runHearingFactor : 1) * (crouched ? 0.5 : 1);
-    if (dist < hearing) return { dist, seen: true };
-    if (dist > range) return { dist, seen: false };
+    const hearing = SIGHT.hearing * (running ? SIGHT.runHearingFactor : 1) * (crouched ? SIGHT.crouchHearingFactor : 1);
     const toPlayer = Math.atan2(tmp.x, tmp.z);
-    const inCone = Math.abs(angleDelta(this.facing, toPlayer)) < HALF_CONE;
-    return { dist, seen: inCone };
+    const inCone = dist <= range && Math.abs(angleDelta(this.facing, toPlayer)) < HALF_CONE;
+    if (!inCone && dist >= hearing) return { dist, seen: false };
+    const clear = this.lineOfSight(player);
+    if (inCone && clear) return { dist, seen: true };
+    return { dist, seen: dist < hearing * (clear ? 1 : SIGHT.blockedHearingFactor) };
+  }
+
+  /** True if a ray from its eyes reaches the apprentice's chest or head (any clear ray). */
+  lineOfSight(player) {
+    if (!this.physics) return true;
+    eye.x = this.position.x;
+    eye.y = this.position.y + (this.built.height ?? 0.6) * SIGHT.eyeFrac;
+    eye.z = this.position.z;
+    const exclude = player.body?.collider ?? null;
+    for (const h of player.crouching ? SIGHT.crouchTargets : SIGHT.targets) {
+      ray.x = player.position.x - eye.x;
+      ray.y = player.position.y + h - eye.y;
+      ray.z = player.position.z - eye.z;
+      const len = Math.hypot(ray.x, ray.y, ray.z);
+      if (len < 0.05) return true;
+      ray.x /= len; ray.y /= len; ray.z /= len;
+      if (!this.physics.ray(eye, ray, len, exclude)) return true;
+    }
+    return false;
+  }
+
+  /** Where it believes the apprentice is: live while perceived, else the last place it was. */
+  known(player) {
+    return this.sensed?.seen || !this.lastSeen ? player.position : this.lastSeen;
+  }
+
+  /** Unseen for longer than its memory, or it reached the last place it saw you. */
+  lostTrack() {
+    if (!this.lastSeen || this.unseen > MEMORY.time) return true;
+    return Math.hypot(this.lastSeen.x - this.position.x, this.lastSeen.z - this.position.z) < MEMORY.arrive;
+  }
+
+  /** Lost interest (out of memory, stuck, or out of range): calm down and wander. */
+  giveUp(calm = 0) {
+    this.aware = false;
+    this.noticed = 0;
+    this.calmFor = calm;
+    this.lastSeen = null;
+    this.set('wander');
+  }
+
+  /**
+   * Progress guard. `metric` is a distance that should shrink (to a goal; negated distance from
+   * a threat). Stuck when it has not improved by STUCK.minProgress for STUCK.time s while the
+   * creature stayed within STUCK.radius of where that window began (wedged, jittering on a
+   * wall), or for STUCK.maxTime s however far it ran (circling a house it cannot get past).
+   */
+  stuck(dt, metric) {
+    if (metric === null) { this.progress = null; return false; }
+    const p = this.progress;
+    if (!p) { this.progress = { best: metric, since: 0, win: 0, x: this.position.x, z: this.position.z }; return false; }
+    p.since += dt;
+    p.win += dt;
+    if (metric < p.best - STUCK.minProgress) {
+      Object.assign(p, { best: metric, since: 0, win: 0, x: this.position.x, z: this.position.z });
+      return false;
+    }
+    let stuck = p.since >= STUCK.maxTime;
+    if (!stuck && p.win >= STUCK.time) {
+      stuck = Math.hypot(this.position.x - p.x, this.position.z - p.z) < STUCK.radius;
+      Object.assign(p, { win: 0, x: this.position.x, z: this.position.z });
+    }
+    if (stuck) this.progress = null;
+    return stuck;
+  }
+
+  /** An escape point roughly away from `threat` that is walkable and not straight into a wall. */
+  pickEscape(threat) {
+    const away = Math.atan2(this.position.x - threat.x, this.position.z - threat.z);
+    const arc = THREE.MathUtils.degToRad(STUCK.escapeArcDeg);
+    const [r0, r1] = STUCK.escapeDistance;
+    for (let i = 0; i < 8; i += 1) {
+      const a = away + (this.rng() - 0.5) * 2 * arc;
+      const r = r0 + this.rng() * (r1 - r0);
+      const x = this.position.x + Math.sin(a) * r;
+      const z = this.position.z + Math.cos(a) * r;
+      if (this.walkable(x, z) && !blocked(this.physics, this.field, this.position.x, this.position.z, a, 1)) return new THREE.Vector3(x, 0, z);
+    }
+    return null;
   }
 
   /** A random point near home that is walkable. */
@@ -123,9 +214,12 @@ export class WildCreature {
     if (this.senseTimer <= 0) {
       this.senseTimer = SIGHT.checkInterval;
       this.sensed = this.senses(player);
+      if (this.sensed.seen) { this.lastSeen = (this.lastSeen || new THREE.Vector3()).copy(player.position); this.unseen = 0; }
     }
     const sensed = this.sensed || { dist: Infinity, seen: false };
-    if (sensed.seen) this.noticed = Math.min(1, this.noticed + (SIGHT.checkInterval / t.noticeTime) * 0.5);
+    if (!sensed.seen) this.unseen = (this.unseen ?? 0) + dt;
+    if (this.calmFor > 0) { this.calmFor -= dt; this.noticed = 0; }   // just gave up: ignores him for a while
+    else if (sensed.seen) this.noticed = Math.min(1, this.noticed + (SIGHT.checkInterval / t.noticeTime) * 0.5);
     else this.noticed = Math.max(0, this.noticed - dt / t.calm);
     const justNoticed = !this.aware && this.noticed >= 1;
     if (justNoticed) this.aware = true;
@@ -160,16 +254,21 @@ export class WildCreature {
         if (this.stateTime > 0.45) this.set(this.reaction());
         break;
       case 'flee':
-        away = player.position;
+        // Cornered (no progress away from the threat): run for an escape point instead.
+        if (this.target && tmp.subVectors(this.target, this.position).setY(0).length() < MEMORY.arrive) this.target = null;
+        if (this.target) goal = this.target;
+        else away = this.known(player);
         want = t.run;
         if (sensed.dist > t.flee) this.set('graze');
         break;
-      case 'approach':
-        goal = player.position;
-        want = sensed.dist > t.approachTo ? t.walk : 0;
+      case 'approach': {
+        goal = this.known(player);
+        const lost = !sensed.seen && this.lastSeen;
+        want = lost || sensed.dist > t.approachTo ? t.walk : 0;
         if (want === 0) this.faceToward(player.position, dt);
-        if (this.stateTime > t.interest) { this.aware = false; this.noticed = 0; this.set('wander'); }
+        if (this.stateTime > t.interest || (lost && this.lostTrack())) this.giveUp();
         break;
+      }
       case 'warn':
         want = 0;
         this.faceToward(player.position, dt * 2);
@@ -178,9 +277,10 @@ export class WildCreature {
         else if (sensed.dist > t.warnDistance * 1.4) { this.aware = false; this.noticed = 0; this.set('graze'); }
         break;
       case 'charge':
-        goal = player.position;
+        // Out of sight it runs to the last place it saw you, then gives up.
+        goal = this.known(player);
         want = t.run;
-        if (sensed.dist > t.chaseLimit) { this.aware = false; this.noticed = 0; this.set('wander'); }
+        if (sensed.dist > t.chaseLimit || (!sensed.seen && this.lostTrack())) this.giveUp();
         break;
       case 'dart':
         away = player.position;
@@ -210,6 +310,17 @@ export class WildCreature {
     }
     this.speed += (want - this.speed) * Math.min(1, dt * 5);
 
+    // Stuck guard: no progress toward the goal (or away from the threat) for a while.
+    const moving = want > 0 && heading !== null && this.state !== 'dart';
+    const metric = !moving ? null : goal ? tmp.subVectors(goal, this.position).setY(0).length()
+      : -tmp.subVectors(this.position, away).setY(0).length();
+    if (this.stuck(dt, metric)) {
+      this.stuckCount = (this.stuckCount ?? 0) + 1;
+      if (this.state === 'wander') this.target = null;
+      else if (this.state === 'flee') this.target = this.pickEscape(player.position);
+      else if (this.state === 'charge' || this.state === 'approach') this.giveUp(STUCK.calmTime);
+    }
+
     if (this.speed > 0.02) {
       const nx = this.position.x + Math.sin(this.facing) * this.speed * dt;
       const nz = this.position.z + Math.cos(this.facing) * this.speed * dt;
@@ -227,8 +338,8 @@ export class WildCreature {
     else { this.group.position.x = this.position.x; this.group.position.z = this.position.z; this.group.rotation.y = this.facing; }
 
     const clipSpeed = this.speed;
-    if (clipSpeed > 3.2 && this.anim.has('run')) this.anim.set('run', { speed: Math.max(0.6, clipSpeed / 5) });
-    else if (clipSpeed > 0.15) this.anim.set('walk', { speed: Math.max(0.5, clipSpeed / 1.3) });
+    if (clipSpeed > CLIP.runFrom && this.anim.has('run')) this.anim.set('run', { speed: Math.max(CLIP.runMin, clipSpeed / CLIP.runDiv) });
+    else if (clipSpeed > CLIP.walkFrom) this.anim.set('walk', { speed: Math.max(CLIP.walkMin, clipSpeed / CLIP.walkDiv) });
     else this.anim.set('idle');
     this.anim.update(dt);
     this.built.secondary(this.time, this.speed);
@@ -282,6 +393,29 @@ export class WildSpawner {
     return 'day';
   }
 
+  /** Keeps creatures a little apart (a handful of them, so every pair is cheap). */
+  separate(dt) {
+    const list = this.creatures;
+    const k = Math.min(1, dt * SEP.rate) * 0.5;
+    for (let i = 0; i < list.length; i += 1) {
+      for (let j = i + 1; j < list.length; j += 1) {
+        const a = list[i], b = list[j];
+        const dx = b.position.x - a.position.x, dz = b.position.z - a.position.z;
+        const d = Math.hypot(dx, dz);
+        if (d >= SEP.radius || d < 1e-4) continue;
+        const push = (SEP.radius - d) * k;
+        const ux = dx / d, uz = dz / d;
+        for (const [c, s] of [[a, -1], [b, 1]]) {
+          const x = c.position.x + ux * push * s, z = c.position.z + uz * push * s;
+          if (c.walkable(x, z) && !blocked(c.physics, c.field, c.position.x, c.position.z, Math.atan2(ux * s, uz * s), push)) {
+            c.position.x = x;
+            c.position.z = z;
+          }
+        }
+      }
+    }
+  }
+
   /** Which built design renders a species, or null if nothing can yet. */
   design(speciesId) {
     if (hasDesign(speciesId)) return speciesId;
@@ -298,6 +432,7 @@ export class WildSpawner {
 
   update(dt, player) {
     for (const c of this.creatures) c.update(dt, player);
+    this.separate(dt);
 
     this.timer -= dt;
     if (this.timer > 0) return;

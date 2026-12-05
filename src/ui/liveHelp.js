@@ -218,9 +218,15 @@ export class LiveHelp {
     return out;
   }
 
-  /** The first keyboard binding of an action (a pad/mouse code only if it has nothing else). */
+  /**
+   * The key shown for an action: its gamepad button when the pad was used last (names from
+   * input.padNames, as this file imports no JSON), else its first keyboard key.
+   */
   keyFor(action) {
-    const codes = this.game.input?.bindings?.[action] ?? [];
+    const input = this.game.input;
+    const codes = input?.bindings?.[action] ?? [];
+    const pad = input?.lastDevice === 'gamepad' && codes.find((c) => c.startsWith('Pad'));
+    if (pad) return input.padNames?.[pad] ?? pad;
     return keyName(codes.find((c) => !c.startsWith('Pad') && !c.startsWith('Mouse')) ?? codes[0]);
   }
 

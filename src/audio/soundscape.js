@@ -20,7 +20,6 @@ export class Soundscape {
     this.stride = 0;
     this.birdAt = 0;
     this.cricketAt = 0;
-    this.volumes = { music: 1, ambience: 1 };
   }
 
   /** Builds the graph once the audio context exists (after the first key or click). */
@@ -28,10 +27,10 @@ export class Soundscape {
     const ctx = this.sfx.ctx;
     if (!ctx || this.ready) return;
     this.ready = true;
-    const out = this.sfx.master;
-    const gain = (v, to = out) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
-    this.ambBus = gain(cfg.ambience.volume);
-    this.musicBus = gain(cfg.music.volume);
+    // Trims inside the Sfx buses: the settings sliders live on sfx.buses, ducking on sfx.musicDuck.
+    const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
+    this.ambBus = gain(cfg.ambience.volume, this.sfx.buses.ambience);
+    this.musicBus = gain(cfg.music.volume, this.sfx.musicDuck);
     this.buses = { explore: gain(1, this.musicBus), battle: gain(0, this.musicBus) };
     // A small feedback delay gives the music space without a convolver.
     const delay = ctx.createDelay(1);
@@ -66,8 +65,6 @@ export class Soundscape {
     const set = (g, v) => g.gain.setTargetAtTime(v, now, 0.4);
     const wobble = 0.7 + 0.3 * Math.sin(now * 0.37) * Math.sin(now * 0.13 + 1);
     const inBattle = world.battle;
-    this.musicBus.gain.setTargetAtTime(cfg.music.volume * this.volumes.music, now, 0.1);
-    this.ambBus.gain.setTargetAtTime(cfg.ambience.volume * this.volumes.ambience, now, 0.1);
     const hush = inBattle ? A.battleHush : 1;
     set(this.beds.wind.g, A.beds.wind.gain * wobble * (1 + world.rain * 0.6) * hush);
     this.beds.wind.f.frequency.setTargetAtTime(A.beds.wind.freq * (0.8 + wobble * 0.5), now, 0.5);
@@ -239,7 +236,7 @@ export class Soundscape {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(C.gain, t + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0001, t + C.dur);
-    g.connect(this.sfx.master);
+    g.connect(this.sfx.buses.effects);
     for (const [f, q] of C.formants) {
       const bp = ctx.createBiquadFilter();
       bp.type = 'bandpass';

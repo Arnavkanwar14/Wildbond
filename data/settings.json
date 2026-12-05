@@ -13,7 +13,9 @@
     "highContrastRings": false,
     "remap": {},
     "textSpeed": "normal",
-    "guidance": "light"
+    "guidance": "light",
+    "lookSensitivity": 1,
+    "invertY": false
   },
   "rows": [
     {
@@ -84,6 +86,19 @@
     {
       "key": "cameraFollow",
       "label": "Camera follows you",
+      "type": "check"
+    },
+    {
+      "key": "lookSensitivity",
+      "label": "Look sensitivity",
+      "type": "range",
+      "min": 0.3,
+      "max": 2.5,
+      "step": 0.1
+    },
+    {
+      "key": "invertY",
+      "label": "Invert look up/down",
       "type": "check"
     },
     {
@@ -180,6 +195,11 @@
       "key": "interact",
       "label": "Key: Interact",
       "type": "key"
+    },
+    {
+      "key": "resetKeys",
+      "label": "Keys: back to defaults",
+      "type": "reset"
     }
   ],
   "bannerSeconds": 3.2,
@@ -252,5 +272,36 @@
       }
     ]
   },
-  "keyPrompt": "Press a key... (Esc keeps the old one)"
+  "keyPrompt": "Press a key... (Esc keeps the old one)",
+  "_keyGroups": "A remapped key may not already belong to another action in the same group (playbook input-systems: rebinding checks conflicts). Actions in no group are free.",
+  "keyGroups": [
+    [
+      "forward",
+      "back",
+      "left",
+      "right",
+      "sprint",
+      "crouch",
+      "jump",
+      "interact",
+      "journal",
+      "map",
+      "menu"
+    ],
+    [
+      "resonate",
+      "seal",
+      "basic",
+      "move1",
+      "move2",
+      "move3",
+      "move4",
+      "surge",
+      "party",
+      "flee"
+    ]
+  ],
+  "keyConflict": "{key} is already {action} - pick another key",
+  "resetButton": "Reset",
+  "keysReset": "Keys reset to defaults"
 }

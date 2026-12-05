@@ -45,7 +45,7 @@ import { BattleMode } from './battle/controller.js';
 import { LiveMode } from './battle/liveMode.js';
 import liveCfg from '../data/live.json';
 import { roster, progression, stage } from './battle/data.js';
-import { readSave, writeSave, clearSave } from './game/save.js';
+import { readSave, writeSave, clearSave, slotStatus } from './game/save.js';
 import { Prologue } from './ui/prologue.js';
 import { Journal } from './ui/journal.js';
 import { fill } from './ui/icons.js';
@@ -148,11 +148,18 @@ async function boot() {
   const battle = new BattleMode(game);
   game.battle = battle;
   player.vfx = battle.vfx;   // splashes and ripples while wading (POLISH2 item 7)
+  // A landing plays a footstep on the ground he lands on (Player.land).
+  player.onLand = () => {
+    if (!sound.ready) return;
+    const sp = field.splatAt(player.position.x, player.position.z);
+    const surface = Object.entries(sp).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'grass';
+    sound.step(sfx.ctx.currentTime, surface);
+  };
 
   const ui = document.getElementById('ui');
   const prologue = new Prologue(ui, sfx);
   const journal = new Journal(ui, game);
-  journal.onChange = () => writeSave(game);
+  journal.onChange = () => game.save();
   game.prologue = prologue;
   game.journal = journal;
   const notice = document.createElement('div');
@@ -170,7 +177,8 @@ async function boot() {
   // Battles read the weather's dominant state (winsRain -> Scaldrin).
   Object.defineProperty(game, 'weather', { get: () => weather.state, enumerable: true });
   game.weatherSystem = weather;
-  game.save = () => writeSave(game);
+  // A failed write (storage full or blocked) is told to the player, never silent (save-systems playbook).
+  game.save = () => { const ok = writeSave(game); if (!ok) game.notify(story.screens.saveFailed, 6); return ok; };
 
   // Resting: the Emberwick hearth and waystones heal the whole party and save.
   const restSpots = [
@@ -211,7 +219,7 @@ async function boot() {
   game.rest = () => {
     const tired = party.some((m) => m.hp < roster.stats(m).hp || m.status);
     for (const m of party) roster.heal(m);
-    writeSave(game);
+    game.save();
     game.notify(tired ? story.rest.done : story.rest.already, 4);
     sfx.play('level');
     battle.vfx.burst(player.position.clone().add(new THREE.Vector3(0, 1, 0)), 'heal', emberwick.rest.burst);
@@ -236,7 +244,7 @@ async function boot() {
     battle.vfx.burst(at.clone().add(new THREE.Vector3(0, 1, 0)), 'seal', emberwick.rest.burst);
     sfx.play('whoosh');
     game.notify(fill(story.waystones.arrived, { name: to.name }), 4);
-    writeSave(game);
+    game.save();
     return to.id;
   };
 
@@ -254,7 +262,7 @@ async function boot() {
     wild.enabled = true;
     player.frozen = false;
     input.pointerLock = true;
-    writeSave(game);
+    game.save();
   };
   let sinceSave = 0;
   let titleAngle = 0.6;
@@ -302,7 +310,7 @@ async function boot() {
       game.playSeconds += dt;
       if (party.length && sinceSave >= progression.autosaveSeconds) {
         sinceSave = 0;
-        writeSave(game);
+        game.save();
       }
       villagers.update(dt, player.position, gfx.camera.position);
       restNear = party.length && !game.flying && !lineup.active ? restSpotNear(player.position) : null;
@@ -334,7 +342,7 @@ async function boot() {
           attuned()[w.id] = true;
           game.notify(fill(story.waystones.attuned, { name: w.name }), 5);
           sfx.play('bondFull');
-          writeSave(game);
+          game.save();
         }
       }
       if (dev && input.pressed('flycam')) {
@@ -392,12 +400,13 @@ async function boot() {
     // The live trial writes nothing to the save: it only gives the tracker back.
     if (previous === 'live') { errands.setCovered(false); errands.refresh(); }
     if (previous !== 'battle') return;
-    writeSave(game);
+    game.save();
     errands.refresh();
     guardian.afterBattle();
   });
   // Not from the title or slot screens: the loaded game may not be the slot being opened or deleted there.
-  window.addEventListener('pagehide', () => { if (party.length && !game.atTitle) writeSave(game); });
+  // Nor mid-fight (save-systems playbook: save at safe boundaries): the last save before the fight stands.
+  window.addEventListener('pagehide', () => { if (party.length && !game.atTitle && modes.name !== 'battle' && modes.name !== 'live') writeSave(game); });
 
   /** Starts a battle with a creature placed just ahead of the apprentice (checks and debugging). */
   game.debugBattle = (speciesId, level = 4, opening = null) => {
@@ -435,8 +444,13 @@ async function boot() {
       input.pollGamepad();
       if (input.pressed('debug')) debug.toggle();
       modes.update(dt);
-      sky.advance(dt);
-      weather.update(dt, field.zoneAt(player.position.x, player.position.z)?.id ?? null);
+      // The day clock and the weather stand still while a menu, the map, the title or the journal is
+      // up (playbook game-ui-ux: pause freezes the world; night must not fall behind a menu).
+      const held = screens.mode !== null || journal.active;
+      if (!held) {
+        sky.advance(dt);
+        weather.update(dt, field.zoneAt(player.position.x, player.position.z)?.id ?? null);
+      }
       village.update(dt, sky.isNight);
       physics.step(dt);
       player.afterStep();
@@ -527,6 +541,25 @@ async function boot() {
   game.loop = loop;
   game.debug = debug;
   window.wildbond = game;
+
+  // The GPU device was lost (renderer.js): save if it is a safe moment, stop the loop and say so,
+  // with a reload, instead of a frozen black screen (playbook performance-optimization: fail loudly).
+  window.addEventListener('wildbond:gpulost', () => {
+    const saved = party.length && !game.atTitle && modes.name === 'explore' && game.save();
+    loop.stop();
+    const el = document.getElementById('boot') ?? Object.assign(document.createElement('div'), { id: 'boot' });
+    el.classList.remove('gone');
+    el.replaceChildren();
+    const box = document.createElement('div');
+    const h = Object.assign(document.createElement('h1'), { textContent: 'WILDBOND' });
+    const p = Object.assign(document.createElement('p'), { textContent: saved ? story.screens.gpuLostSaved : story.screens.gpuLost });
+    const b = Object.assign(document.createElement('button'), { className: 'gpu-reload', textContent: story.screens.gpuReload });
+    b.addEventListener('click', () => window.location.reload());
+    box.append(h, p, b);
+    el.append(box);
+    document.body.append(el);
+    game.gpuLost = true;
+  }, { once: true });
 
   await modes.set('explore');
   sky.update(gfx.camera.position);
@@ -630,6 +663,8 @@ async function boot() {
     player.frozen = false;
     gfx.grade.snap(field.zoneAt(player.position.x, player.position.z)?.id ?? null);
   }
+  // The save on file was damaged and the backup copy loaded instead: say so (save-systems playbook).
+  if (save && slotStatus() === 'restored') game.notify(story.screens.restoredNotice, 7);
   if (!party.length) {
     wild.enabled = false;
     player.frozen = true;

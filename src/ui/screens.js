@@ -3,7 +3,7 @@
 // the save, so starting a new game keeps them. Keyboard, mouse and gamepad all drive the menus
 // through the Input actions (menuUp/menuDown/confirm/cancel).
 import cfg from '../../data/settings.json';
-import { keyFor } from './battleHelp.js';
+import { keyFor, keyName } from './battleHelp.js';
 import story from '../../data/story.json';
 import { SPLAT } from '../world/heightfield.js';
 import { listSaves, activeSlot, setActiveSlot, deleteSave, exportSave, importSave } from '../game/save.js';
@@ -116,7 +116,7 @@ export class Screens {
     this.heading.textContent = '';
     this.hint.textContent = T.titleHint;
     this.settingsEl.hidden = true;
-    const any = listSaves().some((s) => s.save);
+    const any = listSaves().some((s) => s.status !== 'empty');
     this.menu.set([
       { id: 'continue', label: T.continue, hidden: !hasSave },
       { id: 'load', label: T.loadGame, hidden: !any },
@@ -128,12 +128,12 @@ export class Screens {
   // --- save slots ----------------------------------------------------------------------------
 
   /** One line per slot: who leads, where, how long, when. */
-  slotLabel(slot, save) {
-    if (!save) return `${slot} · ${T.slotEmpty}`;
+  slotLabel(slot, save, status) {
+    if (!save) return `${slot} · ${{ damaged: T.slotDamaged, newer: T.slotNewer }[status] ?? T.slotEmpty}`;
     const first = save.party[0];
     const lead = save.summary?.lead ?? (first ? { name: this.game.roster.species(first.speciesId)?.name, level: first.level } : null);
     const when = new Date(save.savedAt).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    return [slot, lead ? `${lead.name} Lv ${lead.level}` : T.slotNoParty, save.summary?.zone, playTime(save.playSeconds), when].filter(Boolean).join(' · ');
+    return [slot, lead ? `${lead.name} Lv ${lead.level}` : T.slotNoParty, save.summary?.zone, playTime(save.playSeconds), when, status === 'restored' && T.slotRestored].filter(Boolean).join(' · ');
   }
 
   /** The slot list, for loading (kind 'load') or for starting a new game in (kind 'new'). */
@@ -144,7 +144,7 @@ export class Screens {
     this.hint.textContent = hint;
     this.settingsEl.hidden = true;
     this.saves = listSaves();
-    this.menu.set([...this.saves.map(({ slot, save }) => ({ id: `slot${slot}`, label: this.slotLabel(slot, save) })), { id: 'back', label: T.back }]);
+    this.menu.set([...this.saves.map(({ slot, save, status }) => ({ id: `slot${slot}`, label: this.slotLabel(slot, save, status) })), { id: 'back', label: T.back }]);
   }
 
   /** What can be done with one slot (or a confirmation). */
@@ -174,13 +174,14 @@ export class Screens {
     if (id === 'deleteYes') {
       deleteSave(n);
       if (n === activeSlot()) this.game.hasSave = false;
-      if (listSaves().some((s) => s.save)) this.openSlots('load', fill(T.deleted, { n }));
+      if (listSaves().some((s) => s.status !== 'empty')) this.openSlots('load', fill(T.deleted, { n }));
       else this.showTitle(this.game.hasSave);
       return;
     }
     if (id === 'import') {
       const ok = await importSave(n);
       if (ok) this.openSlots('load', fill(T.imported, { n }));
+      else if (ok === 'newer') this.hint.textContent = T.importNewer;
       else if (ok === false) this.hint.textContent = T.importBad;
     }
   }
@@ -241,7 +242,7 @@ export class Screens {
         // Click, then press the new key; Esc keeps the old one.
         control = document.createElement('button');
         control.className = 'sc-key';
-        control.textContent = keyFor(this.game.input, row.key);
+        control.textContent = keyFor({ bindings: this.game.input.bindings }, row.key);   // keyboard rows: always the key
         control.addEventListener('click', (e) => {
           e.preventDefault();
           control.textContent = cfg.keyPrompt;
@@ -249,11 +250,27 @@ export class Screens {
             k.preventDefault();
             k.stopPropagation();
             window.removeEventListener('keydown', grab, true);
-            if (k.code !== 'Escape') s.remap = { ...s.remap, [row.key]: k.code };
+            // A key another action in the same group already uses is refused, with why (settings.json keyGroups).
+            const clash = k.code !== 'Escape' && (cfg.keyGroups ?? []).filter((g) => g.includes(row.key)).flat()
+              .find((a) => a !== row.key && this.game.input.bindings[a]?.includes(k.code));
+            if (clash) this.hint.textContent = fill(cfg.keyConflict, { key: keyName(k.code), action: clash });
+            else if (k.code !== 'Escape') s.remap = { ...s.remap, [row.key]: k.code };
             this.apply();
-            control.textContent = keyFor(this.game.input, row.key);
+            control.textContent = keyFor({ bindings: this.game.input.bindings }, row.key);   // keyboard rows: always the key
           };
           window.addEventListener('keydown', grab, true);
+        });
+      } else if (row.type === 'reset') {
+        // Every remapped key back to data/controls.json, and the key rows redrawn.
+        control = document.createElement('button');
+        control.className = 'sc-key';
+        control.textContent = cfg.resetButton;
+        control.addEventListener('click', (e) => {
+          e.preventDefault();
+          s.remap = {};
+          this.apply();
+          this.renderSettings();
+          this.hint.textContent = cfg.keysReset;
         });
       } else if (row.type === 'select') {
         // options apply on the next start (a graphics tier is built into the world at boot)
@@ -275,10 +292,11 @@ export class Screens {
   apply() {
     const s = this.settings;
     const g = this.game;
-    g.sfx.volume = s.master * s.sfx;
-    g.sound.volumes = { music: s.master * s.music, ambience: s.master * s.ambience };
+    g.sfx.setVolumes({ master: s.master, effects: s.sfx, music: s.music, ambience: s.ambience });
     g.settings = s;
     g.input.remap(s.remap);
+    g.input.lookScale = s.lookSensitivity ?? 1;
+    g.input.invertY = !!s.invertY;
     g.player.cam.autoFollow = s.cameraFollow !== false;
     document.documentElement.style.setProperty('--ui-scale', String(s.textScale ?? 1));
     g.battle?.ui.el.classList.toggle('hc-rings', !!s.highContrastRings);
@@ -299,10 +317,14 @@ export class Screens {
     if (this.mode === 'slots') {
       if (id === 'back') { this.showTitle(g.hasSave); return; }
       const n = Number(id.slice(4));
-      const save = this.saves.find((s) => s.slot === n).save;
+      const { save, status } = this.saves.find((s) => s.slot === n);
+      // A damaged or newer save is not empty: never overwrite it without asking (save-systems playbook).
+      const unreadable = { damaged: T.slotDamagedHint, newer: T.slotNewerHint }[status];
       if (this.slotKind === 'new') {
-        if (!save) this.startSlot(n, true);
-        else this.openSlot(n, [{ id: 'erase', label: fill(T.eraseConfirm, { n }) }], T.newGameWarning);
+        if (status === 'empty') this.startSlot(n, true);
+        else this.openSlot(n, [{ id: 'erase', label: fill(T.eraseConfirm, { n }) }], unreadable ?? T.newGameWarning);
+      } else if (unreadable) {
+        this.openSlot(n, [{ id: 'import', label: T.slotImportOver }, { id: 'delete', label: T.slotDelete }], unreadable);
       } else if (save) {
         this.openSlot(n, [{ id: 'load', label: T.slotLoad }, { id: 'export', label: T.slotExport }, { id: 'import', label: T.slotImportOver }, { id: 'delete', label: T.slotDelete }]);
       } else {
@@ -314,7 +336,7 @@ export class Screens {
     if (this.mode === 'title') {
       if (id === 'settings') { this.openSettings('title'); return; }
       if (id === 'load') { this.openSlots('load'); return; }
-      if (id === 'new' && listSaves().some((s) => s.save)) { this.openSlots('new'); return; }
+      if (id === 'new' && listSaves().some((s) => s.status !== 'empty')) { this.openSlots('new'); return; }
       this.show(null);
       this.resolveTitle?.(id);
       return;
@@ -324,7 +346,7 @@ export class Screens {
     else if (id === 'journal') { this.show(null); g.journal.open(); }
     else if (id === 'map') this.openMap();
     else if (id === 'settings') this.openSettings('pause');
-    else if (id === 'save') { g.save(); g.notify(fill(T.savedSlot, { n: activeSlot() }), 2); this.show(null); }
+    else if (id === 'save') { if (g.save()) g.notify(fill(T.savedSlot, { n: activeSlot() }), 2); this.show(null); }
     else if (id === 'quit') { g.save(); window.location.reload(); }
   }
 

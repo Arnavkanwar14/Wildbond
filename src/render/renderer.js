@@ -26,6 +26,12 @@ export async function createRenderer(container) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;   // PCFSoft was removed from the WebGPU path
   container.appendChild(renderer.domElement);
+  // A lost GPU device (driver reset, out of memory) left a silent black screen (2026-09-19). Keep three's
+  // own handling (it logs and marks the renderer lost) and tell the game, which saves and offers a reload.
+  renderer.onDeviceLost = (info) => {
+    renderer._onDeviceLost(info);
+    window.dispatchEvent(new CustomEvent('wildbond:gpulost', { detail: info }));
+  };
   await renderer.init();
 
   const backend = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL 2';

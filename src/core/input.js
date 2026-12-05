@@ -18,6 +18,9 @@ export class Input {
     this.lastDevice = 'keyboard';
     this.pressTimes = new Map();  // code -> event time of its latest press, for timing rings
     this.pointerLock = true;      // off while a menu needs the mouse
+    this.padNames = controls.gamepad.names;   // button prompts (A, B, LB...)
+    this.lookScale = 1;           // settings: look sensitivity (mouse and stick)
+    this.invertY = false;         // settings: invert look up/down
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -30,6 +33,7 @@ export class Input {
 
     dom.addEventListener('mousedown', (e) => {
       this.press('Mouse' + e.button, e.timeStamp);
+      this.lastDevice = 'keyboard';
       if (controls.mouse.lockOnClick && this.pointerLock && document.pointerLockElement !== dom) {
         dom.requestPointerLock?.();
       }
@@ -37,8 +41,9 @@ export class Input {
     window.addEventListener('mouseup', (e) => this.release('Mouse' + e.button));
     window.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement !== dom) return;
-      this.look.x += e.movementX * controls.mouse.sensitivity;
-      this.look.y += e.movementY * controls.mouse.sensitivity * (controls.mouse.invertY ? -1 : 1);
+      const k = controls.mouse.sensitivity * this.lookScale;
+      this.look.x += e.movementX * k;
+      this.look.y += e.movementY * k * (controls.mouse.invertY !== this.invertY ? -1 : 1);
       this.lastDevice = 'keyboard';
     });
     dom.addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
@@ -89,13 +94,20 @@ export class Input {
       this.padButtonsPrev[i] = b.pressed;
     });
 
-    const dz = (v) => (Math.abs(v) < DEADZONE ? 0 : (v - Math.sign(v) * DEADZONE) / (1 - DEADZONE));
-    this.padMove = { x: dz(pad.axes[0] || 0), y: dz(pad.axes[1] || 0) };
-    const lx = dz(pad.axes[2] || 0);
-    const ly = dz(pad.axes[3] || 0);
-    if (lx || ly) this.lastDevice = 'gamepad';
-    this.look.x += lx * controls.gamepad.lookSpeed;
-    this.look.y += ly * controls.gamepad.lookSpeed;
+    // Radial deadzone (playbook input-systems): judge the stick's whole vector, then rescale so the
+    // edge of the deadzone is 0 and full tilt is 1. Per-axis zones snapped diagonals to the axes.
+    const stick = (x, y) => {
+      const m = Math.hypot(x, y);
+      if (m < DEADZONE) return { x: 0, y: 0 };
+      const k = Math.min(1, (m - DEADZONE) / (1 - DEADZONE)) / m;
+      return { x: x * k, y: y * k };
+    };
+    this.padMove = stick(pad.axes[0] || 0, pad.axes[1] || 0);
+    if (this.padMove.x || this.padMove.y) this.lastDevice = 'gamepad';
+    const l = stick(pad.axes[2] || 0, pad.axes[3] || 0);
+    if (l.x || l.y) this.lastDevice = 'gamepad';
+    this.look.x += l.x * controls.gamepad.lookSpeed * this.lookScale;
+    this.look.y += l.y * controls.gamepad.lookSpeed * this.lookScale * (this.invertY ? -1 : 1);
   }
 
   held(action) { return this.bindings[action].some((c) => this.down.has(c)); }

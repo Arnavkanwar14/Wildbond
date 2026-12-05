@@ -16,7 +16,12 @@
     "jumpVelocity": 8.2,
     "acceleration": 22.0,
     "airControl": 0.3,
-    "turnRate": 12.0
+    "turnRate": 12.0,
+    "_jump": "playbook game-feel: a jump pressed up to jumpBuffer s before touching down still fires, and up to coyoteTime s after walking off a ledge",
+    "jumpBuffer": 0.12,
+    "coyoteTime": 0.1,
+    "_land": "a landing faster than fromSpeed (m/s down) puffs dust (dust at fromSpeed, up to dustMax at fullSpeed), plays a footstep and squashes him by up to squash for squashTime s",
+    "land": { "fromSpeed": 6.0, "fullSpeed": 14.0, "dust": 5, "dustMax": 14, "squash": 0.14, "squashTime": 0.22 }
   },
   "terrainSelfTestTolerance": 0.35
 }

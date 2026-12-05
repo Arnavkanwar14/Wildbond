@@ -1,9 +1,11 @@
 # Upgrade plan: outside libraries + skill-playbook audit (2026-12-05)
 
+**Status 2026-12-05:** step 1 (fix pass) is built and verified - see CLAUDE.md. Steps 2-6 are open.
+
 Arnav asked to check nine GitHub projects (Jolt Physics, Terrain3D, Effekseer, Recast navigation,
 FastNoise2, meshoptimizer, ozz-animation, Material Maker, voxel tools) for use in Wildbond, take
 their ideas, and cross-check what we have built with the playbooks in
-github.com/gamedev-skills/awesome-gamedev-agent-skills. Nothing here is built yet.
+github.com/gamedev-skills/awesome-gamedev-agent-skills.
 
 Ground rules that decided every verdict: browser game, three.js 0.186 **WebGPU** (pinned), Rapier
 0.20, assets generated in code (no authored effect/texture files), no tunable numbers in .js,

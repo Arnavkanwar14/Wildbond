@@ -139,6 +139,25 @@
   },
   "gamepad": {
     "deadzone": 0.16,
-    "lookSpeed": 0.045
+    "lookSpeed": 0.045,
+    "_names": "Prompts show these when the gamepad was used last (input.lastDevice). Standard mapping, Xbox labels. deadzone is radial: the stick vector, not each axis.",
+    "names": {
+      "Pad0": "A",
+      "Pad1": "B",
+      "Pad2": "X",
+      "Pad3": "Y",
+      "Pad4": "LB",
+      "Pad5": "RB",
+      "Pad6": "LT",
+      "Pad7": "RT",
+      "Pad8": "View",
+      "Pad9": "Menu",
+      "Pad10": "LS",
+      "Pad11": "RS",
+      "Pad12": "D-pad Up",
+      "Pad13": "D-pad Down",
+      "Pad14": "D-pad Left",
+      "Pad15": "D-pad Right"
+    }
   }
 }

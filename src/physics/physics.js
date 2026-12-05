@@ -158,14 +158,25 @@ export class Character {
    * @param {{x:number,z:number}} horizontal metres per second
    */
   move(horizontal, dt, jump = false) {
-    if (this.grounded && jump) this.velocityY = this.cfg.jumpVelocity;
+    // Jump buffer + coyote time (data/physics.json): a slightly early press, or one just after
+    // stepping off an edge, still jumps. velocityY <= 0 keeps a rising jump from firing twice.
+    this.sinceGround = this.grounded ? 0 : (this.sinceGround ?? 0) + dt;
+    this.jumpHeld = jump ? (this.cfg.jumpBuffer ?? 0) + dt : Math.max(0, (this.jumpHeld ?? 0) - dt);
+    if (this.jumpHeld > 0 && this.sinceGround <= (this.cfg.coyoteTime ?? 0) && this.velocityY <= 0) {
+      this.velocityY = this.cfg.jumpVelocity;
+      this.jumpHeld = 0;
+      this.sinceGround = Infinity;
+    }
     this.velocityY += tuning.gravity * dt;
     if (this.grounded && this.velocityY < 0) this.velocityY = Math.max(this.velocityY, -2);
 
     const desired = { x: horizontal.x * dt, y: this.velocityY * dt, z: horizontal.z * dt };
     this.controller.computeColliderMovement(this.collider, desired);
     const m = this.controller.computedMovement();
+    const wasGrounded = this.grounded;
     this.grounded = this.controller.computedGrounded();
+    // landed: the downward speed of this step's touchdown (m/s), read and cleared by the player.
+    if (this.grounded && !wasGrounded && this.velocityY < 0) this.landed = -this.velocityY;
     if (this.grounded && this.velocityY < 0) this.velocityY = 0;
 
     const t = this.body.translation();

@@ -8,10 +8,11 @@ import * as THREE from 'three/webgpu';
 import { takeCreature, releaseCreature, creatureExtent } from '../art/creatures.js';
 import { Animator } from '../anim/animator.js';
 
-// bigFrom: a companion longer than this (m, at its in-game scale) walks ALONGSIDE instead of
-// behind - a full-size final form trailing behind the apprentice stood right between him and the
-// follow camera and filled the screen (FINALS-PLAN F5; Arnav chose full-size followers).
-const FOLLOW = { back: 1.7, side: 0.9, catchUp: 2.6, maxSpeed: 8.5, teleport: 24, settle: 0.45, maxWade: 0.12, bigFrom: 0.9 };
+import beh from '../../data/behaviour.json';
+
+// Follow tuning (data/behaviour.json `companion`). bigFrom: a big companion walks ALONGSIDE (FINALS-PLAN F5).
+const FOLLOW = beh.companion;
+const CLIP = FOLLOW.clips;
 
 export class Companion {
   constructor({ scene, field, player, speciesId, physics = null }) {
@@ -114,8 +115,8 @@ export class Companion {
     }
     this.place();
 
-    if (this.speed > 3.4 && this.anim.has('run')) this.anim.set('run', { speed: Math.max(0.7, this.speed / 5) });
-    else if (this.speed > 0.2) this.anim.set('walk', { speed: Math.max(0.6, this.speed / 1.4) });
+    if (this.speed > CLIP.runFrom && this.anim.has('run')) this.anim.set('run', { speed: Math.max(CLIP.runMin, this.speed / CLIP.runDiv) });
+    else if (this.speed > CLIP.walkFrom) this.anim.set('walk', { speed: Math.max(CLIP.walkMin, this.speed / CLIP.walkDiv) });
     else this.anim.set('idle');
     this.anim.update(dt);
     this.built.secondary(this.time, this.speed);

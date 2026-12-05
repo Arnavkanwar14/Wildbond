@@ -6,11 +6,24 @@
     "crouchFactor": 0.5,
     "hearing": 3.5,
     "runHearingFactor": 2.2,
-    "checkInterval": 0.2
+    "checkInterval": 0.2,
+    "_los": "Line of sight (src/actors/wild.js senses): only when the apprentice is inside the cone and range (or within hearing) does the creature pay for a ray, from eyeFrac x its height above its feet to each point in targets (m above his feet; crouchTargets when crouched) - any clear ray sees him. Hearing still works through a wall at blockedHearingFactor of its range. runSpeedFrom: horizontal m/s above which he counts as running (hearing x runHearingFactor); crouchHearingFactor scales hearing when crouched. Check: scripts/checks/wild-sight.mjs.",
+    "eyeFrac": 0.85,
+    "targets": [
+      1.1,
+      1.55
+    ],
+    "crouchTargets": [
+      0.6,
+      0.9
+    ],
+    "blockedHearingFactor": 0.5,
+    "runSpeedFrom": 5,
+    "crouchHearingFactor": 0.5
   },
   "engageDistance": 1.9,
   "engageCooldown": 6,
-  "turnRate": 5.0,
+  "turnRate": 5,
   "slopeLimit": 0.75,
   "temperaments": {
     "skittish": {
@@ -44,7 +57,7 @@
       "noticeTime": 0.25,
       "chaseLimit": 32,
       "walk": 1.7,
-      "run": 7.0,
+      "run": 7,
       "wanderRadius": 14,
       "calm": 6
     },
@@ -79,5 +92,56 @@
     "rayHeight": 0.5,
     "margin": 0.6,
     "wallNormalY": 0.6
+  },
+  "memory": {
+    "_comment": "When sight breaks, a charging/approaching/fleeing creature uses the last place it perceived the apprentice. It gives up (aware off, notice reset, calm for stuck.calmTime) after `time` s unperceived or on reaching that spot within `arrive` m.",
+    "time": 4,
+    "arrive": 1.5
+  },
+  "stuck": {
+    "_comment": "Progress guard while moving toward a goal (or away from a threat): if the distance to it has not improved by minProgress m in `time` s AND the creature is still within `radius` m of where that window began, or for maxTime s however far it ran (circling a house it cannot get past), it is stuck: wander re-picks a target, flee picks an escape point escapeDistance m off within escapeArcDeg of straight away, charge/approach give up and ignore the apprentice for calmTime s. Check: scripts/checks/wild-sight.mjs.",
+    "time": 2,
+    "radius": 2.5,
+    "maxTime": 4,
+    "minProgress": 0.5,
+    "calmTime": 4,
+    "escapeDistance": [
+      6,
+      10
+    ],
+    "escapeArcDeg": 120
+  },
+  "separation": {
+    "_comment": "Wild creatures keep this many metres apart (pairs pushed apart at `rate` per s, never into a wall or unwalkable ground).",
+    "radius": 1.2,
+    "rate": 4
+  },
+  "clips": {
+    "_comment": "Wild clip choice from speed (m/s): run above runFrom at speed/runDiv (min runMin), walk above walkFrom at speed/walkDiv (min walkMin), else idle.",
+    "runFrom": 3.2,
+    "runDiv": 5,
+    "runMin": 0.6,
+    "walkFrom": 0.15,
+    "walkDiv": 1.3,
+    "walkMin": 0.5
+  },
+  "companion": {
+    "_comment": "The companion (src/actors/companion.js). back/side: its slot behind and beside the apprentice (m); catchUp: speed per metre behind; teleport: snaps over beyond this distance; settle: stops within this; maxWade: water depth it will not stand in; bigFrom: a companion longer than this (m, at its in-game scale) walks ALONGSIDE instead of behind - a full-size final form trailing behind stood between him and the follow camera (FINALS-PLAN F5; Arnav chose full-size followers). clips: as the wild clips block.",
+    "back": 1.7,
+    "side": 0.9,
+    "catchUp": 2.6,
+    "maxSpeed": 8.5,
+    "teleport": 24,
+    "settle": 0.45,
+    "maxWade": 0.12,
+    "bigFrom": 0.9,
+    "clips": {
+      "runFrom": 3.4,
+      "runDiv": 5,
+      "runMin": 0.7,
+      "walkFrom": 0.2,
+      "walkDiv": 1.4,
+      "walkMin": 0.6
+    }
   }
 }
