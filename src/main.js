@@ -133,6 +133,20 @@ async function boot() {
   const lineup = new Lineup({ scene: gfx.scene, field, fly, ui: document.getElementById('ui') });
   const companion = new Companion({ scene: gfx.scene, field, player, physics, speciesId: party[0]?.speciesId ?? null });
   const wild = new WildSpawner({ scene: gfx.scene, field, sky, physics });
+  // UPGRADE-PLAN step 4 prototype: Recast paths for wild creatures and the companion, only with ?nav
+  // (loaded on demand, so the default game never fetches the recast wasm). Built in a worker while
+  // the boot carries on; until it arrives everything steers straight, as without it.
+  if (new URLSearchParams(location.search).has('nav')) {
+    const navStart = performance.now();
+    import('./world/nav.js').then((m) => m.buildNav(field, physics)).then((nav) => {
+      if (!nav) return;
+      timings.nav = Math.round(performance.now() - navStart);
+      companion.nav = nav;
+      wild.nav = nav;
+      for (const c of wild.creatures) c.nav = nav;
+      game.nav = nav;
+    });
+  }
   const sfx = new Sfx();
   const sound = new Soundscape(sfx);
   // A wild creature that notices the apprentice calls out, louder the closer it is.
@@ -140,7 +154,7 @@ async function boot() {
   const modes = new Modes();
 
   const game = {
-    gfx, field, physics, sky, input, fly, timings, THREE, terrainDetail, forest, grass, trample, wayside, life, landmarks, sound, river, player, village, lineup, companion, wild,
+    gfx, field, physics, sky, input, fly, timings, THREE, terrainDetail, forest, grass, trample, wayside, life, landmarks, sound, river, player, village, lineup, companion, wild, nav: null,
     sfx, modes, roster, party, storage, spawn: hearthvale.spawn, flying: false, quality, placed,
     inventory: save?.inventory ?? { sealCards: progression.startingSealCards },
     seen: new Set(save?.seen ?? []), caught: new Set(save?.caught ?? []), flags: save?.flags ?? {},

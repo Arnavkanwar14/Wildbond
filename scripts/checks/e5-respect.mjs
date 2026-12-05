@@ -2,6 +2,7 @@
 // inside a building footprint. Runs once with the wall test off (baseline) and once on.
 export default async function (page) {
   await page.waitFor('window.wildbond && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 300000);
+  await page.waitFor('!location.search.includes("nav") || window.wildbond.nav', 60000);   // ?nav: the mesh arrives from its worker
   return page.eval(`(async () => { const g = window.wildbond; if (g.prologue.active) g.prologue.choose(2); g.loop.stop(); g.physics.step(1 / 60);
     const V = g.THREE.Vector3; g.player.placeAt(new V(150, g.field.heightAt(150, 110), 110), 0);
     const fp = g.village.footprints;

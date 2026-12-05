@@ -1,6 +1,6 @@
 # Upgrade plan: outside libraries + skill-playbook audit (2026-12-05)
 
-**Status 2026-12-05:** steps 1 (fix pass), 2 (pause in fights), 3 (actor interpolation) and 5 (meshoptimizer: forged models 168 -> 61 MB on disk, 670 -> 168 MB GPU textures) are built and verified - see CLAUDE.md. Arnav approved steps 4-5 on condition they improve the game. Step 4 (Recast) is being prototyped; step 6 is open.
+**Status 2026-12-05:** steps 1 (fix pass), 2 (pause in fights), 3 (actor interpolation) and 5 (meshoptimizer: forged models 168 -> 61 MB on disk, 670 -> 168 MB GPU textures) are built and verified - see CLAUDE.md. Arnav approved steps 4-5 on condition they improve the game. Step 4 (Recast) is built behind ?nav and measured better (see CLAUDE.md); it becomes the default only after Arnav plays it. Step 6 is open.
 
 Arnav asked to check nine GitHub projects (Jolt Physics, Terrain3D, Effekseer, Recast navigation,
 FastNoise2, meshoptimizer, ozz-animation, Material Maker, voxel tools) for use in Wildbond, take

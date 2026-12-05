@@ -33,9 +33,11 @@ function angleDelta(from, to) {
 }
 
 export class WildCreature {
-  constructor({ scene, field, physics = null, speciesId, designId, temperament, level, position, home }) {
+  constructor({ scene, field, physics = null, nav = null, speciesId, designId, temperament, level, position, home }) {
     this.field = field;
     this.physics = physics;
+    this.nav = nav;              // Recast paths (?nav prototype, src/world/nav.js); null = steer straight
+    this.navMemo = {};
     this.speciesId = speciesId;      // who it is in the game's roster
     this.designId = designId;        // which built design renders it (a placeholder until the real one exists)
     this.temperament = temperament;
@@ -300,8 +302,12 @@ export class WildCreature {
 
     // Steering: toward a goal or directly away from a threat, turning at a fixed rate.
     let heading = null;
+    let pathLeft = null;
     if (goal) {
-      tmp.subVectors(goal, this.position).setY(0);
+      // With a nav mesh, steer at the next corner of a path round walls (the goal itself if none).
+      const aim = this.nav && want > 0 ? this.nav.steer(this.navMemo, this.position, goal, dt) : goal;
+      if (aim !== goal) pathLeft = this.navMemo.left;
+      tmp.subVectors(aim, this.position).setY(0);
       if (tmp.lengthSq() > 0.01) heading = Math.atan2(tmp.x, tmp.z);
     } else if (away) {
       tmp.subVectors(this.position, away).setY(0);
@@ -313,8 +319,9 @@ export class WildCreature {
     this.speed += (want - this.speed) * Math.min(1, dt * 5);
 
     // Stuck guard: no progress toward the goal (or away from the threat) for a while.
-    const moving = want > 0 && heading !== null && this.state !== 'dart';
-    const metric = !moving ? null : goal ? tmp.subVectors(goal, this.position).setY(0).length()
+    // (A nav path counts even when it ends short of the goal and the creature stands at its end.)
+    const moving = want > 0 && (heading !== null || pathLeft !== null) && this.state !== 'dart';
+    const metric = !moving ? null : pathLeft !== null ? pathLeft : goal ? tmp.subVectors(goal, this.position).setY(0).length()
       : -tmp.subVectors(this.position, away).setY(0).length();
     if (this.stuck(dt, metric)) {
       this.stuckCount = (this.stuckCount ?? 0) + 1;
@@ -376,6 +383,7 @@ export class WildCreature {
 export class WildSpawner {
   constructor({ scene, field, sky, physics = null }) {
     this.physics = physics;
+    this.nav = null;   // set by main.js with ?nav
     this.scene = scene;
     this.field = field;
     this.sky = sky;
@@ -474,7 +482,7 @@ export class WildSpawner {
       if (entry.nearWater && this.field.splatAt(x, z).sand < 0.05 && this.field.splatAt(x, z).grass < 0.6) continue;
 
       const probe = new WildCreature({
-        scene: this.scene, field: this.field, physics: this.physics,
+        scene: this.scene, field: this.field, physics: this.physics, nav: this.nav,
         speciesId: entry.species, designId: this.design(entry.species), temperament: entry.temperament,
         level: entry.levels[0] + Math.floor(this.rng() * (entry.levels[1] - entry.levels[0] + 1)),
         position: new THREE.Vector3(x, 0, z), home: new THREE.Vector3(x, 0, z),
@@ -491,7 +499,7 @@ export class WildSpawner {
   /** Places one creature directly: scripted encounters and checks. */
   spawnAt(speciesId, level, position, temperament = 'docile') {
     const creature = new WildCreature({
-      scene: this.scene, field: this.field, physics: this.physics, speciesId, designId: this.design(speciesId), temperament, level,
+      scene: this.scene, field: this.field, physics: this.physics, nav: this.nav, speciesId, designId: this.design(speciesId), temperament, level,
       position: position.clone(), home: position.clone(),
     });
     creature.zoneId = this.field.zoneAt(position.x, position.z)?.id ?? null;

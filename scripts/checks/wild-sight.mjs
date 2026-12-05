@@ -8,6 +8,7 @@
 // Programs (shader pipelines) must not change.
 export default async function (page) {
   await page.waitFor('window.wildbond && window.wildbond.timings && window.wildbond.timings.warm !== undefined', 300000);
+  await page.waitFor('!location.search.includes("nav") || window.wildbond.nav', 60000);   // ?nav: the mesh arrives from its worker
   return page.eval(`(async () => { const g = window.wildbond; if (g.prologue.active) g.prologue.choose(2);
     const prog = () => { const p = g.gfx.renderer._pipelines.programs; return { vertex: p.vertex.size, fragment: p.fragment.size }; };
     const before = prog();
