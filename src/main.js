@@ -377,10 +377,18 @@ async function boot() {
     },
     exit() { prompt.hidden = true; errands.updateMarks(false); },
   });
+  // Pause in a fight (UPGRADE-PLAN P1): while the pause screens are up, the fight's update is not
+  // called at all, so its clock, waits, hit-stop and vfx all stand still. A turn battle pauses only
+  // between timing rings (a ring is timed on the wall clock); Esc during a ring opens the menu as the
+  // ring ends. In the party picker Esc means Back, not pause.
+  let pauseWanted = false;
   modes.register('battle', {
-    enter: (payload) => battle.enter(payload),
-    exit: () => battle.exit(),
+    enter: (payload) => { pauseWanted = false; return battle.enter(payload); },
+    exit: () => { pauseWanted = false; battle.exit(); },
     update(dt) {
+      if (screens.handleInput(input)) return;
+      if (input.pressed('menu') && !battle.ui.partyResolve) pauseWanted = true;
+      if (pauseWanted && !battle.ring && !battle.ui.partyResolve) { pauseWanted = false; screens.pause(); return; }
       player.update(dt);
       battle.update(dt);
     },
@@ -424,7 +432,13 @@ async function boot() {
   modes.register('live', {
     enter: (payload) => live.enter(payload),
     exit: () => live.exit(),
-    update: (dt) => live.update(dt),
+    update(dt) {
+      // The live fight pauses at once: its clock is the fight's own (live.js), and press times are
+      // read on it only for presses made after the pause closes.
+      if (screens.handleInput(input)) return;
+      if (input.pressed('menu')) { screens.pause(); return; }
+      live.update(dt);
+    },
     render(alpha, frameDt) { player.render(alpha, frameDt, sky.isNight); },
   });
   // B cycles live.json spawnCycle (one foe per archetype); a check passes species + temperament itself.

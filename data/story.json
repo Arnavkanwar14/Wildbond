@@ -64,6 +64,7 @@
     "settings": "Settings",
     "paused": "Paused",
     "pauseHint": "Esc to resume",
+    "pauseHintFight": "The fight waits for you · Esc to resume",
     "resume": "Resume",
     "journal": "Journal",
     "map": "Map",

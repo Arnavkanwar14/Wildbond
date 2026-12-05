@@ -89,10 +89,12 @@ export class Screens {
   get active() { return this.mode !== null; }
 
   show(mode) {
+    // Closing gives back the pointer lock the game had before (a turn battle keeps the mouse free).
+    if (mode && !this.mode) this.lockBefore = this.game.input.pointerLock;
     this.mode = mode;
     this.el.hidden = !mode;
     this.el.dataset.mode = mode ?? '';
-    this.game.input.pointerLock = !mode;
+    this.game.input.pointerLock = mode ? false : (this.lockBefore ?? true);
     if (mode) { document.exitPointerLock?.(); this.hideBanner(); }
   }
 
@@ -200,18 +202,24 @@ export class Screens {
 
   // --- pause / settings ----------------------------------------------------------------------
 
+  /**
+   * The pause menu. In a battle or the live fight (game.modes.name) the fight stands still behind it
+   * (main.js stops calling the mode's update), and it offers only what cannot break the fight:
+   * no journal, no save and no save-and-quit mid-fight (save-systems playbook: safe boundaries).
+   */
   pause() {
+    const fight = ['battle', 'live'].includes(this.game.modes?.name);
     this.show('pause');
     this.heading.textContent = T.paused;
-    this.hint.textContent = T.pauseHint;
+    this.hint.textContent = fight ? T.pauseHintFight : T.pauseHint;
     this.settingsEl.hidden = true;
     this.menu.set([
       { id: 'resume', label: T.resume },
-      { id: 'journal', label: T.journal, hidden: !this.game.party.length },
+      { id: 'journal', label: T.journal, hidden: fight || !this.game.party.length },
       { id: 'map', label: T.map },
       { id: 'settings', label: T.settings },
-      { id: 'save', label: T.save, hidden: !this.game.party.length },
-      { id: 'quit', label: T.toTitle },
+      { id: 'save', label: T.save, hidden: fight || !this.game.party.length },
+      { id: 'quit', label: T.toTitle, hidden: fight },
     ]);
   }
 
