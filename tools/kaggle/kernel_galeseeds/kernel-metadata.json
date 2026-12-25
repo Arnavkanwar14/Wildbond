@@ -1,0 +1,1 @@
+{"id": "arnavkanwar/wildbond-galeseeds", "title": "wildbond-galeseeds", "code_file": "forge_galeseeds.ipynb", "language": "python", "kernel_type": "notebook", "is_private": true, "enable_gpu": true, "enable_internet": true, "machine_shape": "NvidiaTeslaT4", "dataset_sources": ["arnavkanwar/wildbond-forge-kit"], "competition_sources": [], "kernel_sources": []}

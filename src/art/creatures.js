@@ -171,6 +171,11 @@ function quadruped(spec) {
   const paw = S.paw * (P.bigPaws || 1);
   const carry = S.carriage || 0;
   const tailSet = S.tailSet || 0;
+  // FINALS-PLAN (Zenithowl flies, Arnav 2026-10-23): `size.hover` lifts the whole body that far
+  // off the ground with the legs tucked and trailing; `parts.wings` (span, m) adds wing bones on
+  // the shoulders that beat in `secondary`, faster with speed. Both default to off.
+  const hover = S.hover || 0;
+  const span = P.wings || 0;
   // How a body moves at its size: a stately giant takes slow long strides with a steady head, a
   // prowler keeps low and short, a light runner quick and springy. Default is the baby gait.
   const G = { default: { walk: 1, stride: 1, bob: 1, idle: 1 }, stately: { walk: 1.4, stride: 1.15, bob: 0.4, idle: 1.5 },
@@ -178,7 +183,7 @@ function quadruped(spec) {
 
   const specs = [
     { name: 'root', parent: null, offset: [0, 0, 0], tail: [0, 0.05, 0] },
-    { name: 'hips', parent: 'root', offset: [0, H, -halfL * 0.55] },
+    { name: 'hips', parent: 'root', offset: [0, H + hover, -halfL * 0.55] },
     { name: 'spine', parent: 'hips', offset: [0, 0.02, halfL * 0.55] },
     { name: 'chest', parent: 'spine', offset: [0, 0.03, halfL * 0.6] },
     // FINALS-PLAN F2: `carriage` raises the head (+, a proud stance) or drops it forward (-, a
@@ -199,6 +204,14 @@ function quadruped(spec) {
     specs.push({ name: `thigh${side}`, parent: 'hips', offset: [s * legX, -S.girth * 0.2, 0] });
     specs.push({ name: `hock${side}`, parent: `thigh${side}`, offset: [0, -(H - S.girth * 0.2) * 0.52, -0.03] });
     specs.push({ name: `foot${side}`, parent: `hock${side}`, offset: [0, -(H - S.girth * 0.2) * 0.48 + paw * 0.5, 0.03], tail: [0, -paw * 0.3, paw * 0.9] });
+  }
+  if (span) {
+    for (const side of ['L', 'R']) {
+      const s = side === 'L' ? 1 : -1;
+      specs.push({ name: `wing${side}0`, parent: 'chest', offset: [s * S.girth * 0.45, S.girth * 0.6, -S.girth * 0.1] });
+      specs.push({ name: `wing${side}1`, parent: `wing${side}0`, offset: [s * span * 0.45, span * 0.05, -span * 0.15] });
+      specs.push({ name: `wing${side}2`, parent: `wing${side}1`, offset: [s * span * 0.45, -span * 0.02, -span * 0.2], tail: [s * span * 0.2, 0, -span * 0.2] });
+    }
   }
   if (P.chain) {
     // The broken end of the collar, where the dangling chain hangs from (it swings on this bone).
@@ -517,6 +530,19 @@ function quadruped(spec) {
     }
   }
 
+  if (span) {
+    // Wind-ribbon wings: a fan of long streamers from the shoulder out along the wing bones.
+    for (const side of ['L', 'R']) {
+      const b0 = W(`wing${side}0`), b1 = W(`wing${side}1`), b2 = W(`wing${side}2`);
+      for (let r = 0; r < 4; r += 1) {
+        const drop = V(0, -r * span * 0.05, -r * span * 0.12);
+        const pts = [b0, b1.clone().add(drop.clone().multiplyScalar(0.6)), b2.clone().add(drop)];
+        add('body', paint(tube(pts, [S.girth * 0.12, S.girth * 0.08, 0.004], { radial: 6, samples: 12, flatten: 0.3 }), spec.colors),
+          [`wing${side}0`, `wing${side}1`, `wing${side}2`], 4);
+      }
+    }
+  }
+
   const mats = creatureMaterials(spec);
   const { group } = assemble(rig, pieces, mats);
 
@@ -535,16 +561,25 @@ function quadruped(spec) {
       ];
     }),
   ];
+  // Flying: forelegs swept back and folded, hind legs trailing, with a slow paddle.
+  const tuck = (d, amp) => ['L', 'R'].flatMap((side, k) => [
+    rot(`shoulder${side}`, [0, 0.5, 1].map((q) => [q * d, [0.6 + Math.sin((q + k * 0.5) * Math.PI * 2) * amp, 0, 0]])),
+    rot(`fore${side}`, [[0, [0.55, 0, 0]], [d, [0.55, 0, 0]]]),
+    rot(`thigh${side}`, [0, 0.5, 1].map((q) => [q * d, [0.95 + Math.sin((q + k * 0.5 + 0.25) * Math.PI * 2) * amp, 0, 0]])),
+    rot(`hock${side}`, [[0, [0.35, 0, 0]], [d, [0.35, 0, 0]]]),
+  ]);
+  const stride = (d, amp, pairs) => (hover ? tuck(d, amp * 0.3) : legs(d, amp, pairs));
   const clips = [
     clip('idle', 3.2 * G.idle, [
+      ...(hover ? tuck(3.2 * G.idle, 0.06) : []),
       rot('chest', [[0, [0, 0, 0]], [1.6 * G.idle, [-0.03, 0, 0]], [3.2 * G.idle, [0, 0, 0]]]),
       rot('head', [[0, [0.05, 0.25, 0]], [1.2 * G.idle, [-0.05, -0.2, 0.05]], [2.4 * G.idle, [0.1, 0.05, -0.04]], [3.2 * G.idle, [0.05, 0.25, 0]]]),
-      pos('hips', [[0, [0, H, -halfL * 0.55]], [1.6 * G.idle, [0, H - 0.008, -halfL * 0.55]], [3.2 * G.idle, [0, H, -halfL * 0.55]]]),
+      pos('hips', [[0, [0, H + hover, -halfL * 0.55]], [1.6 * G.idle, [0, H + hover - 0.008 - hover * 0.08, -halfL * 0.55]], [3.2 * G.idle, [0, H + hover, -halfL * 0.55]]]),
     ]),
-    clip('walk', 0.9 * G.walk, [...legs(0.9 * G.walk, 0.45 * G.stride, 'diagonal'),
+    clip('walk', 0.9 * G.walk, [...stride(0.9 * G.walk, 0.45 * G.stride, 'diagonal'),
       rot('head', [[0, [0.05 * G.bob, 0, 0]], [0.45 * G.walk, [-0.05 * G.bob, 0, 0]], [0.9 * G.walk, [0.05 * G.bob, 0, 0]]])]),
     clip('run', 0.5, [
-      ...legs(0.5, 0.75, 'bound'),
+      ...stride(0.5, 0.75, 'bound'),
       rot('spine', [[0, [0.12, 0, 0]], [0.25, [-0.12, 0, 0]], [0.5, [0.12, 0, 0]]]),
       pos('root', [[0, [0, 0, 0]], [0.25, [0, 0.06, 0]], [0.5, [0, 0, 0]]]),
     ]),
@@ -568,6 +603,7 @@ function quadruped(spec) {
   const tail = [rig.bones.get('tail0'), rig.bones.get('tail1')];
   const trunk = P.trunk ? [0, 1, 2].map((i) => rig.bones.get(`trunk${i}`)) : [];
   const chainBone = P.chain ? rig.bones.get('chain') : null;
+  const wings = span ? ['L', 'R'].map((sd) => [0, 1, 2].map((i) => rig.bones.get(`wing${sd}${i}`))) : [];
   return {
     group, clips, bones: rig.bones, mats, wingBones: wings,
     height: H + S.girth + S.neck + S.headSize * 2,
@@ -580,6 +616,15 @@ function quadruped(spec) {
       trunk.forEach((b, i) => { b.rotation.set(Math.sin(time * 1.1 + i * 0.7) * 0.18, Math.sin(time * 0.9 + i) * 0.14, 0); });
       // The chain swings like a pendulum, further when running.
       chainBone?.rotation.set(Math.sin(time * 2.4) * (0.18 + speed * 0.06) - speed * 0.12, 0, Math.sin(time * 1.7 + 1) * 0.16);
+      // Wing beats: a slow, wide stroke hovering, quicker in flight; the outer joints follow
+      // through a beat behind, so the ribbons ripple instead of flapping as boards.
+      wings.forEach((w, k) => {
+        const sd = k ? -1 : 1;
+        const rate = 3.2 + speed * 0.9;
+        w.forEach((b, i) => {
+          b.rotation.set(-speed * 0.04 * i, 0, sd * ((i ? 0.12 : 0.25) + Math.sin(time * rate - i * 0.9) * (i ? 0.35 : 0.5)));
+        });
+      });
     },
   };
 }

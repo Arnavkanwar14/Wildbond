@@ -9,7 +9,8 @@
 // arch (the up-and-down wave along the body, m), coil (S-curve sideways, as a fraction of
 // length), headSize, eyeSize, leg (leg length).
 // spec.parts: antlers (length), whiskers (length), flameMane (flames along the spine), backFins,
-// tailFlame (size), pearl (radius).
+// tailFlame (size), pearl (radius). A Blender-built body carries its own whiskers and claws, and
+// procedural accents keep drawing over a model, so `whiskers: 0` and `claws: false` turn them off.
 import * as THREE from 'three/webgpu';
 import {
   V, ellipsoid, solid, paint, addEyes, addFlame, emptyPieces, adder, creatureMaterials,
@@ -101,7 +102,7 @@ export function dragon(spec) {
   }
 
   // Whiskers: long, out and down, then trailing back along the body.
-  for (const side of ['L', 'R']) {
+  for (const side of P.whiskers === 0 ? [] : ['L', 'R']) {
     const s = side === 'L' ? 1 : -1;
     const base = headPos.clone().add(V(s * headSize * 0.45, -headSize * 0.35, headSize * 1.15));
     const len = P.whiskers || 0.4;
@@ -115,7 +116,7 @@ export function dragon(spec) {
       const top = W(`${name}${side}`);
       const paw = W(`${name}Paw${side}`);
       add('body', paint(tube([top, top.clone().lerp(paw, 0.5).add(V(0, 0, leg * 0.12)), paw], [girth * 0.32, girth * 0.24, girth * 0.2], { radial: 10, samples: 10 }), spec.colors), [`${name}${side}`, `${name}Paw${side}`], 4);
-      for (let k = 0; k < 4; k += 1) {
+      for (let k = 0; k < (P.claws === false ? 0 : 4); k += 1) {
         const ang = (k - 1.5) * 0.45;
         const claw = new THREE.ConeGeometry(girth * 0.06, girth * 0.32, 6).rotateX(Math.PI / 2 + 0.5).rotateY(ang);
         claw.translate(paw.x + Math.sin(ang) * girth * 0.15, paw.y - girth * 0.08, paw.z + Math.cos(ang) * girth * 0.2);

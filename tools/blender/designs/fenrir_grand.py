@@ -9,7 +9,9 @@
 #
 # A design module calls make(K) with its knobs and exports what build_creature.py reads:
 #   from fenrir_grand import make;  globals().update(make({'muzzle': 1.3, ...}))
-# Knobs (default 1, hump 0): muzzle, ruff, hump, paw, chest, tail, horns, moon, ears.
+# Knobs (default 1, hump 0): muzzle, ruff, hump, paw, chest, tail, horns, moon, ears, stars;
+# wings (0 = none; ribbons along the skeleton's wing bones) and sun (a medallion at the throat).
+# K['colors'] overrides the palette below (Lunavore's night colours are the default).
 # Blender space: -Y forward, +Z up.
 import math
 from mathutils import Vector as V, noise
@@ -20,7 +22,11 @@ HORN, HORN_TIP, RIBBON, FANG = '#2a2440', '#d8ccff', '#e8e0ff', '#f4efe4'
 
 
 def make(K):
-    k = {'muzzle': 1, 'ruff': 1, 'hump': 0, 'paw': 1, 'chest': 1, 'tail': 1, 'horns': 1, 'moon': 1, 'ears': 1, **K}
+    k = {'muzzle': 1, 'ruff': 1, 'hump': 0, 'paw': 1, 'chest': 1, 'tail': 1, 'horns': 1, 'moon': 1, 'ears': 1,
+         'stars': 1, 'wings': 0, 'sun': 0, **K}
+    C = {'body': BODY, 'back': BACK, 'belly': BELLY, 'paw': PAW, 'nose': NOSE, 'moon': MOON, 'star': STAR,
+         'horn': HORN, 'hornTip': HORN_TIP, 'ribbon': RIBBON, 'fang': FANG, 'wing': '#e8f6ff', 'wingTip': '#9fe4ff',
+         'sun': '#ffd25a', 'sunGlow': '#ffb020', **K.get('colors', {})}
 
     def b(ctx, n):
         return V(ctx['bone'](n))
@@ -35,7 +41,9 @@ def make(K):
         return e, (ctx['eyes'][1] - ctx['eyes'][-1]).length / 0.92
 
     def ground(p, g, ahead, h=0.0):
-        return V((p.x, p.y - g * ahead, 0.05 + h))
+        # Under the paw bone: 5 cm up for a standing creature (identical to the old fixed 0.05),
+        # and up in the air with the paw for a hovering one - a fixed height gave a flyer stilts.
+        return V((p.x, p.y - g * ahead, max(0.05, p.z - 0.075) + h))
 
     def skull(ctx):
         e, hs = head(ctx)
@@ -109,6 +117,9 @@ def make(K):
             out.append(('brow', tuple(ctx['eyes'][s] + V((-0.01 * s, hs * 0.16, hs * 0.22))), (hs * 0.25, hs * 0.24, hs * 0.14)))
             ke = k['ears']
             out.append(('peakEar', (s * hs * 0.46, sk.y + hs * 0.1, sk.z + hs * 0.6 + hs * 0.2 * (ke - 1)), (hs * 0.22 * ke, hs * 0.76 * ke, (0.25, -s * 0.4, 0))))
+        if k['sun']:
+            c, gg = sun_at(ctx)
+            out.append(('sun', tuple(c), (gg * 0.28, gg * 0.08, gg * 0.28)))
         for side in ('L', 'R'):
             for foot, big in ((b(ctx, 'paw' + side), 1.0), (b(ctx, 'foot' + side), 0.92)):
                 # A domed paw with four toes in front.
@@ -117,6 +128,10 @@ def make(K):
                 for t in (-1.5, -0.5, 0.5, 1.5):
                     out.append(('toe', tuple(c + V((t * g * 0.1 * k['paw'], -g * 0.22 * k['paw'], -g * 0.06))), (g * 0.07 * k['paw'], g * 0.085 * k['paw'], g * 0.075)))
         return out
+
+    def sun_at(ctx):
+        g = girth(ctx)
+        return b(ctx, 'neck').lerp(b(ctx, 'chest'), 0.5) + V((0, -g * 0.85, -g * 0.1)), g
 
     def brushes(ctx):
         e, hs = head(ctx)
@@ -146,14 +161,14 @@ def make(K):
                 out_dir = V((math.sin(a) * 0.7, 0.75, math.cos(a) * 0.55)).normalized()
                 ln = g * (0.5 - row * 0.08) * kr * (1 - abs(a) * 0.12)
                 pts = [root, root + out_dir * ln * 0.55 + V((0, 0, ln * 0.06)), root + out_dir * ln + V((0, ln * 0.2, -ln * 0.12))]
-                out.append({'pts': [tuple(p) for p in pts], 'radii': [g * 0.17, g * 0.15, 0.006], 'root': BODY, 'tip': BELLY, 'glow': 0.0})
+                out.append({'pts': [tuple(p) for p in pts], 'radii': [g * 0.17, g * 0.15, 0.006], 'root': C['body'], 'tip': C['belly'], 'glow': 0.0})
         if k['moon']:
             # A glowing crescent, thick in the middle and sharp at both horns, opening toward the
             # jaws. A black disc in a glowing ring read as a black hole, not a moon.
             c, r = moon(ctx)
             arc = [c + V((math.cos(a) * r, 0.0, math.sin(a) * r)) for a in [math.radians(40 + j * 280 / 16) for j in range(17)]]
             radii = [r * 0.22 * math.sin(math.pi * j / 16) + 0.004 for j in range(17)]
-            out.append({'pts': [tuple(p) for p in arc], 'radii': radii, 'root': MOON, 'tip': MOON, 'glow': 1.0})
+            out.append({'pts': [tuple(p) for p in arc], 'radii': radii, 'root': C['moon'], 'tip': C['moon'], 'glow': 1.0})
         if k['horns']:
             # Crescent horns: up and back from the brow, curling forward at the tip.
             hr = hs * k['horns']
@@ -161,33 +176,57 @@ def make(K):
                 root = e + V((hs * 0.32 * s, hs * 0.7, hs * 0.48))
                 pts = [root, root + V((hr * 0.15 * s, hr * 0.3, hr * 0.45)), root + V((hr * 0.3 * s, hr * 0.75, hr * 0.75)),
                        root + V((hr * 0.38 * s, hr * 1.2, hr * 0.75)), root + V((hr * 0.38 * s, hr * 1.42, hr * 0.45))]
-                out.append({'pts': [tuple(p) for p in pts], 'radii': [hs * 0.15, hs * 0.13, hs * 0.11, hs * 0.07, 0.005], 'root': HORN, 'tip': HORN_TIP, 'glow': 0.5})
+                out.append({'pts': [tuple(p) for p in pts], 'radii': [hs * 0.15, hs * 0.13, hs * 0.11, hs * 0.07, 0.005], 'root': C['horn'], 'tip': C['hornTip'], 'glow': 0.5})
         for s in (1, -1):
             f = e + V((hs * 0.17 * s, -hs * 0.78 * k['muzzle'], -hs * 0.56))
-            out.append({'pts': [tuple(f), tuple(f + V((0, -0.005, -hs * 0.12))), tuple(f + V((0, 0, -hs * 0.22)))], 'radii': [hs * 0.055, hs * 0.04, 0.002], 'root': FANG, 'tip': FANG, 'glow': 0.0})
+            out.append({'pts': [tuple(f), tuple(f + V((0, -0.005, -hs * 0.12))), tuple(f + V((0, 0, -hs * 0.22)))], 'radii': [hs * 0.055, hs * 0.04, 0.002], 'root': C['fang'], 'tip': C['fang'], 'glow': 0.0})
+        if k['wings']:
+            # Wind-ribbon wings: a fan of long streamers along the wing bones, white at the shoulder
+            # and sky-blue at the tips, each one trailing lower and further back than the last.
+            for side in ('L', 'R'):
+                w0, w1, w2 = (b(ctx, f'wing{side}{i}') for i in range(3))
+                for r_ in range(7):
+                    drop = V((0, r_ * g * 0.28, -r_ * g * 0.12))
+                    tipx = (w2 - w1) * (1.0 + 0.15 * r_)
+                    pts = [w0 + V((0, r_ * g * 0.05, 0)), w1 + drop * 0.6, w2 + drop, w2 + tipx * 0.6 + drop * 1.3]
+                    out.append({'pts': [tuple(p) for p in pts], 'radii': [g * 0.11, g * 0.1, g * 0.07, 0.004],
+                                'root': C['wing'], 'tip': C['wingTip'], 'glow': 0.35})
+        if k['sun']:
+            # Sun rays round the medallion at the throat - Skoll has caught the sun.
+            c = b(ctx, 'neck').lerp(b(ctx, 'chest'), 0.5) + V((0, -g * 0.85, -g * 0.1))
+            for j in range(10):
+                a = j / 10 * math.tau
+                d = V((math.cos(a), -0.25, math.sin(a))).normalized()
+                out.append({'pts': [tuple(c + d * g * 0.28), tuple(c + d * g * 0.5)], 'radii': [g * 0.05, 0.003],
+                            'root': C['sun'], 'tip': C['sun'], 'glow': 1.0})
         # Gleipnir, the snapped silk ribbon: a loop round the neck with its torn end streaming back.
         # It sits just in front of the fur collar and is thick enough to read - hidden under the
         # ruff it was lost, and it is the line's carried trait.
         c, r = nk + V((0, -g * 0.22, -g * 0.05)), g * 0.7
         loop = [c + V((math.cos(a) * r, math.sin(a) * 0.05, math.sin(a) * r * 0.95)) for a in [j / 14 * math.tau * 0.92 for j in range(14)]]
-        out.append({'pts': [tuple(p) for p in loop], 'radii': [g * 0.1] * 14, 'root': RIBBON, 'tip': RIBBON, 'glow': 1.0})
+        out.append({'pts': [tuple(p) for p in loop], 'radii': [g * 0.1] * 14, 'root': C['ribbon'], 'tip': C['ribbon'], 'glow': 1.0})
         end = loop[-1]
         tail = [end + V((0.02 * math.sin(t * 6), g * 1.1 * t, -g * 0.3 * t)) for t in (0, 0.25, 0.5, 0.75, 1.0)]
-        out.append({'pts': [tuple(p) for p in tail], 'radii': [g * 0.09, g * 0.09, g * 0.075, g * 0.05, 0.004], 'root': RIBBON, 'tip': RIBBON, 'glow': 1.0})
+        out.append({'pts': [tuple(p) for p in tail], 'radii': [g * 0.09, g * 0.09, g * 0.075, g * 0.05, 0.004], 'root': C['ribbon'], 'tip': C['ribbon'], 'glow': 1.0})
         return out
 
     def paint(ctx, p, n):
         e, hs = head(ctx)
+        if k['sun']:
+            c, gg = sun_at(ctx)
+            if (p - c).length < gg * 0.33:
+                return (C['sun'], C['sunGlow'])
         if (p - (e + V((0, -hs * 0.97 * k['muzzle'], -hs * 0.33)))).length < hs * 0.17:
-            return NOSE
-        if p.z < 0.1:
-            return PAW
+            return C['nose']
+        sole = min(max(0.05, b(ctx, n_).z - 0.075) for n_ in ('pawL', 'pawR', 'footL', 'footR'))
+        if p.z < sole + 0.05:
+            return C['paw']
         if n.z < -0.45:
-            return BELLY
+            return C['belly']
         # The starfield coat: rare small bright points, on the back and flanks.
-        if n.z > -0.1 and noise.noise(p * 70) > 0.7:
-            return (STAR, STAR)
-        return BACK if n.z > 0.55 else BODY
+        if k['stars'] and n.z > -0.1 and noise.noise(p * 70) > 0.7:
+            return (C['star'], C['star'])
+        return C['back'] if n.z > 0.55 else C['body']
 
     return {'graph': graph, 'lofts': lofts, 'blobs': blobs, 'brushes': brushes, 'fronds': fronds, 'paint': paint,
             'VOXEL': 0.009, 'SMOOTH': 30}

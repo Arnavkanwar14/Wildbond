@@ -13,7 +13,10 @@ from mathutils import Vector as V, noise
 
 
 def make(K):
-    k = {'girth': 1, 'muzzle': 1, 'mane': 1, 'antlers': 1, 'whiskers': 1, 'glow': 1.0, **K}
+    # ridge: 'flame' (a dorsal ridge of fire) or 'plates' (armour plates, Scaldrin's shell grown
+    # up); beard: steam tongues under the jaw; cloud: a rain cloud riding above the back.
+    k = {'girth': 1, 'muzzle': 1, 'mane': 1, 'antlers': 1, 'whiskers': 1, 'glow': 1.0,
+         'ridge': 'flame', 'beard': 0, 'cloud': 0, **K}
     C = k['colors']
 
     def b(ctx, n):
@@ -76,6 +79,19 @@ def make(K):
             out.append(('peakEar', (s * hs * 0.62, e.y + hs * 0.75, e.z + hs * 0.15), (hs * 0.13, hs * 0.42, (-1.0, -s * 1.0, 0))))
         pearl = b(ctx, 'pearl')
         out.append(('pearl', tuple(pearl), (hs * 0.24, hs * 0.24, hs * 0.24)))
+        s_ = spine(ctx)
+        if k['ridge'] == 'plates':
+            # Armour plates down the spine, overlapping like the shell they grew from.
+            for i in range(2, len(s_) - 1):
+                t = i / (len(s_) - 1)
+                w = width(t)
+                out.append(('plate', tuple(s_[i] + V((0, 0, w * 0.8))), (w * 0.75, w * 0.95, w * 0.42)))
+        if k['cloud']:
+            # The Dragon King's rain cloud, riding above the middle of the back.
+            mid = s_[len(s_) // 2] + V((0, 0, hs * 2.6))
+            for dx, dy, dz, r in ((0, 0, 0, 1.0), (0.9, 0.3, -0.1, 0.75), (-0.9, -0.2, -0.1, 0.8), (0.4, -0.8, 0.15, 0.7),
+                                  (-0.4, 0.8, 0.1, 0.72), (0, 0, 0.45, 0.65)):
+                out.append(('cloud', tuple(mid + V((dx * hs, dy * hs, dz * hs))), (hs * 0.75 * r, hs * 0.7 * r, hs * 0.5 * r)))
         # A padded foot at the end of each leg for the talons to grow from; the leg alone ended
         # in a cut stump.
         g = width(0.7)
@@ -127,7 +143,7 @@ def make(K):
                 out.append(frond(pts, [hs * 0.2, hs * 0.24, hs * 0.18, hs * 0.08, 0.003], C['flameRoot'], C['flameTip'], 1.0))
         for i in range(1, len(s) - 1, 1):
             t = i / (len(s) - 1)
-            if t < 0.2:
+            if t < 0.2 or k['ridge'] != 'flame':
                 continue
             p = s[i]
             up = width(t) * 0.9
@@ -137,6 +153,14 @@ def make(K):
             base = p + V((0, 0, up))
             mid = base + d * ln * 0.5 + V((0, 0, ln * 0.08))
             out.append(frond([base, mid, base + d * ln], [hs * 0.12 * (0.4 + t), hs * 0.1 * (0.4 + t), 0.003], C['flameRoot'], C['flameTip'], 1.0))
+        if k['beard']:
+            # A beard of steam: tongues falling from the chin and streaming back.
+            chin = e + V((0, -hs * 0.25, -hs * 0.72))
+            for sx in (-0.35, -0.12, 0.12, 0.35):
+                d = V((sx * 0.6, 0.55, -0.85)).normalized()
+                ln = hs * 1.4 * k['beard']
+                pts = [chin + V((sx * hs, 0, 0)) + d * ln * u + V((hs * 0.08 * math.sin(u * 5 + sx * 7), 0, 0)) for u in (0, 0.35, 0.7, 1.0)]
+                out.append(frond(pts, [hs * 0.12, hs * 0.13, hs * 0.07, 0.003], C['flameRoot'], C['flameTip'], 0.5))
         # The tail light: a tuft of flame at the tip.
         tip, before = s[0], s[1]
         dirn = (tip - before).normalized()
@@ -160,6 +184,13 @@ def make(K):
         e, hs = head(ctx)
         if (p - b(ctx, 'pearl')).length < hs * 0.27:
             return (C['pearl'], C['pearlGlow'])
+        s_ = spine(ctx)
+        if k['cloud']:
+            mid = s_[len(s_) // 2] + V((0, 0, hs * 2.6))
+            if (p - mid).length < hs * 1.6 and p.z > mid.z - hs * 0.6:
+                return C.get('cloudDk', '#9aa8b8') if n.z < -0.2 else C.get('cloud', '#e8eef4')
+        if k['ridge'] == 'plates' and n.z > 0.5 and any((p - (q + V((0, 0, width(i / (len(s_) - 1)) * 0.8)))).length < width(i / (len(s_) - 1)) * 0.9 for i, q in enumerate(s_) if 2 <= i < len(s_) - 1):
+            return C.get('plate', C['bodyDk'])
         if p.y < e.y - hs * 0.9 * k['muzzle']:
             return C['body']                                         # a clean nose
         # Underside: a gold scute belly in bands across the body.

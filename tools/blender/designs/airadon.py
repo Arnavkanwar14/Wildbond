@@ -1,92 +1,65 @@
-# Airadon, King of the Directions (docs/designs/finals.md): Boulderhide's final form, after
-# Airavata, the white elephant king of the Diggajas. Pale granite hide, four tusks; the mountain
-# range has become one great summit girdled by a ring of cloud, a gold crystal vein glowing in the
-# rock. Same skeleton as Boulderhide, shown 1.25x in game. Blender space: -Y forward, +Z up.
+# Airadon, King of the Directions (docs/designs/finals.md, docs/FINALS-PLAN.md): Boulderhide's
+# final form, after Airavata, the white elephant king of the Diggajas. Tall and monumental on
+# pillar legs banded in bronze (Job 40's Behemoth), pale granite hide, FOUR tusks, and Boulderhide's
+# mountain range grown into one great summit on its back, girdled by a ring of cloud, with a vein
+# of gold crystal glowing in the rock. The forehead gold stays. Built on behemoth_grand.py.
+# The previous version (Boulderhide's skeleton at 1.5x) is in git history.
 import math
 from mathutils import Vector as V, noise
-import elephant_common as E
+from behemoth_grand import make
 
-VOXEL = 0.012
-BODY, BELLY, BACK = '#aaa396', '#d8d1c2', '#7c756a'
-IVORY, GOLD, GOLD_GLOW = '#f6eed8', '#f0c050', '#c08a10'
-STONE, STONE_DK, SNOW, CLOUD, NAIL, INNER = '#5e6474', '#3c4050', '#f8f8f4', '#f4f6fa', '#f2ead4', '#9a8a7a'
-SUMMIT = V((0, 0.02, 1.02))
-CLOUD_Z = 0.98
-graph = E.graph
+STONE, STONE_DK, SNOW, CLOUD, GOLD, GOLD_GLOW = '#5e6474', '#3c4050', '#f8f8f4', '#f4f6fa', '#f0c050', '#c08a10'
 
 
-def blobs(ctx):
-    out = E.head_blobs(ctx) + E.behemoth_blobs(ctx)
-    out += [
-        # One great summit with two shoulders, rock heaped round its feet.
-        ('peakSummit', tuple(SUMMIT + V((0, 0, 0.12))), (0.32, 0.8)),
-        ('peakShoulder', (0.17, 0.24, 0.92), (0.18, 0.3, (0.3, -0.35, 0))),
-        ('peakShoulder', (-0.16, -0.2, 0.92), (0.17, 0.28, (-0.3, 0.3, 0))),
-        ('rock', (0.22, -0.02, 0.84), (0.15, 0.17, 0.1)),
-        ('rock', (-0.22, 0.12, 0.84), (0.15, 0.16, 0.1)),
-        ('rock', (0, 0.36, 0.82), (0.17, 0.13, 0.1)),
-        # A crown of gold on the brow, the mark of the king.
-        ('crest', (0, E.eyes_mid(ctx).y + 0.16, E.eyes_mid(ctx).z + 0.2), (0.07, 0.05, 0.06)),
+def _summit(ctx, H):
+    g = H['girth'](ctx)
+    return H['back'](ctx), g
+
+
+def blobs(ctx, H):
+    top, g = _summit(ctx, H)
+    return [
+        # One great summit with two shoulders, and rock heaped round its feet.
+        ('peakSummit', tuple(top + V((0, 0, g * 0.55))), (g * 0.62, g * 1.6)),
+        ('peakShoulder', tuple(top + V((g * 0.38, g * 0.45, g * 0.25))), (g * 0.38, g * 0.75, (0.3, -0.35, 0))),
+        ('peakShoulder', tuple(top + V((-g * 0.35, -g * 0.42, g * 0.25))), (g * 0.36, g * 0.7, (-0.3, 0.3, 0))),
+        ('rock', tuple(top + V((g * 0.5, -g * 0.1, 0))), (g * 0.32, g * 0.36, g * 0.2)),
+        ('rock', tuple(top + V((-g * 0.48, g * 0.25, 0))), (g * 0.3, g * 0.3, g * 0.2)),
     ]
-    # The cloud ring: soft puffs girdling the summit, part way up.
-    for k in range(9):
-        a = k / 9 * math.tau + 0.3
-        r = 0.27 + 0.03 * math.sin(k * 2.3)
-        out.append(('cloud', (math.cos(a) * r, SUMMIT.y + math.sin(a) * r * 1.15, CLOUD_Z + 0.02 * math.sin(k * 1.7)),
-                    (0.1, 0.1, 0.065)))
+
+
+def fronds(ctx, H):
+    top, g = _summit(ctx, H)
+    c, r = top + V((0, 0, g * 0.85)), g * 0.95
+    out = []
+    # The ring of cloud girdling the summit: three soft overlapping bands, slightly tilted.
+    for q, tilt in ((0, 0.12), (1, -0.08), (2, 0.04)):
+        pts = [c + V((math.cos(a) * r * (1 + 0.04 * q), math.sin(a) * r * (1 + 0.04 * q), math.sin(a * 2 + q) * g * 0.06 + math.cos(a) * tilt * r))
+               for a in [j / 18 * math.tau for j in range(19)]]
+        out.append({'pts': [tuple(p) for p in pts], 'radii': [g * 0.13] * 19, 'root': CLOUD, 'tip': CLOUD, 'glow': 0.15})
     return out
 
 
-def brushes(ctx):
-    return E.head_brushes(ctx)
-
-
-def fronds(ctx):
-    # Four tusks: the great pair, and a shorter pair set above and outside them.
-    out = E.tusks(ctx, IVORY) + E.cedar_tail(ctx, '#5a4a3a', '#4a6a3a')
-    e = E.eyes_mid(ctx)
-    for s in (1, -1):
-        root = V((0.17 * s, e.y + 0.06, e.z - 0.12))
-        pts = [root, root + V((0.06 * s, -0.08, -0.08)), root + V((0.11 * s, -0.17, -0.05)), root + V((0.12 * s, -0.22, 0.04))]
-        out.append({'pts': [tuple(p) for p in pts], 'radii': [0.032, 0.028, 0.02, 0.005], 'root': IVORY, 'tip': IVORY, 'glow': 0.0})
-    return out
-
-
-def displace(ctx, p, n):
-    # Crags on the rock only; the cloud stays soft.
-    if p.z > 0.82 and abs(p.x) < 0.36 and -0.36 < p.y < 0.48 and not _cloud(p):
-        f = noise.noise(p * 11) * 0.6 + noise.noise(p * 25) * 0.4
-        return -abs(f) * 0.034 + 0.012
-    return 0.0
-
-
-def _cloud(p):
-    r = V((p.x - SUMMIT.x, (p.y - SUMMIT.y) / 1.15, 0)).length
-    return abs(p.z - CLOUD_Z) < 0.08 and 0.17 < r < 0.4
-
-
-def paint(ctx, p, n):
-    e = E.eyes_mid(ctx)
-    if E.is_nail(p):
-        return NAIL
-    if E.is_ear_inner(ctx, p, n):
-        return INNER
-    if E.is_bronze(p, n):
-        return (E.BRONZE, '#3a2408') if n.z > -0.2 else E.BRONZE_DK
-    if (p - V((0, e.y + 0.16, e.z + 0.2))).length < 0.085:
-        return (GOLD, GOLD_GLOW)
-    if p.z > 0.8 and abs(p.x) < 0.42 and -0.42 < p.y < 0.5:
-        if _cloud(p):
-            return CLOUD
-        if p.z > 1.42:
+def paint(ctx, p, n, H):
+    top, g = _summit(ctx, H)
+    e, hs = H['head'](ctx)
+    if p.z > top.z - g * 0.15 and abs(p.x) < g * 1.0 and abs(p.y - top.y) < g * 1.0:
+        if p.z > top.z + g * 1.6:
             return SNOW
-        # A vein of gold crystal winding up the summit.
-        a = math.atan2(p.y - SUMMIT.y, p.x - SUMMIT.x)
-        if p.z > 0.9 and abs(math.sin(a * 1.0 + p.z * 9.0)) < 0.09:
+        # A vein of gold crystal winding up the rock.
+        if abs(math.sin((p.z - top.z) * 9 + p.x * 6) - p.y * 2.5 + noise.noise(p * 8) * 0.4) < 0.12:
             return (GOLD, GOLD_GLOW)
         return STONE if n.z > 0.2 else STONE_DK
-    if n.z < -0.35 and p.z < 0.52:
-        return BELLY
-    if n.z > 0.55:
-        return BACK
-    return BODY
+    # The Diggaja's gold teardrop on the forehead, between the eyes and above the trunk.
+    gx, gz = abs(p.x) / (hs * 0.25), (p.z - (e.z + hs * 0.35)) / (hs * 0.35)
+    if p.y < e.y + hs * 0.6 and n.y < -0.3 and gx * gx + gz * gz * (1.6 if gz > 0 else 0.7) < 1:
+        return (GOLD, '#4a3208')
+    return None
+
+
+globals().update(make({
+    'colors': {'body': '#aaa396', 'belly': '#d8d1c2', 'back': '#7c756a', 'ivory': '#f6eed8', 'nail': '#f2ead4',
+               'inner': '#9a8a7a', 'bronze': '#c8923a'},
+    'tusks': 4, 'bands': 1, 'tuskLen': 1.15,
+    'blobs': blobs, 'fronds': fronds, 'paint': paint,
+}))

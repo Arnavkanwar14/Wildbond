@@ -620,18 +620,17 @@
     "salamagnus": {
       "name": "Salamagnus",
       "type": "fire",
-      "plan": "lowbody",
+      "plan": "dragon",
       "skin": "smooth",
       "size": {
-        "length": 1.5,
-        "hip": 0.26,
-        "girth": 0.2,
-        "headSize": 0.26,
-        "eyeSize": 0.72,
-        "leg": 0.42,
-        "legGirth": 0.09,
-        "sprawl": 0.1,
-        "tail": 1.3
+        "length": 2.1,
+        "girth": 0.17,
+        "float": 0.55,
+        "rise": 0.35,
+        "coil": 0.09,
+        "headSize": 0.2,
+        "eyeSize": 0.8,
+        "leg": 0.2
       },
       "colors": {
         "body": "#b8321a",
@@ -644,23 +643,12 @@
         "speckle": "#3a140a"
       },
       "parts": {
-        "coals": 0,
-        "coalSize": 1.2,
-        "paddleTail": true,
+        "antlers": 0,
+        "whiskers": 0,
+        "flameMane": 0,
         "tailFlame": 0,
-        "emberGills": 0,
-        "chestLift": 0.14,
-        "eyeUp": 0.42,
-        "eyeSpread": 0.48,
-        "toes": 3,
-        "headShape": [
-          1.2,
-          0.8,
-          1.3
-        ],
-        "gillFlames": 0,
-        "backFlames": 0,
-        "tailTip": 0.16
+        "pearl": 0,
+        "claws": false
       },
       "eyes": {
         "ring": "#5a1a06",
@@ -680,7 +668,7 @@
       "stage": 3,
       "authoring": {
         "design": "salamagnus",
-        "note": "hand-built: tools/blender/designs/salamagnus.py"
+        "note": "hand-built: tools/blender/designs/salamagnus.py on lung_grand.py (FINALS-PLAN pilot, approved by Arnav 2026-10-24)"
       },
       "faceIdle": {
         "lid": 0.38,
@@ -698,18 +686,18 @@
     "thermarch": {
       "name": "Thermarch",
       "type": "water",
-      "plan": "lowbody",
+      "plan": "dragon",
       "skin": "smooth",
       "size": {
-        "length": 1.5,
-        "hip": 0.26,
-        "girth": 0.2,
-        "headSize": 0.26,
-        "eyeSize": 0.72,
-        "leg": 0.42,
-        "legGirth": 0.09,
-        "sprawl": 0.1,
-        "tail": 1.3
+        "length": 1.85,
+        "girth": 0.21,
+        "float": 0.62,
+        "rise": 0.5,
+        "coil": 0.14,
+        "arch": 0.2,
+        "headSize": 0.22,
+        "eyeSize": 0.8,
+        "leg": 0.22
       },
       "colors": {
         "body": "#23707e",
@@ -722,23 +710,12 @@
         "speckle": "#0e2c40"
       },
       "parts": {
-        "coals": 0,
-        "coalSize": 1.3,
-        "paddleTail": true,
+        "antlers": 0,
+        "whiskers": 0,
+        "flameMane": 0,
         "tailFlame": 0,
-        "emberGills": 0,
-        "chestLift": 0.14,
-        "eyeUp": 0.4,
-        "toes": 3,
-        "speckles": 12,
-        "headShape": [
-          1.2,
-          0.8,
-          1.3
-        ],
-        "gillFlames": 0,
-        "backFlames": 0,
-        "tailTip": 0.16
+        "pearl": 0,
+        "claws": false
       },
       "eyes": {
         "ring": "#0f3a44",
@@ -758,7 +735,7 @@
       "stage": 3,
       "authoring": {
         "design": "thermarch",
-        "note": "hand-built: tools/blender/designs/thermarch.py"
+        "note": "hand-built: tools/blender/designs/thermarch.py on lung_grand.py (FINALS-PLAN, Arnav said build the other four 2026-10-24)"
       },
       "faceIdle": {
         "lid": 0.38,
@@ -780,17 +757,19 @@
       "line": "behemoth",
       "stage": 3,
       "size": {
-        "length": 1.0,
-        "hip": 0.46,
-        "girth": 0.4,
-        "headSize": 0.31,
-        "eyeSize": 0.72,
-        "leg": 0.36,
-        "legGirth": 0.17,
+        "length": 1.15,
+        "hip": 0.7,
+        "girth": 0.42,
+        "headSize": 0.27,
+        "eyeSize": 0.74,
+        "leg": 0.66,
+        "legGirth": 0.2,
         "paw": 0.15,
-        "neck": 0.12,
+        "neck": 0.16,
         "tail": 0.22,
-        "ear": 0.24
+        "ear": 0.24,
+        "carriage": 0.35,
+        "tailSet": 0.0
       },
       "colors": {
         "body": "#b9b2a6",
@@ -801,7 +780,7 @@
         "rim": "#f4ead0"
       },
       "parts": {
-        "trunk": 0.42,
+        "trunk": 0.55,
         "tusks": 0,
         "earFlaps": true,
         "plates": 0,
@@ -824,7 +803,7 @@
       "forged": "/models/forged/airadon.glb",
       "authoring": {
         "design": "airadon",
-        "note": "hand-built: tools/blender/designs/airadon.py"
+        "note": "hand-built: tools/blender/designs/airadon.py on behemoth_grand.py (FINALS-PLAN, 2026-10-24)"
       },
       "faceIdle": {
         "lid": 0.38,
@@ -837,7 +816,8 @@
         "browLength": 1.05,
         "browUp": 1.25
       },
-      "scale": 1.5
+      "scale": 1.3,
+      "gait": "stately"
     },
     "zaratusk": {
       "name": "Zaratusk",
@@ -846,17 +826,19 @@
       "line": "behemoth",
       "stage": 3,
       "size": {
-        "length": 0.98,
-        "hip": 0.44,
-        "girth": 0.38,
-        "headSize": 0.31,
-        "eyeSize": 0.72,
-        "leg": 0.34,
-        "legGirth": 0.16,
+        "length": 1.25,
+        "hip": 0.5,
+        "girth": 0.5,
+        "headSize": 0.27,
+        "eyeSize": 0.74,
+        "leg": 0.44,
+        "legGirth": 0.22,
         "paw": 0.14,
         "neck": 0.12,
         "tail": 0.22,
-        "ear": 0.24
+        "ear": 0.24,
+        "carriage": -0.15,
+        "tailSet": -0.2
       },
       "colors": {
         "body": "#4a5536",
@@ -868,7 +850,7 @@
       },
       "parts": {
         "hump": 0,
-        "trunk": 0.4,
+        "trunk": 0.5,
         "tusks": 0,
         "earFlaps": true,
         "moss": 0,
@@ -891,7 +873,7 @@
       "forged": "/models/forged/zaratusk.glb",
       "authoring": {
         "design": "zaratusk",
-        "note": "hand-built: tools/blender/designs/zaratusk.py"
+        "note": "hand-built: tools/blender/designs/zaratusk.py on behemoth_grand.py (FINALS-PLAN, 2026-10-24)"
       },
       "faceIdle": {
         "lid": 0.38,
@@ -904,7 +886,8 @@
         "browLength": 1.05,
         "browUp": 1.25
       },
-      "scale": 1.5
+      "scale": 1.35,
+      "gait": "stately"
     },
     "zenithowl": {
       "name": "Zenithowl",
@@ -914,17 +897,20 @@
       "line": "fenrir",
       "stage": 3,
       "size": {
-        "length": 0.95,
-        "hip": 0.5,
-        "girth": 0.25,
-        "headSize": 0.27,
-        "eyeSize": 0.72,
-        "leg": 0.5,
+        "length": 1.1,
+        "hip": 0.66,
+        "girth": 0.27,
+        "headSize": 0.23,
+        "eyeSize": 0.74,
+        "leg": 0.64,
         "legGirth": 0.12,
         "paw": 0.13,
-        "neck": 0.18,
-        "tail": 0.6,
-        "ear": 0.26
+        "neck": 0.24,
+        "tail": 0.72,
+        "ear": 0.27,
+        "carriage": 0.55,
+        "tailSet": 0.5,
+        "hover": 0.45
       },
       "colors": {
         "body": "#2f4f78",
@@ -939,7 +925,8 @@
         "chain": 0,
         "innerEars": true,
         "pointedEars": true,
-        "socks": false
+        "socks": false,
+        "wings": 0.95
       },
       "rim": 0.2,
       "eyeGlow": 0.9,
@@ -967,11 +954,12 @@
       "authoring": {
         "design": "zenithowl",
         "nose": true,
-        "note": "hand-built: tools/blender/designs/zenithowl.py"
+        "note": "hand-built: tools/blender/designs/zenithowl.py on fenrir_grand.py (FINALS-PLAN; flies, Arnav 2026-10-23)"
       },
       "model": "/models/zenithowl.glb",
       "forged": "/models/forged/zenithowl.glb",
-      "scale": 1.6
+      "scale": 1.3,
+      "gait": "light"
     },
     "lunavore": {
       "name": "Lunavore",

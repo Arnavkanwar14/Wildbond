@@ -1,0 +1,31 @@
+﻿python.exe : Couldn't connect to the Hub: Cannot reach https://huggingface.co/api/models/stabilityai/sdxl-turbo: 
+offline mode is enabled. To disable it, please unset the `HF_HUB_OFFLINE` environment variable..
+At line:1 char:347
++ ... v\Wildbond; & "C:\Users\Arnav\Projects\mesh-forge\.venv\Scripts\pytho ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Couldn't connec...ment variable..:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Will try to load from local cache.
+
+Loading pipeline components...:   0%|          | 0/7 [00:00<?, ?it/s]
+Loading pipeline components...:  14%|█▍        | 1/7 [00:00<00:01,  3.43it/s]
+Loading pipeline components...:  57%|█████▋    | 4/7 [00:00<00:00,  7.89it/s]
+Loading pipeline components...:  86%|████████▌ | 6/7 [00:01<00:00,  5.08it/s]
+Loading pipeline components...: 100%|██████████| 7/7 [00:01<00:00,  5.57it/s]
+Loading pipeline components...: 100%|██████████| 7/7 [00:01<00:00,  5.57it/s]
+Token indices sequence length is longer than the specified maximum sequence length for this model (150 > 77). Running 
+this sequence through the model will result in indexing errors
+The following part of your input was truncated because CLIP can only handle sequences up to 77 tokens: ['bright amber 
+eyes, stylized fantasy rpg creature, appealing grounded proportions, medium sized eyes, hand - painted textures, clean 
+readable shapes, adventurous, full body, whole creature visible, three - quarter front view, standing on all fours, 
+centered, plain white background, soft even studio lighting, no shadow, single creature, game creature concept, 3 d 
+render']
+Token indices sequence length is longer than the specified maximum sequence length for this model (150 > 77). Running 
+this sequence through the model will result in indexing errors
+The following part of your input was truncated because CLIP can only handle sequences up to 77 tokens: ['bright amber 
+eyes, stylized fantasy rpg creature, appealing grounded proportions, medium sized eyes, hand - painted textures, clean 
+readable shapes, adventurous, full body, whole creature visible, three - quarter front view, standing on all fours, 
+centered, plain white background, soft even studio lighting, no shadow, single creature, game creature concept, 3 d 
+render']
+

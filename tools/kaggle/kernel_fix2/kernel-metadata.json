@@ -1,0 +1,1 @@
+{"id": "arnavkanwar/wildbond-fix2", "title": "wildbond-fix2", "code_file": "forge_fix2.ipynb", "language": "python", "kernel_type": "notebook", "is_private": true, "enable_gpu": true, "enable_internet": true, "machine_shape": "NvidiaTeslaT4", "dataset_sources": ["arnavkanwar/wildbond-forge-kit", "arnavkanwar/wildbond-fix2-meshes"], "competition_sources": [], "kernel_sources": []}

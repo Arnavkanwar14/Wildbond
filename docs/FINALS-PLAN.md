@@ -12,7 +12,24 @@ real GPU and committed.
 
 ---
 
-## 1. Where the finals are today
+## Status (2026-10-24)
+
+- **Method changed after the first concepts.** Procedural blockouts cannot show a grown-up
+  form (the creature kit is chibi-only), and ellipsoid bodies read as "made up of circles"
+  (Arnav). Every final is now a Blender body LOFTED THROUGH ITS OWN SKELETON:
+  `fenrir_grand.py` (wolves), `lung_grand.py` (dragons), `behemoth_grand.py` (elephants), on
+  the `lofts` hook in `build_creature.py`. `sh tools/blender/final.sh <id>` runs one final end
+  to end (export, build, GPU bake, install, review and in-game shots).
+- **Pilots approved by Arnav:** Lunavore (concept B Moon Hound with C's chest) and Salamagnus
+  (the lóng on the new `dragon` body type).
+- **The other four, building:** Thermarch (dragon, built opposite to Salamagnus: broad, coiled,
+  plates, steam beard, rain cloud), Airadon (tall pillar-legged Behemoth, four tusks, summit and
+  cloud ring, bronze bands), Zaratusk (wide and low under a tree wider than itself), Zenithowl
+  (flies: `size.hover`, `parts.wings`, tucked legs, beating wing-ribbons, sun medallion).
+- **Followers:** companions longer than 0.9 m walk alongside the apprentice, not behind (a
+  full-size final blocked the follow camera).
+
+## 1. Where the finals were (2026-10-23)
 
 | final | mid form | body type | in-game scale | what reads on screen |
 |---|---|---|---|---|
